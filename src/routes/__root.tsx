@@ -206,6 +206,8 @@ function RootComponent() {
             matched === "/cents-seat-tracker" ||
             matched === "/guides" ||
             matched === "/guides/$slug" ||
+            matched === "/cities" ||
+            matched === "/regions" ||
             matched === "/blog" ||
             matched === "/blog/$slug"
           ) {
