@@ -245,6 +245,19 @@ function Checklist() {
             </a>
 
             <a
+              href="https://www.esteri.it/en/ministero/sportello_info/domandefrequenti/studiare-in-italia/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <span className="text-base text-primary group-hover:scale-110 transition-transform">💶</span>
+                <span className="truncate">MAECI Official Study Visa Financial FAQ</span>
+              </div>
+              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">MAECI ↗</span>
+            </a>
+
+            <a
               href="https://ambdhaka.esteri.it/it/news/dall_ambasciata/2026/06/comunicato-avviso-per-i-richiedenti-visto-per-studio/"
               target="_blank"
               rel="noopener noreferrer"

@@ -133,7 +133,7 @@ function generateLocalChecklist(u: Uni, level: string, status: Status, sources: 
     add(
       "4. Italian Student Visa (National Type D)",
       "Assemble financial solvency proof and accommodation dossier",
-      "Prepare applicant AND sponsor bank statements covering the previous 12 months, justifiable sources of funds, repatriation funds or return-ticket evidence, valid passport, Universitaly summary sheet, and accommodation proof. Note: the current Bangladesh checklist specifies no fixed euro threshold and scholarship assignment does not exempt you from proving financial means; confirm sponsor eligibility directly with Embassy Dhaka / VFS Global.",
+      "Under official MAECI guidance for AY 2026–2027 and 2027–2028 university-enrolment visas, minimum financial resources are €10,179.85/year (first year for multi-year courses); complementarily, the VFS Bangladesh checklist requires applicant and sponsor personal bank statements covering the previous 12 months, justifiable sources of funds, and repatriation funds (or return ticket). Disclose any scholarship—scholarship assignment does not exempt you from proving financial means—and confirm sponsor eligibility directly with Embassy Dhaka / VFS Global.",
       ["Visto per l'Italia", "housing"]
     );
   }

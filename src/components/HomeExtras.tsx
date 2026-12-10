@@ -203,7 +203,7 @@ const FAQ = [
   ],
   [
     "What is the total financial budget required to study in Italy?",
-    "Italian public universities charge income-based fees (or only the regional student tax for eligible DSU recipients). Regional DSU scholarships offer tuition waivers and annual living grants subject to each region's official call and ISEE/ISPE eligibility (MUR AY 2026/27 national minimum €7,171.11/year for fuori sede students; regional terms vary). For the Type D student visa in Bangladesh, the current VFS pre-enrolment checklist requires applicant and sponsor bank statements covering the previous 12 months, justifiable sources of funds, and repatriation/return-ticket evidence—without specifying a fixed euro threshold—and scholarship assignment does not exempt an applicant from proving financial means.",
+    "Italian public universities charge income-based fees (or only the regional student tax for eligible DSU recipients). Regional DSU scholarships offer tuition waivers and annual living grants subject to each region's official call and ISEE/ISPE eligibility (MUR AY 2026/27 national minimum €7,171.11/year for fuori sede students; regional terms vary). For AY 2026–2027 and 2027–2028 university-enrolment student visas, official MAECI guidance specifies minimum financial resources of €10,179.85/year (first year for multi-year courses); complementarily, the VFS Bangladesh checklist requires applicant and sponsor personal bank statements covering the previous 12 months, justifiable sources of funds, and repatriation/return-ticket evidence, and scholarship assignment does not exempt an applicant from proving financial means.",
   ],
 ] as const;
 

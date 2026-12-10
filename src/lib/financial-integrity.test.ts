@@ -30,11 +30,13 @@ describe("Task 11B.1 Financial Integrity & Canonical University Link Regressions
     expect(offenders).toEqual([]);
   });
 
-  it("never contains unverified €8,500, €10,179.85, 6-month bank statement, or 'Verified Financial Benchmarks' promises", () => {
+  it("never contains unverified €8,500, €6,079.45, 'no fixed euro threshold', 6-month bank statement, or 'Verified Financial Benchmarks' promises", () => {
     const forbidden = [
       /€\s*8,500/,
       /€\s*৮,৫০০/,
-      /10,179\.85/,
+      /6,079\.45/,
+      /no fixed (?:euro|financial) threshold/i,
+      /কোনো নির্দিষ্ট ইউরো সীমা/,
       /6-month (?:active )?bank statement/i,
       /Verified Financial Benchmarks/i,
       /Up to €8,500\/yr Cash Living Grant/i,

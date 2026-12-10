@@ -24,9 +24,9 @@ export const HOME_FAQ: readonly FaqItem[] = [
       "DSU regional scholarships (borse di studio DSU) are run by Italian regions. Eligibility depends on the region and on your ISEE income and wealth declaration. The scholarships page lists the current details.",
   },
   {
-    question: "What financial solvency and sponsor rules apply for a Bangladesh student visa?",
+    question: "What financial solvency and sponsor rules apply for a Bangladesh university student visa?",
     answer:
-      "The current VFS Global Bangladesh University Pre-Enrolment Checklist requires applicant and sponsor bank statements covering the previous 12 months, justifiable sources of funds, and repatriation funds or return-ticket evidence. It does not publish a fixed euro threshold (any €6,079.45/year Directive 1.3.2000 reference is only a general legal benchmark, not a confirmed Bangladesh-specific minimum), and receiving a scholarship does not remove the requirement to prove financial means. Because the 10 June 2026 Embassy of Italy in Dhaka notice (listing parents, grandparents, siblings, aunts/uncles, and cousins) and the VFS checklist wording differ on sponsor scope, confirm sponsor documents directly with the Embassy/VFS before applying.",
+      "Under official MAECI guidance for AY 2026–2027 and 2027–2028 university-enrolment student visas, the minimum national financial resource requirement is €10,179.85 per year (demonstrated for the first year for multi-year courses; not a universal figure for all visa types or other academic years). Complementarily, the VFS Global Bangladesh checklist requires applicant and sponsor personal bank statements covering the previous 12 months, supporting proof of financial solvency, justifiable sources of funds, and repatriation funds (which may be shown via a return ticket). Disclose and document any scholarship, as scholarship assignment does not exempt you from proving financial means. Because the 10 June 2026 Embassy Dhaka notice (listing parents, grandparents, siblings, uncles/aunts, and cousins) and the VFS checklist (parents, qualifying Italian-resident sponsors, and qualifying institutions/authorities) differ on sponsor categories, confirm acceptable sponsor documentation with Embassy/VFS before applying.",
   },
   {
     question: "How can I get a free profile evaluation?",
