@@ -5,10 +5,12 @@ import { bySlug } from "@/data/universities";
 import {
   callAnchorId,
   classifyDeadline,
+  CLOSING_SOON_DAYS,
   deadlineCountdown,
   deadlineInstant,
   decodeHtmlEntities,
   formatDeadlineDate,
+  resolveCanonicalUniversitySlug,
   type CallRow,
 } from "@/lib/deadlines";
 
@@ -35,9 +37,9 @@ export function DeadlineCountdownCard({ calls, className = "", hideAllLink = fal
     .sort((a, b) => (deadlineInstant(a.close_date) ?? Infinity) - (deadlineInstant(b.close_date) ?? Infinity));
 
   const next = closingCalls[0];
-  const closingUniversities = new Set(closingCalls.map((c) => c.university_slug)).size;
+  const closingUniversities = new Set(closingCalls.map((c) => resolveCanonicalUniversitySlug(c.university_slug))).size;
   const countdown = deadlineCountdown(next?.close_date, now);
-  const university = next ? bySlug(next.university_slug) : null;
+  const university = next ? bySlug(resolveCanonicalUniversitySlug(next.university_slug)) : null;
   const universityName = next ? decodeHtmlEntities(next.university_name || university?.name || next.university_slug) : "";
 
   let source: string | null = null;
@@ -67,7 +69,7 @@ export function DeadlineCountdownCard({ calls, className = "", hideAllLink = fal
       <div className="relative flex flex-wrap items-center justify-between gap-3 mb-5">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-400">
           <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />
-          Closing within 10 days
+          Closing within {CLOSING_SOON_DAYS} days
         </div>
         {closingCalls.length > 0 && (
           <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-400 tabular-nums">
@@ -81,7 +83,7 @@ export function DeadlineCountdownCard({ calls, className = "", hideAllLink = fal
         <div className="relative mb-6">
           {university ? (
             <Link
-              to="/blog/$slug"
+              to="/universities/$slug"
               params={{ slug: university.slug }}
               className={`font-display text-xl font-bold leading-tight text-white transition-colors hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300`}
             >

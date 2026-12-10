@@ -1,6 +1,6 @@
 import fallbackCalls from "@/data/calls.json";
 import universitiesRaw from "@/data/universities.json";
-import { dhakaNow, deadlineStatus, type CallRow } from "./deadlines";
+import { dhakaNow, deadlineStatus, resolveCanonicalUniversitySlug, type CallRow } from "./deadlines";
 import {
   appendSyncLog,
   ensureDeadlinesSchema,
@@ -192,8 +192,10 @@ export function recordToCallRow(record: DeadlineRecord): CallRow {
 }
 
 export type SyncOutcome =
-  | { ok: true; universities: number; calls: number; syncedAt: string }
+  | { ok: true; universities: number; calls: number; syncedAt: string; matchedUniversities?: number; unmatchedUniversities?: number }
   | { ok: false; reason: "fetch_failed" | "parse_guard_failed" | "storage_failed"; universities: number; calls: number; syncedAt: string; error: string };
+
+const CANONICAL_UNI_SLUGS = new Set((universitiesRaw as Array<{ slug: string }>).map((u) => u.slug));
 
 const FETCH_RETRY_DELAY_MS = 500;
 const MAX_FETCH_RETRY_DELAY_MS = 5_000;
@@ -276,6 +278,20 @@ export async function syncDeadlinesFromSource(
   } catch (error) {
     return failure("storage_failed", "storage failed: " + (error instanceof Error ? error.message : "unknown error"), parsed.universityCount, parsed.records.length);
   }
-  return { ok: true, universities: parsed.universityCount, calls: parsed.records.length, syncedAt };
+  const matchedSlugs = new Set<string>();
+  const unmatchedNames = new Set<string>();
+  for (const r of parsed.records) {
+    const canonical = resolveCanonicalUniversitySlug(r.university_slug);
+    if (CANONICAL_UNI_SLUGS.has(canonical)) matchedSlugs.add(canonical);
+    else unmatchedNames.add(r.university_name);
+  }
+  return {
+    ok: true,
+    universities: parsed.universityCount,
+    calls: parsed.records.length,
+    syncedAt,
+    matchedUniversities: matchedSlugs.size,
+    unmatchedUniversities: unmatchedNames.size,
+  };
 }
 

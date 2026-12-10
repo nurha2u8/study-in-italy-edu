@@ -16,6 +16,34 @@ export interface CallRow {
 export const CLOSING_SOON_DAYS = 15;
 export const SOON_DAYS = 30;
 const DAY_MS = 86_400_000;
+
+/** Maps external source slugs (including degree-suffixed or alternate names) to canonical universities.json slugs. */
+export const SOURCE_SLUG_ALIASES: Readonly<Record<string, string>> = {
+  "venice-ca-foscari": "ca-foscari",
+  "politecnico-di-milano-additional-call-eu-only": "polimi",
+  "politecnico-di-milano-architecture-design": "polimi",
+  "politecnico-di-milano-engineering": "polimi",
+  "polytechnic-university-of-bari-direct-pre-enrollment-on-universitaly": "poliba",
+  "university-of-basilicata-direct-pre-enrollment-on-universitaly": "basilicata",
+  "university-of-bozen-bolzano": "bolzano",
+  "university-of-campania-luigi-vanvitelli-direct-pre-enrollment-on-universitaly": "campania",
+  "university-of-cassino": "cassino",
+  "university-of-eastern-piedmont-send-email-to-program-coordinator": "upo",
+  "university-of-foggia-send-email-to-program-coordinator": "foggia",
+  "university-of-modena": "modena",
+  "university-of-naples-federico-ii-direct-pre-enrollment-on-universitaly": "federico-ii",
+  "university-of-naples-parthenope-direct-pre-enrollment-on-universitaly": "parthenope",
+  "university-of-perugia-direct-pre-enrollment-on-universitaly": "perugia",
+  "university-of-teramo-direct-pre-enrollment-on-universitaly": "teramo",
+  "university-of-tor-vergata-msc-biotechnology": "tor-vergata",
+  "university-of-turin-bachelor": "turin",
+  "university-of-turin-masters": "turin",
+};
+
+export function resolveCanonicalUniversitySlug(slug: string | null | undefined): string {
+  const clean = (slug || "").trim();
+  return SOURCE_SLUG_ALIASES[clean] ?? clean;
+}
 export const DEADLINE_CATEGORIES: readonly DeadlineCategory[] = ["closing_soon", "open", "opening_soon", "tba", "closed"];
 export const DEADLINE_CATEGORY_LABEL: Record<DeadlineCategory, string> = {
   closing_soon: "Closing Soon", open: "Opened", opening_soon: "Opening Soon", tba: "TBA", closed: "Ended",
@@ -131,7 +159,8 @@ export function parseFee(fee: unknown): { isFree: boolean; numFee: number; label
   return { isFree: false, numFee, label: match ? `€${numFee}` : value || "Fee not published" };
 }
 export function getLiveUniversityFee(uniSlug: string, fallbackFee: unknown, calls: CallRow[], now: Date = dhakaNow()): { isFree: boolean; numFee: number; label: string; isLive: boolean } {
-  const rows = calls.filter(c => c.university_slug === uniSlug && c.fee != null && String(c.fee).trim() !== "");
+  const canonicalTarget = resolveCanonicalUniversitySlug(uniSlug);
+  const rows = calls.filter(c => resolveCanonicalUniversitySlug(c.university_slug) === canonicalTarget && c.fee != null && String(c.fee).trim() !== "");
   if (!rows.length) return { ...parseFee(fallbackFee), isLive: false };
   const sorted = sortCalls(rows, now), active = sorted.filter(c => ["open", "soon", "upcoming"].includes(callStatus(c, now)));
   const pool = active.length ? active : [sorted[0]!], parsed = pool.map(c => parseFee(c.fee));

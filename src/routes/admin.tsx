@@ -532,6 +532,9 @@ function AdminCommandCenter({
                     <div>
                       <h2 className="text-lg font-extrabold text-[#111827]">Instant Operations</h2>
                       <p className="text-xs text-[#4B5563]">
+                        Deadline source: <span className="font-semibold">abroadwithshariar.com/italian-university-list/</span> (Manual sync active; 6h auto-cron blocked by Workers Free 5-cron limit)
+                      </p>
+                      <p className="text-xs text-[#4B5563] mt-0.5">
                         Last deadline sync: {stats?.lastDeadlineSync ? new Date(stats.lastDeadlineSync).toLocaleString("en-GB") : "Not recorded (using fallback/live)"}
                       </p>
                     </div>
@@ -545,7 +548,12 @@ function AdminCommandCenter({
                           const res = await fetch("/api/admin/actions/sync-deadlines", { method: "POST" });
                           const d = (await res.json()) as any;
                           await refreshAll();
-                          notify(d.ok ? "ok" : "err", d.ok ? `Synced ${d.outcome?.calls ?? 0} calls!` : "Sync failed");
+                          notify(
+                            d.ok ? "ok" : "err",
+                            d.ok
+                              ? `Synced ${d.outcome?.calls ?? 0} rounds across ${d.outcome?.universities ?? 0} universities (${d.outcome?.matchedUniversities ?? "?"} matched, ${d.outcome?.unmatchedUniversities ?? 0} unmatched)`
+                              : d.outcome?.error || "Sync failed"
+                          );
                         })
                       }
                       className="luxury-primary-cta min-h-[44px] rounded-full px-5 py-2 text-xs font-bold text-white"
@@ -904,7 +912,12 @@ function AdminCommandCenter({
                           const res = await fetch("/api/admin/actions/sync-deadlines", { method: "POST" });
                           const d = (await res.json()) as any;
                           await refreshAll();
-                          notify(d.ok ? "ok" : "err", d.ok ? `Synced ${d.outcome?.calls ?? 0} live calls` : "Sync failed");
+                          notify(
+                            d.ok ? "ok" : "err",
+                            d.ok
+                              ? `Synced ${d.outcome?.calls ?? 0} rounds across ${d.outcome?.universities ?? 0} universities (${d.outcome?.unmatchedUniversities ?? 0} unmatched)`
+                              : d.outcome?.error || "Sync failed"
+                          );
                         })
                       }
                       className="rounded-full bg-[#111827] px-4 py-2 text-xs font-bold text-white"

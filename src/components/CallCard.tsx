@@ -12,6 +12,7 @@ import {
   formatDeadlineDate,
   getCallStatusDetail,
   parseFee,
+  resolveCanonicalUniversitySlug,
   STATUS_LABEL,
   type CallRow,
   type CallStatus,
@@ -35,12 +36,12 @@ export function StatusBadge({ status }: { status: CallStatus }) {
 }
 
 const DEADLINE_BADGE: Record<DeadlineStatus, { label: string; cls: string }> = {
-  open: { label: "Open now", cls: "border-emerald-500/30 bg-emerald-500/5 text-emerald-600" },
-  closing_soon: { label: "Closing soon", cls: "border-amber-500/30 bg-amber-500/5 text-amber-700 font-semibold" },
-  upcoming: { label: "Opening soon", cls: "border-sky-500/30 bg-sky-500/5 text-sky-600" },
-  closed: { label: "Ended", cls: "border-slate-500/30 bg-slate-500/5 text-slate-500" },
+  open: { label: "Opened", cls: "border-emerald-500/30 bg-emerald-500/5 text-emerald-700" },
+  closing_soon: { label: "Closing Soon", cls: "border-amber-500/30 bg-amber-500/5 text-amber-700 font-semibold" },
+  upcoming: { label: "Opening Soon", cls: "border-sky-500/30 bg-sky-500/5 text-sky-700" },
+  closed: { label: "Ended", cls: "border-slate-500/30 bg-slate-500/5 text-slate-600" },
   rolling: { label: "Rolling admission", cls: "border-slate-400/30 bg-slate-500/5 text-slate-600" },
-  tba: { label: "Dates TBA", cls: "border-slate-400/30 bg-slate-500/5 text-slate-600" },
+  tba: { label: "TBA", cls: "border-slate-400/30 bg-slate-500/5 text-slate-600" },
 };
 
 export function DeadlineStatusBadge({ status }: { status: DeadlineStatus }) {
@@ -73,7 +74,7 @@ export function CallCard({ call, showUni = true, now: externalNow }: { call: Cal
   const now = externalNow ?? localNow;
   const detail = getCallStatusDetail(call, now);
   const category = classifyDeadline(call, now);
-  const university = bySlug(call.university_slug);
+  const university = bySlug(resolveCanonicalUniversitySlug(call.university_slug));
   const { isBookmarked, toggleBookmark } = useBookmarkedUniversities();
   const { label: feeLabel } = parseFee(call.fee);
   const universityTitle = decodeHtmlEntities(call.university_name || university?.name || call.university_slug);
@@ -123,14 +124,19 @@ export function CallCard({ call, showUni = true, now: externalNow }: { call: Cal
           {showUni &&
             (university ? (
               <Link
-                to="/blog/$slug"
+                to="/universities/$slug"
                 params={{ slug: university.slug }}
-                className="font-display text-sm font-bold leading-snug text-slate-900 transition-colors hover:text-[#D96B27] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-600"
+                className="font-display text-sm font-bold leading-snug text-slate-900 transition-colors hover:text-[#D96B27] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D96B27]"
               >
                 {universityTitle}
               </Link>
             ) : (
-              <h3 className="font-display text-sm font-bold leading-snug text-slate-900">{universityTitle}</h3>
+              <div>
+                <h3 className="font-display text-sm font-bold leading-snug text-slate-900">{universityTitle}</h3>
+                <span className="mt-0.5 inline-block text-[10px] font-medium text-slate-500">
+                  Directory dossier not yet published
+                </span>
+              </div>
             ))}
           <p className={`${showUni ? "mt-1 text-xs" : "text-base"} font-medium leading-relaxed text-slate-600`}>
             {decodeHtmlEntities(call.call_name)}

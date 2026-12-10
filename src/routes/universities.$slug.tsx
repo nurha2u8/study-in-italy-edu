@@ -8,7 +8,7 @@ import {
 } from "@/data/universities";
 import { getUniversityImage } from "@/data/university-images";
 import { callsQuery } from "@/lib/calls";
-import { sortCalls, getLiveUniversityFee } from "@/lib/deadlines";
+import { sortCalls, getLiveUniversityFee, resolveCanonicalUniversitySlug } from "@/lib/deadlines";
 import { CallCard } from "@/components/CallCard";
 import { Requirements } from "@/components/Requirements";
 import {
@@ -133,7 +133,7 @@ function UniversityDossierPage() {
   const uniCalls = useMemo(() => {
     const matched = calls.filter(
       (c) =>
-        c.university_slug === u.slug ||
+        resolveCanonicalUniversitySlug(c.university_slug) === u.slug ||
         (c.university_name ?? "").toLowerCase() === u.name.toLowerCase()
     );
     return sortCalls(matched);

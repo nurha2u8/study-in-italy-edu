@@ -75,7 +75,8 @@ describe("getLiveUniversityFee", () => {
     });
   });
 });
-import { classifyDeadline, deadlineInstant, deadlineCountdown, parseFee } from "./deadlines";
+import { classifyDeadline, deadlineInstant, deadlineCountdown, parseFee, resolveCanonicalUniversitySlug, SOURCE_SLUG_ALIASES } from "./deadlines";
+import universities from "@/data/universities.json";
 
 describe("deadline calendar boundaries", () => {
   it.each([
@@ -128,5 +129,34 @@ describe("deadline calendar boundaries", () => {
     const calls = [mk("round-2", "2026-12-01", "2027-01-01"), mk("round-1", "2026-10-01", "2026-11-20")];
     calls.forEach((call) => { call.university_slug = "padua"; });
     expect(sortCalls(calls, now).map((call) => call.id)).toEqual(["round-1", "round-2"]);
+  });
+});
+
+describe("canonical university slug resolution", () => {
+  it("maps all configured source slug aliases to valid canonical universities.json slugs", () => {
+    const canonicalSet = new Set((universities as Array<{ slug: string }>).map((u) => u.slug));
+    for (const [alias, target] of Object.entries(SOURCE_SLUG_ALIASES)) {
+      expect(canonicalSet.has(target)).toBe(true);
+      expect(resolveCanonicalUniversitySlug(alias)).toBe(target);
+    }
+  });
+
+  it("preserves unmatched university slugs without inventing a mapping", () => {
+    expect(resolveCanonicalUniversitySlug("university-of-cagliari")).toBe("university-of-cagliari");
+    expect(resolveCanonicalUniversitySlug("university-of-udine")).toBe("university-of-udine");
+  });
+
+  it("resolves live fees across aliased source slugs", () => {
+    const aliasedCall: CallRow = {
+      ...mk("caf-1", "2026-11-01", "2026-12-20"),
+      university_slug: "venice-ca-foscari",
+      fee: "€30",
+    };
+    expect(getLiveUniversityFee("ca-foscari", "Free", [aliasedCall], now)).toMatchObject({
+      isFree: false,
+      numFee: 30,
+      label: "€30",
+      isLive: true,
+    });
   });
 });
