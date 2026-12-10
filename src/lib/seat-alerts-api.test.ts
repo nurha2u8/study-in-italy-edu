@@ -8,6 +8,7 @@ import {
   type D1DatabaseLike,
 } from "./seat-alerts-api";
 import { parseCisiaAtHomeSessions } from "./cents";
+import { signSessionToken } from "./portal-api";
 
 describe("Smart Phone Normalization", () => {
   it("normalizes Bangladeshi local numbers (01[3-9]XXXXXXXX) to +880...", () => {
@@ -154,6 +155,7 @@ describe("Seat Alerts Registration & Hook Check API", () => {
 
   it("reports honest whatsappSent=false when no WhatsApp credentials are configured locally", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const { db, executed } = createRecordingMockDb();
 
     const req = new Request("https://it.alii.uk/api/seat-alerts/register", {
       method: "POST",
@@ -168,10 +170,11 @@ describe("Seat Alerts Registration & Hook Check API", () => {
       }),
     });
 
-    const res = await handleSeatAlertsApiRequest(req);
+    const res = await handleSeatAlertsApiRequest(req, { DB: db });
     expect(res.status).toBe(200);
     const data = (await res.json()) as any;
     expect(data.ok).toBe(true);
+    expect(data.persistence).toBe("d1");
     expect(data.phone).toBe("+8801635281552");
     expect(data.whatsapp_digits).toBe("8801635281552");
     expect(data.whatsappSent).toBe(false);
@@ -181,11 +184,9 @@ describe("Seat Alerts Registration & Hook Check API", () => {
     );
     expect(fetchSpy).not.toHaveBeenCalled();
 
-    const stored = getSeatAlertsMemorySubscribersForTest().get("+8801635281552");
-    expect(stored).toBeDefined();
-    expect(stored?.full_name).toBe("Ali");
-    expect(stored?.email).toBe("tst@alii.uk");
-    expect(stored?.is_active).toBe(true);
+    const writes = executed.filter((item) => /INSERT INTO seat_alert_subscribers/i.test(item.sql));
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.args).toContain("+8801635281552");
   });
 
   it("sends Meta Cloud API Template Message using 8801XXXXXXXXX digits, falls back cleanly, and returns whatsappSent=true + wamid", async () => {
@@ -338,32 +339,35 @@ describe("Seat Alerts Registration & Hook Check API", () => {
   });
 
   it("upserts duplicate re-registrations after unsubscribe without unique errors", async () => {
+    const { db, executed } = createRecordingMockDb();
     const subReq = new Request("https://it.alii.uk/api/seat-alerts/register", {
       method: "POST",
       headers: { "Content-Type": "application/json", "cf-connecting-ip": "198.51.100.2" },
       body: JSON.stringify({ consent: true, name: "Ali", phone: "01635281552", email: "tst@alii.uk" }),
     });
-    expect((await handleSeatAlertsApiRequest(subReq)).status).toBe(200);
+    expect((await handleSeatAlertsApiRequest(subReq, { DB: db })).status).toBe(200);
 
     const stopReq = new Request("https://it.alii.uk/api/seat-alerts/register", {
       method: "POST",
       headers: { "Content-Type": "application/json", "cf-connecting-ip": "198.51.100.2" },
       body: JSON.stringify({ consent: true, phone: "+880 1635-281552", action: "unsubscribe" }),
     });
-    expect((await handleSeatAlertsApiRequest(stopReq)).status).toBe(200);
-    expect(getSeatAlertsMemorySubscribersForTest().get("+8801635281552")?.is_active).toBe(false);
+    expect((await handleSeatAlertsApiRequest(stopReq, { DB: db })).status).toBe(200);
+    expect(
+      executed.some((e) => /UPDATE seat_alert_subscribers SET active = 0/i.test(e.sql))
+    ).toBe(true);
 
     const resubReq = new Request("https://it.alii.uk/api/seat-alerts/register", {
       method: "POST",
       headers: { "Content-Type": "application/json", "cf-connecting-ip": "198.51.100.2" },
       body: JSON.stringify({ consent: true, name: "Ali Updated", phone: "8801635281552", email: "new@alii.uk" }),
     });
-    const resubRes = await handleSeatAlertsApiRequest(resubReq);
+    const resubRes = await handleSeatAlertsApiRequest(resubReq, { DB: db });
     expect(resubRes.status).toBe(200);
-    const saved = getSeatAlertsMemorySubscribersForTest().get("+8801635281552");
-    expect(saved?.full_name).toBe("Ali Updated");
-    expect(saved?.email).toBe("new@alii.uk");
-    expect(saved?.is_active).toBe(true);
+    const upserts = executed.filter((e) => /INSERT INTO seat_alert_subscribers/i.test(e.sql));
+    expect(upserts).toHaveLength(2);
+    expect(upserts[1]?.args).toContain("Ali Updated");
+    expect(upserts[1]?.args).toContain("new@alii.uk");
   });
 
   it("syncs subscriber with tag 'cents-seat-alert' to wp.alii.uk and delivers fallback via /api/v1/messages", async () => {
@@ -394,7 +398,9 @@ describe("Seat Alerts Registration & Hook Check API", () => {
       body: JSON.stringify({ consent: true, name: "Ali", phone: "01567986095", email: "tst@alii.uk" }),
     });
 
+    const { db } = createRecordingMockDb();
     const res = await handleSeatAlertsApiRequest(req, {
+      DB: db,
       WACRM_API_URL: "https://wp.alii.uk",
       WACRM_API_KEY: "wacrm_live_testkey",
     });
@@ -644,9 +650,9 @@ describe("Seat Alerts Registration & Hook Check API", () => {
       body: JSON.stringify({ consent: true, name: "Ali", phone: "01635281552" }),
     });
     const dbErrRes = await handleSeatAlertsApiRequest(dbErrReq, { DB: failingDb });
-    expect(dbErrRes.status).toBe(500);
+    expect(dbErrRes.status).toBe(503);
     const dbErrData = (await dbErrRes.json()) as any;
-    expect(dbErrData.code).toBe("SERVER_ERROR");
+    expect(dbErrData.code).toBe("PERSISTENCE_UNAVAILABLE");
   });
 
   it("enforces per-subscriber notified_sessions idempotency and sends eurobangla_followup with body parameter", async () => {
@@ -1099,5 +1105,138 @@ describe("registration consent and normalized storage", () => {
     const response = await handleSeatAlertsApiRequest(request({ consent: true, phone: "123", name: "Invalid test" }), { DB: db });
     expect(response.status).toBe(400);
     expect(executed.filter(item => /INSERT INTO seat_alert_subscribers/i.test(item.sql))).toHaveLength(0);
+  });
+
+  it("fails closed with 503 when both D1 and Supabase are absent and never stores in memory", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const response = await handleSeatAlertsApiRequest(
+      request({ consent: true, phone: "01712345678", name: "No DB" })
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ ok: false, code: "PERSISTENCE_UNAVAILABLE" });
+    expect(getSeatAlertsMemorySubscribersForTest().size).toBe(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("falls back to Supabase when D1 fails or is absent", async () => {
+    const failingDb = {
+      prepare: () => ({
+        bind: () => ({ run: async () => { throw new Error("D1 down"); } }),
+        run: async () => { throw new Error("D1 down"); },
+      }),
+    } as unknown as D1DatabaseLike;
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify([{ phone: "+8801712345678" }]), { status: 201 }));
+
+    const resD1Fail = await handleSeatAlertsApiRequest(
+      request({ consent: true, phone: "01712345678", name: "Fallback 1" }),
+      {
+        DB: failingDb,
+        SEAT_ALERTS_SUPABASE_URL: "https://mock.supabase.co",
+        SEAT_ALERTS_SUPABASE_SERVICE_KEY: "mock-service-key",
+      }
+    );
+    expect(resD1Fail.status).toBe(200);
+    expect(await resD1Fail.json()).toMatchObject({ ok: true, persistence: "supabase" });
+
+    const resD1Absent = await handleSeatAlertsApiRequest(
+      request({ consent: true, phone: "01712345678", name: "Fallback 2" }),
+      {
+        SEAT_ALERTS_SUPABASE_URL: "https://mock.supabase.co",
+        SEAT_ALERTS_SUPABASE_SERVICE_KEY: "mock-service-key",
+      }
+    );
+    expect(resD1Absent.status).toBe(200);
+    expect(await resD1Absent.json()).toMatchObject({ ok: true, persistence: "supabase" });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns 503 when both D1 and Supabase fail without triggering WhatsApp", async () => {
+    const failingDb = {
+      prepare: () => ({
+        bind: () => ({ run: async () => { throw new Error("D1 down"); } }),
+        run: async () => { throw new Error("D1 down"); },
+      }),
+    } as unknown as D1DatabaseLike;
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("Supabase error", { status: 500 }));
+
+    const response = await handleSeatAlertsApiRequest(
+      request({ consent: true, phone: "01712345678", name: "Both Fail" }),
+      {
+        DB: failingDb,
+        SEAT_ALERTS_SUPABASE_URL: "https://mock.supabase.co",
+        SEAT_ALERTS_SUPABASE_SERVICE_KEY: "mock-service-key",
+        WHATSAPP_TOKEN: "mock-token",
+        PHONE_NUMBER_ID: "1529512376903567",
+      }
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ ok: false, code: "PERSISTENCE_UNAVAILABLE" });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("enforces IP rate limiting on /api/seat-alerts/register", async () => {
+    const { db } = createRecordingMockDb();
+    let lastStatus = 200;
+    for (let i = 0; i < 12; i += 1) {
+      const res = await handleSeatAlertsApiRequest(
+        new Request("https://it.alii.uk/api/seat-alerts/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "cf-connecting-ip": "198.51.100.77" },
+          body: JSON.stringify({ consent: true, phone: "01712345678", name: "Rate limit" }),
+        }),
+        { DB: db }
+      );
+      lastStatus = res.status;
+    }
+    expect(lastStatus).toBe(429);
+  });
+
+  it("denies student session cookies on hook-check diagnostics while allowing staff sessions", async () => {
+    const secretEnv = { PORTAL_AUTH_SECRET: "test-portal-auth-secret-32-chars-min!" };
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const studentToken = await signSessionToken(
+      { id: "stu-1", role: "student", email: "student@example.com", name: "Student", exp },
+      secretEnv
+    );
+    const staffToken = await signSessionToken(
+      { id: "adm-1", role: "admin", email: "admin@example.com", name: "Admin", exp },
+      secretEnv
+    );
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ data: [] }), { status: 200, headers: { "Content-Type": "application/json" } })
+    );
+
+    const studentRes = await handleSeatAlertsApiRequest(
+      new Request("https://it.alii.uk/api/seat-alerts/hook-check", {
+        method: "GET",
+        headers: { Cookie: `eb_portal_session=${studentToken}` },
+      }),
+      secretEnv as any
+    );
+    expect(studentRes.status).toBe(200);
+    const studentData = (await studentRes.json()) as any;
+    expect(studentData.authorized).toBe(false);
+    expect(studentData.env).toBeUndefined();
+    expect(studentData.meta).toBeUndefined();
+    expect(studentData.recentDeliveryLogs).toBeUndefined();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const staffRes = await handleSeatAlertsApiRequest(
+      new Request("https://it.alii.uk/api/seat-alerts/hook-check", {
+        method: "GET",
+        headers: { Cookie: `eb_portal_session=${staffToken}` },
+      }),
+      secretEnv as any
+    );
+    expect(staffRes.status).toBe(200);
+    const staffData = (await staffRes.json()) as any;
+    expect(staffData.authorized).toBe(true);
   });
 });

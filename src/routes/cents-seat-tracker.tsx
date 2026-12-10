@@ -106,34 +106,10 @@ function CentsSeatTracker() {
   );
   const [validatorTargetField, setValidatorTargetField] = useState<string>(TARGET_FIELDS[0]!.id);
 
-  // Alert form state & subscriber management
-  const [alertName, setAlertName] = useState(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("eb_cents_subscriber");
-        if (saved) return JSON.parse(saved).name || "";
-      } catch {}
-    }
-    return "";
-  });
-  const [alertPhone, setAlertPhone] = useState(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("eb_cents_subscriber");
-        if (saved) return JSON.parse(saved).phone || "";
-      } catch {}
-    }
-    return "";
-  });
-  const [alertEmail, setAlertEmail] = useState(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("eb_cents_subscriber");
-        if (saved) return JSON.parse(saved).email || "";
-      } catch {}
-    }
-    return "";
-  });
+  // Alert form state & subscriber management (no personal phone/email persisted in localStorage)
+  const [alertName, setAlertName] = useState("");
+  const [alertPhone, setAlertPhone] = useState("");
+  const [alertEmail, setAlertEmail] = useState("");
   const [alertSubmitted, setAlertSubmitted] = useState(() => {
     if (typeof window !== "undefined") {
       return localStorage.getItem("eb_cents_subscriber") !== null;
@@ -364,10 +340,16 @@ function CentsSeatTracker() {
       };
 
       if (!res.ok || !data.ok) {
+        setAlertSubmitted(false);
+        try {
+          localStorage.removeItem("eb_cents_subscriber");
+        } catch {}
         const fallbackErr =
-          res.status >= 500
-            ? `Helpline server error (${res.status}). Please try again in a moment.`
-            : "Failed to register for alerts. Please verify your details and try again.";
+          res.status === 503
+            ? "Alert registration could not be saved right now because the database is temporarily unavailable. Please try again later."
+            : res.status >= 500
+              ? `Helpline server error (${res.status}). Please try again in a moment.`
+              : "Failed to register for alerts. Please verify your details and try again.";
         throw new Error(data.error || fallbackErr);
       }
 
@@ -386,9 +368,7 @@ function CentsSeatTracker() {
         localStorage.setItem(
           "eb_cents_subscriber",
           JSON.stringify({
-            name: studentName,
-            phone: savedPhone,
-            email,
+            subscribed: true,
             registeredAt: new Date().toISOString(),
             status: "ACTIVE_ALERTS_ARMED",
             whatsappSent: accepted,
@@ -949,12 +929,12 @@ function CentsSeatTracker() {
         </ScrollStaggerItem>
 
         <ScrollStaggerItem className="group rounded-3xl border border-border/80 bg-card p-5 shadow-soft card-hover-lift transition-all">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Mutual Recognition</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Score Portability</span>
           <p className="mt-2 text-3xl font-black text-olive">
-            100% Universal
+            CISIA Network
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Score recognized by all 60+ public Italian universities under Regolamento Art. 4.
+            Recorded centrally on CISIA; check each target programme&apos;s official call (<em>Bando</em>).
           </p>
         </ScrollStaggerItem>
 
@@ -993,14 +973,14 @@ function CentsSeatTracker() {
           <div className="flex items-center gap-2">
             <span className="text-xl">🏛️</span>
             <span className="text-xs font-bold uppercase tracking-wider text-primary">
-              Regolamento CISIA Art. 4 Mutual Recognition
+              CISIA CEnT-S Directory &amp; Programme Check
             </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-            Universal Portability Validator (60+ Public Universities)
+            University Entrance Exam Checker ({validatorUniversities.length} Directory Universities)
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-3xl leading-relaxed">
-            Select your desired Italian university and academic program below to verify how a CEnT-S score taken through <strong>ANY</strong> sponsoring university (e.g. Ca' Foscari, Trieste, Messina, Sapienza) transfers seamlessly to your target university under CISIA mutual recognition bylaws.
+            Inspect recorded Bachelor&apos;s entrance-test notes across our {validatorUniversities.length}-university directory. Listing a university here does not confirm that it accepts CEnT-S for your specific programme or currently has an open @CASA session—always verify in the official call (<em>Bando</em>).
           </p>
         </div>
 
@@ -1149,7 +1129,7 @@ function CentsSeatTracker() {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground font-semibold">Recognition:</span>
-                <span className="font-bold text-foreground">All Italian Public Unis</span>
+                <span className="font-bold text-foreground">Participating Programmes</span>
               </div>
             </div>
 
@@ -1253,7 +1233,7 @@ function CentsSeatTracker() {
             <div className="rounded-2xl border border-border/60 bg-muted/30 p-4 space-y-1">
               <h3 className="font-bold text-foreground text-sm">1. What is CEnT-S?</h3>
               <p>
-                CEnT-S stands for <em>CISIA English Test for Science and English-Taught Programmes</em>. Administered by the official CISIA university consortium in 100% English, it is required for international students applying to English-taught Bachelor's degrees across Italy.
+                CEnT-S stands for <em>CISIA English Test for Science and English-Taught Programmes</em>. Administered by the official CISIA university consortium in English, it is used by participating Italian public universities for selected English-taught degree admissions.
               </p>
             </div>
 
@@ -1265,9 +1245,9 @@ function CentsSeatTracker() {
             </div>
 
             <div className="rounded-2xl border border-border/60 bg-muted/30 p-4 space-y-1">
-              <h3 className="font-bold text-foreground text-sm">3. Universal Mutual Recognition Across Italy (Art. 4)</h3>
+              <h3 className="font-bold text-foreground text-sm">3. CISIA Score Records &amp; University Rules</h3>
               <p>
-                It does <strong>not matter</strong> which university administers your session. A CEnT-S score earned through Politecnico di Milano, Pavia, Padova, Ca' Foscari, Trieste, or Messina is stored centrally on CISIA and is universally valid for admission at any public Italian university.
+                Your CEnT-S score is recorded centrally on your CISIA profile, though each target university and degree programme specifies in its official call (<em>Bando</em>) whether CEnT-S, TOLC, or a local entrance test is accepted.
               </p>
             </div>
 

@@ -1931,34 +1931,46 @@ export async function handleSeatAlertsApiRequest(
       .toLowerCase();
     const preferredLang: "bn" | "en" = "en";
 
-    // Persist subscriber using upsert on normalized E.164 phone
+    // Persist subscriber durably using upsert on normalized E.164 phone (D1 primary, Supabase fallback).
+    // Never treat volatile MEM_SUBSCRIBERS as durable registration storage.
+    let persistenceStore: "d1" | "supabase" | null = null;
     if (env?.DB) {
-      await upsertSubscriberInD1(env.DB, normalizedPhone, digitsOnly, studentName, cleanEmail, preferredLang);
-    } else {
+      try {
+        await upsertSubscriberInD1(env.DB, normalizedPhone, digitsOnly, studentName, cleanEmail, preferredLang);
+        persistenceStore = "d1";
+      } catch (d1Err) {
+        console.error("[seat-alerts] D1 subscriber upsert failed:", d1Err);
+      }
+    }
+
+    if (!persistenceStore) {
       const supabaseUrl = readConfigValue(env, "SEAT_ALERTS_SUPABASE_URL");
       const supabaseServiceKey = readConfigValue(env, "SEAT_ALERTS_SUPABASE_SERVICE_KEY");
       if (supabaseUrl && supabaseServiceKey) {
-        await upsertSubscriberInSupabase(
-          supabaseUrl,
-          supabaseServiceKey,
-          normalizedPhone,
-          studentName,
-          cleanEmail
-        );
-      } else {
-        const now = Date.now();
-        const prev = MEM_SUBSCRIBERS.get(normalizedPhone);
-        MEM_SUBSCRIBERS.set(normalizedPhone, {
-          phone: normalizedPhone,
-          full_name: studentName || prev?.full_name || null,
-          email: cleanEmail ?? prev?.email ?? null,
-          is_active: true,
-          preferred_lang: preferredLang,
-          notified_sessions: prev?.notified_sessions ?? [],
-          created_at: prev?.created_at ?? now,
-          updated_at: now,
-        });
+        try {
+          await upsertSubscriberInSupabase(
+            supabaseUrl,
+            supabaseServiceKey,
+            normalizedPhone,
+            studentName,
+            cleanEmail
+          );
+          persistenceStore = "supabase";
+        } catch (supaErr) {
+          console.error("[seat-alerts] Supabase subscriber upsert failed:", supaErr);
+        }
       }
+    }
+
+    if (!persistenceStore) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          code: "PERSISTENCE_UNAVAILABLE",
+          error: "Alert registration could not be saved right now because the database is temporarily unavailable. Please try again later.",
+        }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     // Dispatch automatic Meta Cloud API confirmation (`to: "8801XXXXXXXXX"`)
@@ -2122,6 +2134,7 @@ export async function handleSeatAlertsApiRequest(
     return new Response(
       JSON.stringify({
         ok: true,
+        persistence: persistenceStore,
         phone: normalizedPhone,
         whatsapp_digits: digitsOnly,
         student_name: studentName,
