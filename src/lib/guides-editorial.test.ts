@@ -37,12 +37,12 @@ describe("Task 11B.2A Student Guides Editorial & Data Regressions", () => {
     const guidesIndexSrc = fs.readFileSync(path.join(rootDir, "routes", "guides.index.tsx"), "utf8");
     const guidesDetailSrc = fs.readFileSync(path.join(rootDir, "routes", "guides.$slug.tsx"), "utf8");
 
-    expect(guidesIndexSrc).toContain("https://it.alii.uk/guides");
+    expect(guidesIndexSrc).toContain("https://alii.uk/guides");
     expect(guidesIndexSrc).not.toContain("https://it.alii.uk/blog");
     expect(guidesIndexSrc).not.toContain("22 verified");
     expect(guidesIndexSrc).not.toMatch(/to=["']\/blog\/\$slug["']/);
 
-    expect(guidesDetailSrc).toContain("https://it.alii.uk/guides/${g.slug}");
+    expect(guidesDetailSrc).toContain("https://alii.uk/guides/${g.slug}");
     expect(guidesDetailSrc).not.toContain("Verified for Academic Year");
     expect(guidesDetailSrc).not.toMatch(/to=["']\/blog\/\$slug["']/);
   });

@@ -25,8 +25,8 @@ export const Route = createFileRoute("/guides/$slug")({
       : "Guide not found";
     const d = g?.summary ?? "Guide not found.";
     const canonical = g
-      ? `https://it.alii.uk/guides/${g.slug}`
-      : "https://it.alii.uk/guides";
+      ? `https://alii.uk/guides/${g.slug}`
+      : "https://alii.uk/guides";
     return {
       meta: [
         { title: t },

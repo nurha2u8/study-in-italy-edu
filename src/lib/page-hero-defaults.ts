@@ -221,7 +221,7 @@ export const PAGE_HERO_DEFAULTS: Record<string, PageHeroDefault> = {
   "/guides": {
     routePath: "/guides",
     label: "Admissions & Visa Guides",
-    eyebrow: "Verified Playbooks · 2026/27",
+    eyebrow: "Student Guides · 2026/27",
     title: "Step-by-Step Study in Italy Guides",
     subtitle:
       "Detailed walkthroughs for university portals, CIMEA verification, Universitaly pre-enrolment, DSU ISEE, and Permesso di Soggiorno.",

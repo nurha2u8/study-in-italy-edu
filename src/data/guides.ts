@@ -311,7 +311,7 @@ export const guides: Guide[] = [
         },
         list: [
           "Acceptance: The Embassy of Italy in Dhaka accepts BOTH DOV and CIMEA for study visa applications.",
-          "Recommendation: Almost all 47 Italian public universities accept CIMEA; if time before pre-enrolment cutoffs is short, CIMEA is strongly recommended.",
+          "Guidance: Many Italian public universities accept CIMEA, though individual university or programme calls may require either DOV or CIMEA—always check your target university's official instructions before applying.",
           "Note: While the DOV itself has no consular fee, Bangladesh-side costs (Board, Ministry of Education, MOFA attestation, notary, and sworn Italian translation) typically total €200–€400+."
         ]
       },

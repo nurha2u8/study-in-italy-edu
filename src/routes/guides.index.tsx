@@ -23,6 +23,7 @@ export const Route = createFileRoute("/guides/")({
         content: `Collection of ${guides.length} step-by-step guides for studying in Italy: university portals, CIMEA DiploMe, Declaration of Value (DOV), Bangladesh student visa dossier, DSU scholarships, and arrival settlement.`,
       },
       { property: "og:title", content: "Study in Italy Step-by-Step Guides" },
+      { property: "og:url", content: "https://alii.uk/guides" },
       {
         property: "og:description",
         content:
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/guides/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://it.alii.uk/guides" }],
+    links: [{ rel: "canonical", href: "https://alii.uk/guides" }],
   }),
   component: GuidesIndexPage,
 });
