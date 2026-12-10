@@ -1,23 +1,16 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { guideBySlug, guides } from "@/data/guides";
 import { BRAND } from "@/data/brand";
+import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
+import { ArrowLeft, ListChecks } from "lucide-react";
 import {
-  WhatsAppIcon,
   ArrowRight,
-  ShieldCheck,
+  BookOpen,
   Check,
   ExternalLink,
-  BookOpen,
-  MapPin,
-  Coins,
-  GraduationCap,
-  FileText,
-  User,
-  Globe2,
+  WhatsAppIcon,
 } from "@/components/Icons";
-import { Ambient3DBackdrop, ScrollReveal } from "@/components/motion";
-import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
 
 export const Route = createFileRoute("/guides/$slug")({
   loader: ({ params }) => {
@@ -27,8 +20,13 @@ export const Route = createFileRoute("/guides/$slug")({
   },
   head: ({ loaderData }) => {
     const g = loaderData?.g;
-    const t = g ? `${g.title} – Official Italian Admission & Visa Tutorial` : "Guide not found";
-    const d = g?.summary ?? "Unavailable";
+    const t = g
+      ? `${g.title} – Study in Italy Guide`
+      : "Guide not found";
+    const d = g?.summary ?? "Guide not found.";
+    const canonical = g
+      ? `https://it.alii.uk/guides/${g.slug}`
+      : "https://it.alii.uk/guides";
     return {
       meta: [
         { title: t },
@@ -36,32 +34,57 @@ export const Route = createFileRoute("/guides/$slug")({
         { property: "og:title", content: t },
         { property: "og:description", content: d },
         { property: "og:type", content: "article" },
+        { property: "og:url", content: canonical },
         { name: "twitter:card", content: "summary_large_image" },
       ],
+      links: [{ rel: "canonical", href: canonical }],
     };
   },
-  component: Page,
+  component: GuideDetailPage,
 });
 
-function Page() {
+function resolveGuideImage(slug: string, category: string) {
+  const slugMap: Record<string, keyof typeof EDITORIAL_IMAGES> = {
+    "declaration-of-value-dov": "admissionsConsultation",
+    "student-visa": "studentVisaDocuments",
+    "apply-cimea": "admissionsConsultation",
+    "what-is-cimea": "admissionsConsultation",
+    "apply-through-portal": "applicationWorkspace",
+    "offer-letter": "applicationWorkspace",
+    "how-to-contact-universities": "admissionsConsultation",
+    "europass-cv": "applicationWorkspace",
+    "cover-letter-offer-letter": "applicationWorkspace",
+    "application-requirements-documents": "studentVisaDocuments",
+    "cover-letter-visa": "studentVisaDocuments",
+    "dummy-air-ticket": "studentVisaDocuments",
+    "codice-fiscale": "studentArrivalItaly",
+    "permesso-di-soggiorno": "studentArrivalItaly",
+    "airport-to-city": "studentArrivalItaly",
+    "train-pass": "studentTransport",
+    accommodation: "studentAccommodation",
+    "scholarship-dsu": "scholarshipFinancialPlanning",
+    culture: "italianFoodCulture",
+    "health-insurance": "studentWellbeing",
+    "bank-sim-jobs": "applicationWorkspace",
+    "phd-in-italy": "universityResearch",
+    "post-arrival-health-permesso": "studentArrivalItaly",
+  };
+  const key = slugMap[slug];
+  if (key && EDITORIAL_IMAGES[key]) return EDITORIAL_IMAGES[key];
+
+  const categoryMap: Record<string, keyof typeof EDITORIAL_IMAGES> = {
+    "Before you apply": "admissionsConsultation",
+    Applying: "applicationWorkspace",
+    "Visa & documents": "studentVisaDocuments",
+    Arriving: "studentArrivalItaly",
+    "Living in Italy": "studentLifeItaly",
+  };
+  return EDITORIAL_IMAGES[categoryMap[category] || "studentLifeItaly"];
+}
+
+function GuideDetailPage() {
   const { g } = Route.useLoaderData();
   const [copiedTemplate, setCopiedTemplate] = useState<string | null>(null);
-  const [readProgress, setReadProgress] = useState(0);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const doc = document.documentElement;
-      const total = doc.scrollHeight - window.innerHeight;
-      if (total <= 0) {
-        setReadProgress(0);
-        return;
-      }
-      setReadProgress(Math.min(100, Math.max(0, (window.scrollY / total) * 100)));
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   const handleCopy = (text: string, id: string) => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -71,250 +94,347 @@ function Page() {
     }
   };
 
+  const guideImage = resolveGuideImage(g.slug, g.category);
+  const idx = guides.findIndex((x) => x.slug === g.slug);
+  const nextGuide = guides[(idx + 1) % guides.length]!;
+  const relatedGuides = guides
+    .filter((x) => x.category === g.category && x.slug !== g.slug)
+    .slice(0, 3);
+
   const waEnquiryUrl = `${BRAND.whatsappUrl}?text=${encodeURIComponent(
     `Hello! I am reading the guide "${g.title}" on Euro-Bangla and have a question regarding my application.`
   )}`;
-  const idx = guides.findIndex((x) => x.slug === g.slug);
-  const next = guides[(idx + 1) % guides.length]!;
-
-  const getGuideImage = (guide: typeof g) => {
-    const slugMap: Record<string, keyof typeof EDITORIAL_IMAGES> = {
-      "declaration-of-value-dov": "admissionsConsultation",
-      "student-visa": "studentVisaDocuments",
-      "apply-cimea": "admissionsConsultation",
-      "what-is-cimea": "admissionsConsultation",
-      "apply-through-portal": "applicationWorkspace",
-      "offer-letter": "applicationWorkspace",
-      "how-to-contact-universities": "admissionsConsultation",
-      "europass-cv": "applicationWorkspace",
-      "cover-letter-offer-letter": "applicationWorkspace",
-      "application-requirements-documents": "studentVisaDocuments",
-      "cover-letter-visa": "studentVisaDocuments",
-      "dummy-air-ticket": "studentVisaDocuments",
-      "codice-fiscale": "studentArrivalItaly",
-      "permesso-di-soggiorno": "studentArrivalItaly",
-      "airport-to-city": "studentArrivalItaly",
-      "train-pass": "studentTransport",
-      "accommodation": "studentAccommodation",
-      "scholarship-dsu": "scholarshipFinancialPlanning",
-      "culture": "italianFoodCulture",
-      "health-insurance": "studentWellbeing",
-      "bank-sim-jobs": "applicationWorkspace",
-      "phd-in-italy": "universityResearch",
-      "post-arrival-health-permesso": "studentArrivalItaly",
-    };
-
-    const key = slugMap[guide.slug];
-    if (key && EDITORIAL_IMAGES[key]) {
-      return EDITORIAL_IMAGES[key];
-    }
-    const categoryMap: Record<string, keyof typeof EDITORIAL_IMAGES> = {
-      "Before you apply": "admissionsConsultation",
-      "Applying": "applicationWorkspace",
-      "Visa & documents": "studentVisaDocuments",
-      "Arriving": "studentArrivalItaly",
-      "Living in Italy": "studentLifeItaly",
-    };
-    const fallbackKey = categoryMap[guide.category] || "studentLifeItaly";
-    return EDITORIAL_IMAGES[fallbackKey];
-  };
-
-  const guideImage = getGuideImage(g);
 
   return (
-    <article className="relative mx-auto max-w-3xl px-4 py-10 sm:py-14 pb-28 overflow-x-hidden">
-      <Ambient3DBackdrop variant="warm" className="-z-10" />
-      <div
-        className="fixed top-[64px] left-0 right-0 z-30 h-1 bg-[#111827]/5 pointer-events-none"
-        aria-hidden="true"
-      >
-        <div
-          className="h-full bg-gradient-to-r from-[#D96B27] to-[#10B981] transition-[width] duration-150"
-          style={{ width: `${readProgress}%` }}
-        />
-      </div>
-      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-        <Link to="/" className="hover:text-foreground transition">Home</Link>
-        <span>/</span>
-        <Link to="/guides" className="text-primary hover:underline">Official Guides</Link>
-        <span>/</span>
-        <span className="truncate max-w-[200px] text-foreground">{g.title}</span>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-olive/15 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-olive border border-olive/30">
-          {g.category}
-        </span>
-        <span className="text-xs text-muted-foreground font-semibold">
-          • Verified for Academic Year 2026/27
-        </span>
-      </div>
-      <ScrollReveal>
-        <div className="mt-6 relative overflow-hidden rounded-3xl">
-          <img
-            src={guideImage.src}
-            srcSet={guideImage.srcSet}
-            sizes="(max-width: 1024px) 100vw, 800px"
-            width={guideImage.width}
-            height={guideImage.height}
-            alt={guideImage.alt}
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#111827]/80 via-transparent to-transparent" />
-          <div className="relative z-10 p-8 sm:p-12 md:p-16">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white/80">
-              <Link to="/" className="hover:text-white/80 transition">Home</Link>
-              <span>/</span>
-              <Link to="/guides" className="text-emerald-400 hover:underline">Official Guides</Link>
-              <span>/</span>
-              <span className="truncate max-w-[200px] text-white/80">{g.title}</span>
-            </div>
-            <div className="mt-8 max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#D96B27]/20 border border-[#D96B27]/40 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#D96B27]">
-                <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+    <article className="min-h-screen bg-[#FAF9F6] text-[#111827] pb-20">
+      {/* Editorial Article Header */}
+      <header className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-2 text-xs text-slate-500"
+          >
+            <Link to="/" className="hover:text-[#111827] transition-colors">
+              Home
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link
+              to="/guides"
+              className="font-medium text-[#D96B27] hover:underline"
+            >
+              Guides
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="text-[#111827] font-medium truncate max-w-[260px]">
+              {g.title}
+            </span>
+          </nav>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D96B27]/25 bg-[#D96B27]/8 px-3 py-0.5 font-medium text-[#D96B27]">
+                <BookOpen className="h-3.5 w-3.5" />
                 {g.category}
-              </div>
-              <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[3.5rem] leading-[1.05]">
-                {g.title}
-              </h1>
-              <p className="mt-4 max-w-xl text-base sm:text-lg text-white/80 leading-relaxed">
-                {g.summary}
-              </p>
+              </span>
+              <span className="text-slate-500">
+                {g.sections.length} sections
+              </span>
             </div>
+
+            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#111827] leading-[1.12]">
+              {g.title}
+            </h1>
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl">
+              {g.summary}
+            </p>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 aspect-[16/9]">
+            <img
+              src={guideImage.src}
+              srcSet={guideImage.srcSet}
+              sizes="(max-width: 1024px) 100vw, 832px"
+              width={guideImage.width}
+              height={guideImage.height}
+              alt={guideImage.alt}
+              className="h-full w-full object-cover"
+            />
           </div>
         </div>
-      </ScrollReveal>
-      <ScrollReveal>
-        <div className="mx-auto max-w-3xl px-4 pt-12">
-          <div className="prose-guide">
-            {g.sections.map((s, sIdx) => (
-              <section key={s.h} className="mb-12">
-                <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#111827] mb-4">{s.h}</h2>
-                {s.warning && (
-                  <div className="my-6 rounded-2xl border-2 border-destructive/40 bg-destructive/10 p-4 shadow-2xs">
-                    <div className="flex items-start gap-3">
-                      <span className="text-2xl shrink-0">⚠️</span>
-                      <div className="text-xs sm:text-sm leading-relaxed text-destructive-foreground">
-                        <strong className="font-extrabold text-destructive uppercase tracking-wide">
-                          Mandatory Notice:
-                        </strong>
-                        <p className="mt-1 text-foreground leading-relaxed">{s.warning}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {s.p?.map((t, pIdx) => (
-                  <p key={pIdx} className="mb-4 text-sm sm:text-base text-[#4B5563] leading-relaxed">{t}</p>
-                ))}
-                {s.table && (
-                  <div className="my-8 overflow-x-auto rounded-2xl border border-border bg-card shadow-2xs">
-                    <table className="w-full text-left text-xs sm:text-sm">
-                      <thead className="border-b bg-muted/70 text-foreground font-bold">
-                        <tr>
-                          {s.table.headers.map((th, i) => (
-                            <th key={i} className="p-3.5 sm:p-4 whitespace-nowrap">
-                              {th}
-                            </th>
+      </header>
+
+      {/* Main Article Body + Section Jump Nav */}
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-10 space-y-12">
+        {g.sections.length > 2 && (
+          <nav
+            aria-label="In this guide"
+            className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <ListChecks className="h-4 w-4 text-[#D96B27]" />
+              <span>In This Guide</span>
+            </div>
+            <ol className="grid gap-1.5 sm:grid-cols-2 text-xs sm:text-sm">
+              {g.sections.map((s, sIdx) => (
+                <li key={s.h}>
+                  <a
+                    href={`#section-${sIdx + 1}`}
+                    className="inline-flex items-baseline gap-2 text-slate-700 hover:text-[#D96B27] transition-colors"
+                  >
+                    <span className="font-semibold text-[#D96B27] tabular-nums">
+                      {sIdx + 1}.
+                    </span>
+                    <span>{s.h}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
+        <div className="space-y-10">
+          {g.sections.map((s, sIdx) => (
+            <section
+              key={s.h}
+              id={`section-${sIdx + 1}`}
+              className="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 space-y-4"
+            >
+              <h2 className="font-serif text-2xl font-semibold tracking-tight text-[#111827]">
+                {s.h}
+              </h2>
+
+              {s.warning && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs sm:text-sm text-rose-900 leading-relaxed">
+                  <strong className="block font-semibold uppercase tracking-wider text-[11px] text-rose-800">
+                    Important Notice
+                  </strong>
+                  <p className="mt-1">{s.warning}</p>
+                </div>
+              )}
+
+              {s.p?.map((t, pIdx) => (
+                <p
+                  key={pIdx}
+                  className="text-sm sm:text-base text-slate-700 leading-relaxed"
+                >
+                  {t}
+                </p>
+              ))}
+
+              {s.table && (
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full text-left text-xs sm:text-sm">
+                    <thead className="border-b border-slate-200 bg-[#FAF9F6] text-[#111827] font-semibold">
+                      <tr>
+                        {s.table.headers.map((th, i) => (
+                          <th key={i} className="p-3.5 whitespace-nowrap">
+                            {th}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {s.table.rows.map((row, rIdx) => (
+                        <tr key={rIdx}>
+                          {row.map((cell, cIdx) => (
+                            <td
+                              key={cIdx}
+                              className={`p-3.5 ${
+                                cIdx === 0
+                                  ? "font-medium text-[#111827]"
+                                  : "text-slate-600"
+                              }`}
+                            >
+                              {cell}
+                            </td>
                           ))}
                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/60">
-                        {s.table.rows.map((row, rIdx) => (
-                          <tr key={rIdx} className="hover:bg-muted/30 transition-colors">
-                            {row.map((cell, cIdx) => (
-                              <td key={cIdx} className={`p-3.5 sm:p-4 ${cIdx === 0 ? "font-bold text-foreground" : "text-muted-foreground"}`}>
-                                {cell}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                {s.steps && (
-                  <ol className="my-6 space-y-3">
-                    {s.steps.map((t, stIdx) => (
-                      <li key={stIdx} className="relative pl-8 text-sm sm:text-base text-[#4B5563] leading-relaxed">
-                        <span className="absolute left-0 top-0.5 text-[#D96B27] font-bold">{stIdx + 1}.</span>
-                        {t}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-                {s.list && (
-                  <ul className="my-6 space-y-2">
-                    {s.list.map((t, lIdx) => (
-                      <li key={lIdx} className="relative pl-6 text-sm sm:text-base text-[#4B5563] leading-relaxed">
-                        <span className="absolute left-0 top-0.5 text-[#D96B27]">•</span>
-                        {t}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {s.template && (
-                  <div className="my-8 rounded-2xl border border-border bg-muted/50 p-4 shadow-2xs">
-                    <div className="flex items-center justify-between pb-2 border-b border-border/60 mb-3">
-                      <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                        Copyable Format Template
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {s.steps && (
+                <ol className="space-y-2.5 pt-1">
+                  {s.steps.map((t, stIdx) => (
+                    <li
+                      key={stIdx}
+                      className="relative pl-7 text-sm sm:text-base text-slate-700 leading-relaxed"
+                    >
+                      <span className="absolute left-0 top-0 font-semibold text-[#D96B27] tabular-nums">
+                        {stIdx + 1}.
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(s.template!, `template-${sIdx}`)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-3.5 py-1 text-xs font-bold transition btn-interactive"
+                      {t}
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              {s.list && (
+                <ul className="space-y-2 pt-1">
+                  {s.list.map((t, lIdx) => (
+                    <li
+                      key={lIdx}
+                      className="relative pl-5 text-sm sm:text-base text-slate-700 leading-relaxed"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-0 text-[#D96B27]"
                       >
-                        {copiedTemplate === `template-${sIdx}` ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-emerald-600" />
-                            <span className="text-emerald-700">✓ Copied to clipboard!</span>
-                          </>
-                        ) : (
-                          <span>Copy Template</span>
-                        )}
-                      </button>
-                    </div>
-                    <pre className="text-xs sm:text-sm font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed text-foreground bg-transparent p-0">
-                      {s.template}
-                    </pre>
+                        •
+                      </span>
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {s.template && (
+                <div className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Copyable Template
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(s.template!, `template-${sIdx}`)}
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-[#111827] hover:border-[#D96B27]"
+                    >
+                      {copiedTemplate === `template-${sIdx}` ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-700" />
+                          <span className="text-emerald-800">Copied</span>
+                        </>
+                      ) : (
+                        <span>Copy template</span>
+                      )}
+                    </button>
                   </div>
-                )}
-              </section>
-            ))}
-          </div>
+                  <pre className="text-xs sm:text-sm font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed text-[#111827]">
+                    {s.template}
+                  </pre>
+                </div>
+              )}
+            </section>
+          ))}
         </div>
-      </ScrollReveal>
-      {g.links.length > 0 && (
-        <section className="mt-14 border-t border-border/80 pt-10">
-          <h2 className="text-xl font-bold tracking-tight text-[#111827]">
-            Official Downloads &amp; Verified Sources
-          </h2>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {g.links.map((l) => {
-              const isPdf = l.url.endsWith(".pdf") || l.label.includes("(PDF)");
-              const isInternal = l.url.startsWith("/");
-              const cardClass = `flex items-center justify-between rounded-2xl p-4 text-xs font-bold transition shadow-2xs border card-hover-lift ${
-                isPdf
-                  ? "border-primary/40 bg-primary/5 text-primary hover:bg-primary hover:text-primary-foreground"
-                  : isInternal
-                  ? "border-olive/40 bg-olive/5 text-olive hover:bg-olive hover:text-olive-foreground"
-                  : "border-border bg-card text-foreground hover:border-primary hover:bg-muted"
-              }`;
-              const badgeText = isPdf ? "Download PDF ↗" : isInternal ? "Open Guide →" : "Official Portal ↗";
-              return isInternal ? (
-                <Link key={l.url} to={l.url} className={cardClass}>
-                  <span className="truncate pr-2">{l.label}</span>
-                  <span className="text-[10px] uppercase font-extrabold shrink-0">{badgeText}</span>
+
+        {/* Official Links & Related Resources */}
+        {g.links.length > 0 && (
+          <section
+            aria-labelledby="guide-links-heading"
+            className="space-y-4 border-t border-slate-200 pt-8"
+          >
+            <h2
+              id="guide-links-heading"
+              className="font-serif text-2xl font-semibold text-[#111827]"
+            >
+              Official Links &amp; Related Resources
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {g.links.map((l) => {
+                const isPdf = l.url.endsWith(".pdf") || l.label.includes("(PDF)");
+                const isInternal = l.url.startsWith("/");
+                const cardClass =
+                  "flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs sm:text-sm font-medium text-[#111827] hover:border-[#D96B27]/60 transition-colors";
+                return isInternal ? (
+                  <Link key={l.url} to={l.url} className={cardClass}>
+                    <span className="truncate">{l.label}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#D96B27]">
+                      Open
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </Link>
+                ) : (
+                  <a
+                    key={l.url}
+                    href={l.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cardClass}
+                  >
+                    <span className="truncate">{l.label}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#D96B27]">
+                      {isPdf ? "PDF" : "External"}
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Related Guides in Same Category */}
+        {relatedGuides.length > 0 && (
+          <section
+            aria-labelledby="related-guides-heading"
+            className="space-y-4 border-t border-slate-200 pt-8"
+          >
+            <h2
+              id="related-guides-heading"
+              className="font-serif text-2xl font-semibold text-[#111827]"
+            >
+              More in {g.category}
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {relatedGuides.map((rel) => (
+                <Link
+                  key={rel.slug}
+                  to="/guides/$slug"
+                  params={{ slug: rel.slug }}
+                  className="group rounded-xl border border-slate-200 bg-white p-4 flex flex-col justify-between hover:border-[#D96B27]/50 transition-colors"
+                >
+                  <div>
+                    <h3 className="font-serif text-base font-semibold text-[#111827] group-hover:text-[#D96B27]">
+                      {rel.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs text-slate-600 line-clamp-2">
+                      {rel.summary}
+                    </p>
+                  </div>
+                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#D96B27]">
+                    Read guide
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
                 </Link>
-              ) : (
-                <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className={cardClass}>
-                  <span className="truncate pr-2">{l.label}</span>
-                  <span className="text-[10px] uppercase font-extrabold shrink-0">{badgeText}</span>
-                </a>
-              );
-            })}
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Contextual Navigation & Helpline Footer */}
+        <footer className="border-t border-slate-200 pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/guides"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#111827] hover:border-[#D96B27]/60"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              All {guides.length} Guides
+            </Link>
+            <Link
+              to="/guides/$slug"
+              params={{ slug: nextGuide.slug }}
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#111827] hover:border-[#D96B27]/60"
+            >
+              Next: {nextGuide.title}
+              <ArrowRight className="h-4 w-4 text-[#D96B27]" />
+            </Link>
           </div>
-        </section>
-      )}
+
+          <a
+            href={waEnquiryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#D96B27] px-4 py-2 text-xs font-semibold text-white hover:bg-[#c05c1e]"
+          >
+            <WhatsAppIcon className="h-4 w-4" />
+            Ask an Advisor
+          </a>
+        </footer>
+      </div>
     </article>
   );
 }
