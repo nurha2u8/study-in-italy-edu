@@ -80,9 +80,9 @@ export function PortalDocumentsSection({
                   cls: "border-emerald-200 bg-emerald-50 text-emerald-800",
                   Icon: CheckCircle2,
                 }
-              : doc.status === "Submitted"
+              : doc.driveUrl || doc.status === "Submitted"
                 ? {
-                    label: "External Link Submitted",
+                    label: doc.status === "Submitted" ? "Submitted" : "External Link Provided",
                     cls: "border-amber-200 bg-amber-50 text-amber-900",
                     Icon: Clock,
                   }

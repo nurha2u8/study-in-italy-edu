@@ -1,3 +1,4 @@
+import { bySlug } from "@/data/universities";
 import { handleAdminCmsApiRequest } from "./admin-api";
 import { isSyncAuthorized } from "./deadlines-api";
 import { sanitizeStudentProfileData } from "./student-store";
@@ -1793,5 +1794,126 @@ describe("Task 02.4 Legacy Credential Write-Path Sanitization", () => {
     expect(meData.data.universityCredentials[0].injectedAdminFlag).toBeUndefined();
     expect(meData.data.documentsChecklist[0].status).toBe("Submitted"); // Self-Verified blocked
     expect(meData.data.documentsChecklist[0].dataUrl).toBeUndefined(); // Base64 blocked
+  });
+});
+
+describe("Task 10B.3 Demo Seed Canonical Slugs & Checklist Persistence Regressions", () => {
+  it("seeds EB-2026-001 with canonical university slugs and supports full update + reload persistence", async () => {
+    resetPortalStateForTest();
+    const env = {
+      ENABLE_DEMO_PORTAL_SEED: "true",
+      DEMO_STUDENT_PASSWORD: "TestDemoStudent#2026",
+      PORTAL_AUTH_SECRET: "test-10b3-secret-key",
+    };
+
+    // Login as seeded demo student
+    const loginRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: "EB-2026-001", password: "TestDemoStudent#2026" }),
+      }),
+      env,
+      {}
+    );
+    expect(loginRes.status).toBe(200);
+    const setCookie = loginRes.headers.get("Set-Cookie") || "";
+    const cookiePair = setCookie.split(";")[0] || "";
+
+    // Verify seeded slugs resolve in canonical universities.json
+    const meBefore = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/me", { headers: { Cookie: cookiePair } }),
+      env,
+      {}
+    );
+    expect(meBefore.status).toBe(200);
+    const beforeData = ((await meBefore.json()) as any).data;
+    expect(beforeData.selectedUniversities.length).toBeGreaterThan(0);
+    for (const s of beforeData.selectedUniversities) {
+      expect(bySlug(s.slug)).toBeDefined();
+    }
+    for (const c of beforeData.universityCredentials) {
+      expect(bySlug(c.universitySlug)).toBeDefined();
+    }
+
+    // Update documentsChecklist with external driveUrl keeping status Pending + add application
+    const nextDocs = beforeData.documentsChecklist.map((d: any) =>
+      d.id === "doc-passport"
+        ? {
+            ...d,
+            driveUrl: "https://drive.google.com/file/d/10b3-test/view",
+            notes: "Shared with counselor",
+            submittedAt: "11 Dec 2026",
+            status: "Pending",
+          }
+        : d
+    );
+    const nextCreds = [
+      ...beforeData.universityCredentials,
+      {
+        id: "cred-bologna-10b3",
+        universityName: "University of Bologna",
+        universitySlug: "bologna",
+        subjectName: "Artificial Intelligence",
+        portalLink: "https://www.unibo.it",
+        userId: "",
+        password: "",
+        status: "Draft",
+        updatedAt: "2026-12-11T00:00:00.000Z",
+      },
+    ];
+
+    const saveRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/student/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookiePair },
+        body: JSON.stringify({
+          ...beforeData,
+          universityCredentials: nextCreds,
+          documentsChecklist: nextDocs,
+          documents: [{ id: "injected", status: "Verified" }], // Must be ignored
+        }),
+      }),
+      env,
+      {}
+    );
+    expect(saveRes.status).toBe(200);
+
+    // Reload /api/portal/me and verify persistence
+    const meAfter = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/me", { headers: { Cookie: cookiePair } }),
+      env,
+      {}
+    );
+    expect(meAfter.status).toBe(200);
+    const afterData = ((await meAfter.json()) as any).data;
+    expect(afterData.universityCredentials.some((c: any) => c.id === "cred-bologna-10b3")).toBe(true);
+    const passportDoc = afterData.documentsChecklist.find((d: any) => d.id === "doc-passport");
+    expect(passportDoc.driveUrl).toBe("https://drive.google.com/file/d/10b3-test/view");
+    expect(passportDoc.status).toBe("Pending"); // External URL never auto-promoted
+    expect(afterData.documents).toBeUndefined(); // Legacy unvalidated key not persisted
+
+    // Reject malformed documentsChecklist payloads
+    const badChecklistType = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/student/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookiePair },
+        body: JSON.stringify({ documentsChecklist: "not-an-array" }),
+      }),
+      env,
+      {}
+    );
+    expect(badChecklistType.status).toBe(400);
+
+    const missingDocId = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/student/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookiePair },
+        body: JSON.stringify({ documentsChecklist: [{ title: "No ID" }] }),
+      }),
+      env,
+      {}
+    );
+    expect(missingDocId.status).toBe(400);
   });
 });

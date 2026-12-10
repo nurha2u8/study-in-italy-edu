@@ -365,8 +365,8 @@ function StudentPortalPage() {
                       year: "numeric",
                     })
                   : undefined,
-                // Honest status: never fabricate Verified or binary upload
-                status: trimmedUrl ? "Submitted" : "Pending",
+                // Honest status: external URL never automatically becomes Verified or Submitted
+                status: doc.status === "Verified" ? "Verified" : "Pending",
               }
             : doc
         );

@@ -43,7 +43,6 @@ function extractAndValidateStudentUpdates(
   const scalarKeys = [
     "ielts",
     "academicBackground",
-    "documents",
     "cimeaRequest",
     "expenseBudget",
     "savedExpenseBudget",
@@ -669,15 +668,15 @@ function createDemoStudentData() {
     ],
     applicationEmail: "tanvir.italy.apps2026@gmail.com",
     selectedUniversities: [
-      { slug: "politecnico-di-milano", universityName: "Politecnico di Milano", subjectName: "MSc Computer Science and Engineering" },
-      { slug: "university-of-padova", universityName: "University of Padova", subjectName: "MSc Computer Engineering" },
-      { slug: "sapienza-university-of-rome", universityName: "Sapienza University of Rome", subjectName: "MSc Artificial Intelligence & Robotics" },
+      { slug: "polimi", universityName: "Politecnico di Milano", subjectName: "MSc Computer Science and Engineering" },
+      { slug: "padova", universityName: "University of Padua", subjectName: "MSc Computer Engineering" },
+      { slug: "sapienza", universityName: "Sapienza University of Rome", subjectName: "MSc Artificial Intelligence & Robotics" },
     ],
     universityCredentials: [
       {
         id: "cred-polimi-1",
         universityName: "Politecnico di Milano",
-        universitySlug: "politecnico-di-milano",
+        universitySlug: "polimi",
         subjectName: "MSc Computer Science and Engineering",
         portalLink: "https://www.polimi.it/en/international-prospective-students",
         userId: "10892415",
