@@ -10,7 +10,12 @@
  */
 
 import { getServerEnv } from "./server-env";
-import { normalizeStudentRecord, DEFAULT_DOCUMENT_CHECKLIST, DEFAULT_VISA_CHECKLIST } from "./student-store";
+import {
+  normalizeStudentRecord,
+  sanitizeStudentProfileData,
+  DEFAULT_DOCUMENT_CHECKLIST,
+  DEFAULT_VISA_CHECKLIST,
+} from "./student-store";
 import { DEFAULT_CMS_CONFIG, normalizeCmsConfig, type CmsConfig } from "./cms-store";
 
 export interface SessionPayload {
@@ -624,7 +629,7 @@ async function ensureBootstrapped(db: any, env?: Record<string, unknown>) {
             "+8801712345678",
             new Date().toISOString(),
             new Date().toISOString(),
-            JSON.stringify(demoStudentData)
+            JSON.stringify(sanitizeStudentProfileData(demoStudentData))
           ).run();
         }
       }
@@ -1055,11 +1060,11 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
       const now = new Date().toISOString();
 
       const { id: _i, name: _n, email: _e, phone: _p, password: _pw, portalPassword: _pp, ...restData } = studentPayload;
-      const dataToPersist = {
+      const dataToPersist = sanitizeStudentProfileData({
         ...restData,
         passwordConfigured: true,
         passwordUpdatedAt: now,
-      };
+      });
 
       if (db) {
         await db.prepare(`
@@ -1147,14 +1152,13 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         const shouldUpdatePass = Boolean(candidatePass);
         const passwordHash = shouldUpdatePass && candidatePass ? await hashPassword(candidatePass) : existing.password_hash;
 
-        const { password: _epw, portalPassword: _epp, ...safeExistingData } = existingData || {};
-        const mergedData = {
-          ...safeExistingData,
+        const mergedData = sanitizeStudentProfileData({
+          ...existingData,
           ...cleanData,
           ...(shouldUpdatePass && candidatePass
             ? { passwordConfigured: true, passwordUpdatedAt: now }
             : {}),
-        };
+        });
         const finalName = fullName || existing.full_name;
         const finalEmail = email || existing.email;
         const finalPhone = phone || existing.phone;
@@ -1194,14 +1198,13 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           existing.password_hash = await hashPassword(candidatePass);
         }
 
-        const { password: _epw, portalPassword: _epp, ...safeExistingData } = existingData || {};
-        const mergedData = {
-          ...safeExistingData,
+        const mergedData = sanitizeStudentProfileData({
+          ...existingData,
           ...cleanData,
           ...(shouldUpdatePass && candidatePass
             ? { passwordConfigured: true, passwordUpdatedAt: now }
             : {}),
-        };
+        });
 
         existing.full_name = fullName || existing.full_name;
         existing.email = email || existing.email;
@@ -1329,11 +1332,11 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
 
         const allowedUpdates = extractAllowedStudentUpdates(updateData);
 
-        const merged = {
+        const merged = sanitizeStudentProfileData({
           ...existingData,
           ...allowedUpdates,
           financials: safeFinancials,
-        };
+        });
 
         const finalPhone = updateData.phone || existing.phone;
         const finalName = updateData.name || existing.full_name;
@@ -1415,11 +1418,11 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
             : updateData.paymentReceipts;
         }
 
-        const merged = {
+        const merged = sanitizeStudentProfileData({
           ...existingData,
           ...allowedUpdates,
           financials: safeFinancials,
-        };
+        });
 
         existing.updated_at = now;
         if (updateData.phone) existing.phone = updateData.phone;
@@ -1493,14 +1496,13 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         const existingLogs = Array.isArray(existingData.activityLog) ? existingData.activityLog : (Array.isArray(existingData.activityLogs) ? existingData.activityLogs : []);
         const updatedLogs = [newLog, ...existingLogs];
 
-        const { password: _epw, portalPassword: _epp, ...safeExistingData } = existingData || {};
-        const mergedData = {
-          ...safeExistingData,
+        const mergedData = sanitizeStudentProfileData({
+          ...existingData,
           passwordConfigured: true,
           passwordUpdatedAt: now,
           activityLog: updatedLogs,
           activityLogs: updatedLogs,
-        };
+        });
 
         await db.prepare(`
           UPDATE portal_students
@@ -1536,14 +1538,13 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         const existingLogs = Array.isArray(existingData.activityLog) ? existingData.activityLog : (Array.isArray(existingData.activityLogs) ? existingData.activityLogs : []);
         const updatedLogs = [newLog, ...existingLogs];
 
-        const { password: _epw, portalPassword: _epp, ...safeExistingData } = existingData || {};
-        const mergedData = {
-          ...safeExistingData,
+        const mergedData = sanitizeStudentProfileData({
+          ...existingData,
           passwordConfigured: true,
           passwordUpdatedAt: now,
           activityLog: updatedLogs,
           activityLogs: updatedLogs,
-        };
+        });
 
         memStudent.password_hash = newHash;
         memStudent.updated_at = now;
@@ -2017,14 +2018,14 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
             const hasNewPass = payload.password && String(payload.password).length >= 8;
             const nextPassHash = hasNewPass ? await hashPassword(String(payload.password)) : existing.password_hash;
             const nextActive = typeof payload.active === "number" ? payload.active : existing.active;
-            const merged = {
+            const merged = sanitizeStudentProfileData({
               ...parsed,
               ...(payload.assignedConsultantId !== undefined ? { assignedConsultantId: payload.assignedConsultantId } : {}),
               ...(payload.assignedConsultantName !== undefined ? { assignedConsultantName: payload.assignedConsultantName } : {}),
               ...(payload.assignedConsultantEmail !== undefined ? { assignedConsultantEmail: payload.assignedConsultantEmail } : {}),
               ...(payload.assignedConsultantPhone !== undefined ? { assignedConsultantPhone: payload.assignedConsultantPhone } : {}),
               ...(hasNewPass ? { passwordConfigured: true, passwordUpdatedAt: now } : {}),
-            };
+            });
             await db.prepare(
               "UPDATE portal_students SET full_name = ?, phone = ?, active = ?, password_hash = ?, updated_at = ?, data = ? WHERE id = ?"
             ).bind(payload.name || existing.full_name, payload.phone ?? existing.phone, nextActive, nextPassHash, now, JSON.stringify(merged), id).run();
@@ -2035,14 +2036,14 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
             try { parsed = JSON.parse(existing.data); } catch { parsed = {}; }
             const hasNewPass = payload.password && String(payload.password).length >= 8;
             const nextPassHash = hasNewPass ? await hashPassword(String(payload.password)) : existing.password_hash;
-            const merged = {
+            const merged = sanitizeStudentProfileData({
               ...parsed,
               ...(payload.assignedConsultantId !== undefined ? { assignedConsultantId: payload.assignedConsultantId } : {}),
               ...(payload.assignedConsultantName !== undefined ? { assignedConsultantName: payload.assignedConsultantName } : {}),
               ...(payload.assignedConsultantEmail !== undefined ? { assignedConsultantEmail: payload.assignedConsultantEmail } : {}),
               ...(payload.assignedConsultantPhone !== undefined ? { assignedConsultantPhone: payload.assignedConsultantPhone } : {}),
               ...(hasNewPass ? { passwordConfigured: true, passwordUpdatedAt: now } : {}),
-            };
+            });
             memStudents.set(id, {
               ...existing,
               full_name: payload.name || existing.full_name,
@@ -2108,8 +2109,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         if (!isStudentAssignedToSession(existingData, session)) {
           return json({ ok: false, error: "Forbidden: Student is not assigned to this consultant" }, 403);
         }
-        const { password: _epw, portalPassword: _epp, password_hash: _eph, passwordHash: _eph2, ...safeExisting } = existingData || {};
-        const merged = { ...safeExisting, ...patch, updatedAt: now };
+        const merged = sanitizeStudentProfileData({ ...existingData, ...patch, updatedAt: now });
         await db.prepare("UPDATE portal_students SET updated_at = ?, data = ? WHERE id = ?")
           .bind(now, JSON.stringify(merged), studentId).run();
         return json({ ok: true, student: normalizeStudentRecord({ ...merged, id: studentId, name: existing.full_name, email: existing.email, phone: existing.phone }) });
@@ -2121,8 +2121,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         if (!isStudentAssignedToSession(existingData, session)) {
           return json({ ok: false, error: "Forbidden: Student is not assigned to this consultant" }, 403);
         }
-        const { password: _epw, portalPassword: _epp, password_hash: _eph, passwordHash: _eph2, ...safeExisting } = existingData || {};
-        const merged = { ...safeExisting, ...patch, updatedAt: now };
+        const merged = sanitizeStudentProfileData({ ...existingData, ...patch, updatedAt: now });
         memStudents.set(studentId, { ...existing, updated_at: now, data: JSON.stringify(merged) });
         return json({ ok: true, student: normalizeStudentRecord({ ...merged, id: studentId, name: existing.full_name, email: existing.email, phone: existing.phone }) });
       }

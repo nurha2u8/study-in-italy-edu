@@ -1,5 +1,6 @@
 import { handleAdminCmsApiRequest } from "./admin-api";
 import { isSyncAuthorized } from "./deadlines-api";
+import { sanitizeStudentProfileData } from "./student-store";
 import {
   hashPassword,
   verifyPassword,
@@ -1442,5 +1443,194 @@ describe("Task 02.2 Credential Storage & Runtime Env Regressions", () => {
         wrongEnv
       )
     ).toBe(false);
+  });
+});
+
+describe("Task 02.4 Legacy Credential Write-Path Sanitization", () => {
+  it("sanitizeStudentProfileData strips sensitive credential fields and preserves non-secret fields", () => {
+    const cleaned = sanitizeStudentProfileData({
+      id: "EB-LEG-1",
+      targetYear: "2026/27",
+      password: "legacy-plain-password",
+      portalPassword: "legacy-portal-password",
+      password_hash: "legacy-hash",
+      passwordHash: "legacy-hash-camel",
+      passwordConfigured: true,
+      passwordUpdatedAt: "2026-12-01T00:00:00.000Z",
+    });
+
+    expect(cleaned["password"]).toBeUndefined();
+    expect(cleaned["portalPassword"]).toBeUndefined();
+    expect(cleaned["password_hash"]).toBeUndefined();
+    expect(cleaned["passwordHash"]).toBeUndefined();
+    expect(cleaned["id"]).toBe("EB-LEG-1");
+    expect(cleaned["targetYear"]).toBe("2026/27");
+    expect(cleaned["passwordConfigured"]).toBe(true);
+    expect(cleaned["passwordUpdatedAt"]).toBe("2026-12-01T00:00:00.000Z");
+  });
+
+  it("scrubs legacy portalPassword, password, and password_hash on POST /api/portal/student/update and PATCH /api/admin/users", async () => {
+    resetPortalStateForTest();
+    const initialHash = await hashPassword("LegacyValidPass#2026");
+    let persistedRow = {
+      id: "EB-LEGACY-1",
+      full_name: "Legacy Student",
+      email: "legacy@example.com",
+      password_hash: initialHash,
+      phone: "+8801700000088",
+      active: 1,
+      created_at: "2026-10-01T00:00:00.000Z",
+      updated_at: "2026-10-01T00:00:00.000Z",
+      data: JSON.stringify({
+        degreeLevel: "Master",
+        targetYear: "2026/27",
+        portalPassword: "OldPlaintextValue",
+        password: "OldPlaintextPassword",
+        password_hash: "leaked-json-hash",
+        passwordConfigured: true,
+        passwordUpdatedAt: "2026-10-01T00:00:00.000Z",
+      }),
+    };
+
+    const mockDb = {
+      async batch() {
+        return [];
+      },
+      prepare(sql: string) {
+        let boundArgs: unknown[] = [];
+        const stmt = {
+          bind(...args: unknown[]) {
+            boundArgs = args;
+            return stmt;
+          },
+          async first() {
+            if (sql.includes("FROM portal_students")) {
+              return persistedRow;
+            }
+            return null;
+          },
+          async all() {
+            return { results: [] };
+          },
+          async run() {
+            if (sql.includes("UPDATE portal_students") && sql.includes("SET full_name = ?, phone = ?, updated_at = ?, data = ?")) {
+              persistedRow = {
+                ...persistedRow,
+                full_name: String(boundArgs[0]),
+                phone: String(boundArgs[1]),
+                updated_at: String(boundArgs[2]),
+                data: String(boundArgs[3]),
+              };
+            } else if (sql.includes("UPDATE portal_students SET full_name = ?, phone = ?, active = ?, password_hash = ?, updated_at = ?, data = ?")) {
+              persistedRow = {
+                ...persistedRow,
+                full_name: String(boundArgs[0]),
+                phone: String(boundArgs[1]),
+                active: Number(boundArgs[2]),
+                password_hash: String(boundArgs[3]),
+                updated_at: String(boundArgs[4]),
+                data: String(boundArgs[5]),
+              };
+            }
+            return { success: true };
+          },
+        };
+        return stmt;
+      },
+    };
+
+    const env = { DB: mockDb, PORTAL_AUTH_SECRET: "task024-secret-12345" };
+    const studentToken = await signSessionToken(
+      {
+        id: "EB-LEGACY-1",
+        email: "legacy@example.com",
+        name: "Legacy Student",
+        role: "student",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+      env
+    );
+    const adminToken = await signSessionToken(
+      {
+        id: "staff-admin-024",
+        email: "admin024@example.com",
+        name: "Admin 024",
+        role: "admin",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+      env
+    );
+
+    // 1. Student self-update scrubs all legacy credential fields from persisted data JSON
+    const studentUpdateRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/student/update", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `eb_portal_session=${studentToken}`,
+        },
+        body: JSON.stringify({ targetYear: "2027/28" }),
+      }),
+      env,
+      {}
+    );
+    expect(studentUpdateRes.status).toBe(200);
+    const afterStudentJson = JSON.parse(persistedRow.data);
+    expect(afterStudentJson.portalPassword).toBeUndefined();
+    expect(afterStudentJson.password).toBeUndefined();
+    expect(afterStudentJson.password_hash).toBeUndefined();
+    expect(afterStudentJson.targetYear).toBe("2027/28");
+    expect(afterStudentJson.degreeLevel).toBe("Master");
+    expect(afterStudentJson.passwordConfigured).toBe(true);
+    expect(afterStudentJson.passwordUpdatedAt).toBe("2026-10-01T00:00:00.000Z");
+
+    // Re-inject legacy fields into mock row to independently test PATCH /api/admin/users
+    persistedRow.data = JSON.stringify({
+      ...afterStudentJson,
+      portalPassword: "LegacyAdminPatchPlain",
+      password: "LegacyAdminPatchPassword",
+      password_hash: "leaked-admin-json-hash",
+    });
+
+    // 2. PATCH /api/admin/users scrubs all legacy credential fields & keeps PBKDF2 password_hash working
+    const adminPatchRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/admin/users", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `eb_portal_session=${adminToken}`,
+        },
+        body: JSON.stringify({
+          id: "EB-LEGACY-1",
+          accountType: "student",
+          assignedConsultantId: "staff-consultant-7",
+        }),
+      }),
+      env,
+      {}
+    );
+    expect(adminPatchRes.status).toBe(200);
+    const afterAdminJson = JSON.parse(persistedRow.data);
+    expect(afterAdminJson.portalPassword).toBeUndefined();
+    expect(afterAdminJson.password).toBeUndefined();
+    expect(afterAdminJson.password_hash).toBeUndefined();
+    expect(afterAdminJson.assignedConsultantId).toBe("staff-consultant-7");
+    expect(afterAdminJson.targetYear).toBe("2027/28");
+    expect(afterAdminJson.passwordConfigured).toBe(true);
+
+    // 3. Dedicated PBKDF2 password_hash column still authenticates the student
+    const loginRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: "EB-LEGACY-1",
+          password: "LegacyValidPass#2026",
+        }),
+      }),
+      env,
+      {}
+    );
+    expect(loginRes.status).toBe(200);
   });
 });

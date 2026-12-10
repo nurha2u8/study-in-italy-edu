@@ -334,8 +334,23 @@ export interface PaidStudent {
  * Defensive student normalizer ensuring every nested object & array is safely initialized
  * so partial D1 JSON records never crash student or admin portals.
  */
+/** Strip sensitive credential fields from student profile JSON before persistence or serialization. */
+export function sanitizeStudentProfileData(
+  data: Record<string, unknown> | null | undefined,
+): Record<string, unknown> {
+  if (!data || typeof data !== "object") return {};
+  const {
+    password: _password,
+    portalPassword: _portalPassword,
+    password_hash: _passwordHash,
+    passwordHash: _passwordHashCamel,
+    ...safeData
+  } = data;
+  return safeData;
+}
+
 export function normalizeStudentRecord(raw: any): PaidStudent {
-  const src = raw && typeof raw === "object" ? raw : {};
+  const src: any = sanitizeStudentProfileData(raw && typeof raw === "object" ? raw : {});
   const rawAb = src.academicBackground && typeof src.academicBackground === "object" ? src.academicBackground : {};
   const rawIelts = src.ielts && typeof src.ielts === "object" ? src.ielts : {};
   const rawNblt = rawAb.ieltsNblt && typeof rawAb.ieltsNblt === "object" ? rawAb.ieltsNblt : {};
@@ -441,15 +456,8 @@ export function normalizeStudentRecord(raw: any): PaidStudent {
     ? src.activityLogs
     : (Array.isArray(src.activityLog) ? src.activityLog : []);
 
-  const {
-    password: _droppedPassword,
-    portalPassword: _droppedPortalPassword,
-    password_hash: _droppedPasswordHash,
-    ...safeSrc
-  } = src;
-
   return {
-    ...safeSrc,
+    ...src,
     id: String(src.id || src.studentId || "EB-2026-001"),
     name: String(src.name || src.full_name || src.fullName || "Student"),
     email: String(src.email || ""),
