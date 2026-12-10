@@ -46,6 +46,19 @@ describe("Smart Phone Normalization", () => {
   });
 });
 
+function mockEmptyCisiaFetch(input: RequestInfo | URL) {
+  const url = String(input);
+  if (url.includes("cisia")) {
+    return Promise.resolve(
+      new Response("<html><body><table></table></body></html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html" },
+      })
+    );
+  }
+  return Promise.reject(new Error(`Unexpected external fetch in unit test: ${url}`));
+}
+
 function createRecordingMockDb(initialRows?: {
   cachedSessions?: Array<{
     id: string;
@@ -179,6 +192,7 @@ describe("Seat Alerts Registration & Hook Check API", () => {
     const { db, executed } = createRecordingMockDb();
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
+      .mockImplementation(mockEmptyCisiaFetch)
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ error: { message: "Template not found (#132001)" } }), {
           status: 404,
@@ -235,6 +249,7 @@ describe("Seat Alerts Registration & Hook Check API", () => {
     const { db, executed } = createRecordingMockDb();
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
+      .mockImplementation(mockEmptyCisiaFetch)
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
