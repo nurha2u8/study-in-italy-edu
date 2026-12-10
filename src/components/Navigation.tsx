@@ -66,7 +66,7 @@ const MEGA_MENU_COLUMNS = {
     {
       to: "/scholarships",
       label: "DSU Scholarships",
-      desc: "100% tuition waiver + €7,500–€8,500/yr",
+      desc: "Regional tuition waiver & living support (ISEE-based)",
       icon: Coins,
       iconColor: "text-emerald-500",
       badge: "Full Ride",

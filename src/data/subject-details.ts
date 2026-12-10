@@ -175,9 +175,9 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
       reasons: [
         { icon: "⚡", title: "CINECA Leonardo Supercomputer", desc: "Train complex deep learning models on Europe's premiere AI supercomputer in Bologna." },
         { icon: "🏆", title: "Top-20 European Engineering", desc: "Politecnico di Milano and Politecnico di Torino consistently rank among Europe's top engineering institutions." },
-        { icon: "💶", title: "100% Tuition Waiver via DSU", desc: "Regional DSU scholarships provide full tuition exemption, free student housing, and up to €8,500/year cash grant." }
+        { icon: "💶", title: "100% Tuition Waiver via DSU", desc: "Regional DSU scholarships provide tuition waiver, housing/meal support, and annual living grant subject to regional ISEE & call rules." }
       ],
-      scholarshipInfo: "100% Tuition Fee Exemption + up to €8,500/year living allowance from regional DSU authority."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "AI and robotics graduates command top starting compensation across Europe's tech, automotive, and industrial automation sectors, with immediate eligibility for the European Blue Card.",
@@ -255,7 +255,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "🎓", title: "Bologna Accord Global Recognition", desc: "180 ECTS Bachelor's and 120 ECTS Master's accredited across the EU, US, Canada, and UK." },
         { icon: "💰", title: "Zero Financial Burden", desc: "Regional DSU scholarships enable international students to complete their studies free of tuition costs with generous living stipends." }
       ],
-      scholarshipInfo: "100% University Tuition Waiver + €7,500–€8,500/year DSU Stipend + Free University Canteen Meals."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Computer science graduates enjoy zero unemployment and flexible international career mobility across Europe, easily qualifying for skilled worker status and EU Blue Cards upon securing an engineering contract.",
@@ -411,7 +411,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "💼", title: "Zero Global Unemployment", desc: "An acute talent shortage across the European Union guarantees immediate career opportunities for qualified cyber specialists." },
         { icon: "💶", title: "Full Regional Scholarships", desc: "Complete tuition coverage and substantial annual living grants through regional student welfare bodies." }
       ],
-      scholarshipInfo: "Zero tuition + up to €8,500/year DSU scholarship coverage."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Cybersecurity professionals enjoy exceptional compensation, rapid career progression, and priority employment visa processing across European member states.",
@@ -489,7 +489,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "🚀", title: "Aerospace Epicenter in Turin & Naples", desc: "Close ties with Leonardo, Thales Alenia Space, and the European Space Agency (ESA)." },
         { icon: "💯", title: "100% Scholarship + Campus Living", desc: "Full regional DSU scholarship coverage including accommodation and canteen benefits." }
       ],
-      scholarshipInfo: "100% Tuition Waiver via Regional Agency (ER.GO / Edisu) + ~€8,500/year living allowance."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Italian mechanical and aerospace degrees enjoy extraordinary prestige throughout Europe and North America, positioning graduates for leadership roles in motorsports, automotive OEMs, and aerospace programs.",
@@ -567,7 +567,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "📡", title: "Historic Telecom Pioneer", desc: "World-class research in 5G/6G cellular protocols, optical networks, and satellite communications." },
         { icon: "💰", title: "Zero Tuition via DSU", desc: "Full tuition waiver and substantial annual living grants for qualified international students." }
       ],
-      scholarshipInfo: "100% Tuition waiver + ~€8,000–€8,500/year annual living grant from Italian regional authorities."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "The global hardware and microchip surge has made electronics and RF engineers some of the most sought-after technical experts across the European continent.",
@@ -645,7 +645,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "🌍", title: "Global Infrastructure Mega-Builders", desc: "Webuild (Salini Impregilo) constructs world-renowned mega-tunnels, dams, and metro systems globally." },
         { icon: "💶", title: "Full DSU Scholarship Coverage", desc: "Complete exemption from tuition fees, subsidized student housing, and annual living stipends." }
       ],
-      scholarshipInfo: "100% Tuition waiver + free dormitory accommodation + €8,500/year stipend via regional DSU."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "With the European Union's monumental green transition and infrastructure renewal programs, civil and environmental engineers enjoy consistent career stability and competitive compensation.",
@@ -723,7 +723,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "🔬", title: "Siena Vaccine Valley", desc: "World-class vaccine and biopharmaceutical R&D centers located in Tuscany." },
         { icon: "💶", title: "Full DSU Scholarship Coverage", desc: "100% tuition waiver, campus housing, and annual cash allowances through regional student welfare agencies." }
       ],
-      scholarshipInfo: "100% Tuition Waiver + Free Canteen Meals + ~€8,500/year living stipend from regional authority."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Graduates are snapped up by European healthcare innovators, clinical contract research organizations (CROs), and multinational biopharmaceutical laboratories.",
@@ -801,7 +801,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "🏥", title: "Historic University Hospitals", desc: "Clinical rotations inside historic teaching hospitals in Padua, Bologna, Milan, Rome, and Naples." },
         { icon: "💰", title: "Complete Free Education via DSU", desc: "Need-based regional scholarships cover full tuition fees and provide annual living allowances." }
       ],
-      scholarshipInfo: "100% University fee waiver + free hospital canteen + ~€8,500/year living grant."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Medical doctors and clinical pharmacists enjoy virtually 100% job placement, with immediate pathways into residency training or clinical practice across the EU.",
@@ -879,7 +879,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "🚢", title: "Global Supply Chain Excellence", desc: "Italy is Europe's 2nd largest manufacturing powerhouse, offering deep industrial supply chain exposure." },
         { icon: "💶", title: "Full DSU Regional Scholarship", desc: "Enjoy world-class business education at public universities with zero tuition and full financial aid." }
       ],
-      scholarshipInfo: "100% Tuition Fee Exemption + up to €8,500/year living stipend + subsidized dining pass."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Graduates are recruited into corporate consulting, luxury marketing, supply chain planning, and international business management across European capitals.",
@@ -957,7 +957,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "🏦", title: "Milan Financial District", desc: "Proximity to Borsa Italiana, investment asset management firms, and leading European banks." },
         { icon: "💰", title: "100% Scholarship + Campus Benefits", desc: "Complete tuition waiver and generous living allowances awarded through regional DSU programs." }
       ],
-      scholarshipInfo: "100% University Tuition Waiver + €7,500–€8,500/year DSU Stipend + Meal vouchers."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Graduates transition into premier roles in investment banking, risk management, central banking, and economic advisory across Europe's primary financial centers.",
@@ -1035,7 +1035,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "🎨", title: "Living Architectural Masterclass", desc: "Experience historic renaissance preservation and contemporary avant-garde designs firsthand." },
         { icon: "💶", title: "Full DSU Regional Scholarship", desc: "Complete exemption from tuition fees, subsidized student housing, and annual living stipends." }
       ],
-      scholarshipInfo: "100% Tuition Waiver + Free University Hostel + ~€8,500/year annual stipend."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Graduates are sought after by premier international architecture studios, municipal planning bodies, and heritage restoration organizations across Europe.",
@@ -1191,7 +1191,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "⚛️", title: "Direct Collaborations with CERN", desc: "INFN is a founding partner in the Large Hadron Collider experiments." },
         { icon: "💰", title: "Full DSU Regional Scholarship", desc: "Complete tuition waiver and generous living allowances awarded through regional DSU programs." }
       ],
-      scholarshipInfo: "100% Tuition waiver + ~€8,500/year living stipend + campus accommodation support."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Graduates are recruited by leading research institutes, quantum tech startups, quantitative financial trading desks, and optical instrumentation corporations.",
@@ -1269,7 +1269,7 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         { icon: "🕊️", title: "Direct Access to UN Headquarters in Rome", desc: "Internship and career opportunities at the UN FAO, World Food Programme, and diplomatic missions." },
         { icon: "💶", title: "Zero Tuition via Regional Grants", desc: "Full tuition exemption and annual living stipends for qualified international candidates." }
       ],
-      scholarshipInfo: "100% University fee exemption + up to €8,500/year annual living grant."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Graduates build distinguished careers in diplomatic corps, the United Nations, the European Commission, and leading international think tanks.",
@@ -1344,10 +1344,10 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
       description: "Italian public universities offer world-class, globally accredited degrees adhering to the Bologna Process. Students benefit from 100% tuition fee waivers and generous annual living stipends through regional DSU scholarships.",
       reasons: [
         { icon: "🌍", title: "Globally Recognized Bologna Degree", desc: "120 ECTS master's or 180 ECTS bachelor's degree recognized seamlessly across the globe." },
-        { icon: "💰", title: "100% Tuition Waiver + DSU Cash", desc: "Need-based scholarships cover full tuition fees and provide annual living allowances up to €8,500/year." },
+        { icon: "💰", title: "100% Tuition Waiver + DSU Cash", desc: "Need-based regional DSU scholarships provide tuition waivers and annual living support subject to regional ISEE & call rules." },
         { icon: "🛂", title: "1-Year European Stay-Back Visa", desc: "12-month post-study visa allowing full-time job search throughout the 27 Schengen countries." }
       ],
-      scholarshipInfo: "100% University Tuition Waiver + up to €8,500/year living allowance from regional DSU."
+      scholarshipInfo: "Regional DSU tuition waiver & living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; subject to regional ISEE & call rules)."
     },
     careerScope: {
       description: "Graduates enjoy strong international mobility, progressing into technical consulting, project management, corporate operations, or European PhD programs.",

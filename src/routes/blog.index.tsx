@@ -355,8 +355,8 @@ function BlogIndexPage() {
                       Understand how Italian public university calls work, why
                       IELTS 6.0 is mandatory at the Italian Embassy in Dhaka even
                       when Master&apos;s pre-evaluation accepts MOI, and how ISEE
-                      Parificato unlocks €0 tuition + €7,000–€8,500/year DSU
-                      stipends.
+                      Parificato determines eligibility for regional DSU tuition
+                      waivers and living support.
                     </p>
                   </div>
 
@@ -420,7 +420,7 @@ function BlogIndexPage() {
                     className="group overflow-hidden"
                   >
                     <Link
-                      to="/blog/$slug"
+                      to="/universities/$slug"
                       params={{ slug: u.slug }}
                       className="flex h-full flex-col justify-between"
                     >

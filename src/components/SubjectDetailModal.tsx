@@ -340,7 +340,7 @@ export function SubjectDetailModal({
                   return (
                     <Link
                       key={slug}
-                      to="/blog/$slug"
+                      to="/universities/$slug"
                       params={{ slug }}
                       onClick={onClose}
                       className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card p-3 transition hover:border-primary/60 hover:bg-primary/5 hover:shadow-sm"

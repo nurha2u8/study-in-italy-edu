@@ -303,7 +303,7 @@ function Index() {
                 {quickCampuses.map((u) => (
                   <Link
                     key={u.slug}
-                    to="/blog/$slug"
+                    to="/universities/$slug"
                     params={{ slug: u.slug }}
                     className="inline-flex min-h-[40px] items-center justify-between gap-2 rounded-xl border border-[#111827]/10 bg-[var(--background)] px-3.5 py-2 text-xs font-bold text-[#111827] transition-colors hover:border-[#D96B27]/40 hover:text-[#D96B27]"
                   >

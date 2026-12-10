@@ -197,10 +197,10 @@ MISSION & BEHAVIOR:
    - Passport must be valid for at least 6 months from submission date with at least two blank pages.
    - Provide 1 complete set of clear A4 photocopies of all documents.
    - Fill and print the Long Term National Visa (Type D, >90 Days) form on standard A4 paper (AY 2027/28 visa deadline: 31 October 2027).
-   - Financial solvency: Current Italian Ministry proof-of-funds threshold of **€10,179.85/year** (plus return travel; no blocked account required; relatives up to 4th degree allowed as sponsors, plus tax documents/source of income proof).
+   - Financial solvency: Verify the active Italian Embassy in Dhaka / VFS Global proof-of-funds checklist (Directive 1.3.2000 base formula is €6,079.45/year; higher local thresholds such as €10,179.85/year have been cited in recent cycles; no blocked account required; relatives up to 4th degree allowed as sponsors, plus tax documents/source of income proof).
 
 6. **SCHOLARSHIPS (DSU) & FUNDING:**
-   - Regional DSU scholarships offer: up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility) up to €7,000–€8,500/year + free student dormitory accommodation + 1-2 free canteen meals per day.
+   - Regional DSU scholarships offer: tuition waiver & annual living support subject to each region's official call and ISEE/ISPE eligibility (MUR AY 2026/27 DD n. 175 national minimum €7,171.11/year fuori sede, €4,190.71/year pendolare, €2,890.16/year in sede, subject to regional dorm/meal rules).
    - Eligibility is based on family income: ISEE Parificato under €25,000–€27,000/year.
    - PhD positions with scholarship are 100% funded with a statutory tax-free stipend of €1,200–€1,650/month (+50% extra when conducting research abroad), €1,624/year research allowance, and no tuition fee.
 
@@ -360,7 +360,7 @@ Read our complete step-by-step [PhD in Italy Guide](/guides/phd-in-italy) or mes
 • **CGPA রিকোয়ারমেন্ট:** ${cgpa}
 • **ইংরেজি সার্টিফিকেট:** ${eng} (অনেক কোর্সে MOI গ্রহণযোগ্য)
 • **ইংরেজি কোর্স:** ${progsCount}টি ইংরেজি-মাধ্যমে ডিগ্রি প্রোগ্রাম
-• **আঞ্চলিক স্কলারশিপ:** 100% রিজিওনাল DSU স্কলারশিপ সুবিধা (টিউশন ফি মওকুফ + বছরে সর্বোচ্চ €8,500 ক্যাশ গ্রান্ট)
+• **আঞ্চলিক স্কলারশিপ:** 100% রিজিওনাল DSU স্কলারশিপ সুবিধা (টিউশন ফি মওকুফ + বছরে সর্বোচ্চ regional DSU support ক্যাশ গ্রান্ট)
 
 সম্পূর্ণ প্রোগ্রাম ও ডেডলাইন সম্পর্কে বিস্তারিত দেখতে আমাদের [${u.name} Guide](/blog/${u.slug}) ভিজিট করুন। আপনার প্রোফাইল মূল্যায়ন করতে চান?`;
     }
@@ -371,7 +371,7 @@ Read our complete step-by-step [PhD in Italy Guide](/guides/phd-in-italy) or mes
 • **CGPA Requirement:** ${cgpa}
 • **English Certificate:** ${eng} (Many courses accept MOI)
 • **English Programmes:** ${progsCount} English-taught curricula available
-• **Regional Scholarship:** Eligible for 100% regional DSU scholarship (tuition waiver + annual cash grant up to €8,500)
+• **Regional Scholarship:** Eligible for 100% regional DSU scholarship (tuition waiver + regional DSU living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; varies by regional call & ISEE))
 
 Explore the full program catalog and intake rounds on our [${u.name} Guide](/blog/${u.slug}). Would you like me to evaluate your profile for this university?`;
   }
@@ -452,7 +452,7 @@ Explore the full program catalog and intake rounds on our [${u.name} Guide](/blo
 7. **University of Messina ও University of Cassino:** ফ্রি অ্যাপ্লিকেশন (**€0 ফি**), খুব কম খরচ (€350/মাস) ও MOI গ্রহণযোগ্য।
 
 💡 **DSU স্কলারশিপ সুবিধা (আঞ্চলিক ISEE যোগ্যতা সাপেক্ষে সর্বোচ্চ ১০০% টিউশন মওকুফ ও বার্ষিক স্টাইপেন্ড):**
-ইতালির পাবলিক বিশ্ববিদ্যালয়ে পারিবারিক আয়ের ওপর ভিত্তি করে 100% টিউশন ফি মওকুফ এবং বছরে সর্বোচ্চ **€7,000 থেকে €8,500 (প্রায় 10-11 লাখ টাকা)** ব্যাংক অ্যাকাউন্টে ক্যাশ গ্রান্ট প্রদান করা হয়।
+ইতালির পাবলিক বিশ্ববিদ্যালয়ে পারিবারিক আয়ের ওপর ভিত্তি করে 100% টিউশন ফি মওকুফ এবং বছরে সর্বোচ্চ **€7,000 থেকে regional DSU support (প্রায় 10-11 লাখ টাকা)** ব্যাংক অ্যাকাউন্টে ক্যাশ গ্রান্ট প্রদান করা হয়।
 
 আপনার গ্র্যাজুয়েশন সাল, CGPA এবং IELTS/MOI স্ট্যাটাস জানালে আপনার জন্য পারফেক্ট শর্টলিস্ট তৈরি করে দেব!`;
     }
@@ -477,7 +477,7 @@ Explore the full program catalog and intake rounds on our [${u.name} Guide](/blo
 7. **University of Siena & University of Pisa:** *MSc in Economics and Management* — Low living costs, **DSU Toscana** funding.
 8. **University of Messina & University of Cassino:** **Free Application (€0 fee)**, very affordable southern living (€350/mo), MOI accepted!
 
-💡 **DSU Scholarship (up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility) & annual stipend, subject to regional ISEE eligibility):** All these public universities qualify for 100% tuition waiver + up to **€8,500/year** living grant deposited into your Italian bank account.
+💡 **DSU Scholarship (up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility) & annual stipend, subject to regional ISEE eligibility):** All these public universities qualify for 100% tuition waiver + regional DSU living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; varies by regional call & ISEE) deposited into your Italian bank account.
 
 Check live admission deadlines on our [Deadlines Tracker](/deadlines) or explore the [Universities Directory](/universities)! What is your CGPA and graduation year?`;
   }
@@ -516,7 +516,7 @@ Check live admission deadlines on our [Deadlines Tracker](/deadlines) or explore
 • **Ca' Foscari University of Venice:** Economics and Management — বিশ্বখ্যাত বিজনেস ফ্যাকাল্টি।
 • **University of Bologna (Forlì Campus):** Economics and Business — ER.GO স্কলারশিপ।
 
-💡 **স্কলারশিপ তথ্য:** প্রতিটি বিশ্ববিদ্যালয় আঞ্চলিক ISEE যোগ্যতা সাপেক্ষে সর্বোচ্চ ১০০% DSU টিউশন মওকুফ ও বার্ষিক স্টাইপেন্ড যোগ্য (সম্পূর্ণ টিউশন মওকুফ + বছরে €7,000–€8,500 ক্যাশ গ্রান্ট)।
+💡 **স্কলারশিপ তথ্য:** প্রতিটি বিশ্ববিদ্যালয় আঞ্চলিক ISEE যোগ্যতা সাপেক্ষে সর্বোচ্চ ১০০% DSU টিউশন মওকুফ ও বার্ষিক স্টাইপেন্ড যোগ্য (সম্পূর্ণ টিউশন মওকুফ + বছরে €7,000–regional DSU support ক্যাশ গ্রান্ট)।
 লাইভ ডেডলাইন দেখুন আমাদের [Deadlines Tracker](/deadlines) পেজে!`;
     }
 
@@ -531,7 +531,7 @@ Check live admission deadlines on our [Deadlines Tracker](/deadlines) or explore
 • **Ca' Foscari University of Venice:** Economics and Business — Globally renowned, beautiful student campus.
 • **University of Bologna (Forlì Campus):** Economics and Business — Top European academic reputation, ER.GO scholarship.
 
-💡 **Scholarship Note:** All these universities qualify for up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility) (tuition waiver + €7,000–€8,500/yr living grant).
+💡 **Scholarship Note:** All these universities qualify for up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility) (tuition waiver + regional DSU living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; varies by regional call & ISEE)).
 Check live calls on our [Deadlines Tracker](/deadlines) or message WhatsApp (+880 1410-005623) for document evaluation!`;
   }
 
@@ -564,7 +564,7 @@ Check live calls on our [Deadlines Tracker](/deadlines) or message WhatsApp (+88
 • **Politecnico di Milano & Politecnico di Torino:** QS ওয়ার্ল্ড র্যাঙ্কিং টপ পলিটেকনিক (IELTS 6.0/6.5 প্রয়োজন)।
 • **University of Bologna:** Computer Science and Engineering — ER.GO ফান্ডিং।
 
-💡 **স্কলারশিপ:** আঞ্চলিক ISEE যোগ্যতা সাপেক্ষে সর্বোচ্চ ১০০% DSU টিউশন মওকুফ ও বার্ষিক স্টাইপেন্ড + বছরে সর্বোচ্চ €8,500 ব্যাংক অ্যাকাউন্টে ক্যাশ গ্রান্ট প্রতিটি অপশনে প্রযোজ্য!
+💡 **স্কলারশিপ:** আঞ্চলিক ISEE যোগ্যতা সাপেক্ষে সর্বোচ্চ ১০০% DSU টিউশন মওকুফ ও বার্ষিক স্টাইপেন্ড + বছরে সর্বোচ্চ regional DSU support ব্যাংক অ্যাকাউন্টে ক্যাশ গ্রান্ট প্রতিটি অপশনে প্রযোজ্য!
 লাইভ সার্কুলার দেখুন আমাদের [Deadlines Tracker](/deadlines) পেজে।`;
     }
 
@@ -578,7 +578,7 @@ Check live calls on our [Deadlines Tracker](/deadlines) or message WhatsApp (+88
 • **University of Camerino:** Computer Science & Geo-informatics (**High acceptance**, MOI accepted).
 • **University of Bologna:** Computer Science and Engineering — Historic excellence, ER.GO funding.
 
-💡 **Scholarships:** up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility) + up to €8,500/year living stipend available at all options!
+💡 **Scholarships:** up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility) + regional DSU living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; varies by regional call & ISEE) available at all options!
 Check live application deadlines on our [Deadlines Tracker](/deadlines)!`;
   }
 
@@ -652,7 +652,7 @@ Explore program requirements on our [Eligibility Checker](/eligibility) or consu
 3. **ভিসা আবেদন ফর্ম:** লং-টার্ম Type-D ফর্মটি অবশ্যই **A4 পেপারে প্রিন্ট** করে ইংরেজিতে বড় হাতের অক্ষরে পূরণ ও স্বাক্ষর করতে হবে।
 
 💰 **ব্যাংক ব্যালেন্স ও স্পন্সর:**
-• **প্রয়োজনীয় ব্যালেন্স:** নূন্যতম **€৬,০০০ থেকে €৮,০০০ ইউরো** (বা €৮,৫০০ পর্যন্ত, বাংলাদেশি টাকায় প্রায় **১০ থেকে ১২ লাখ টাকা**) শেষ ৬ মাসের ব্যাংক স্টেটমেন্টে দেখাতে হয়।
+• **প্রয়োজনীয় ব্যালেন্স:** সর্বশেষ **ইতালীয় দূতাবাস ঢাকা / VFS Global** চেকলিস্ট অনুযায়ী শেষ ৬ মাসের ব্যাংক স্টেটমেন্ট দেখাতে হয় (মূল ডাইরেক্টিভ ১.৩.২০০০ ফর্মুলা €৬,০৭৯.৪৫/বছর; সাম্প্রতিক চক্রে €১০,১৭৯.৮৫/বছর পর্যন্ত উল্লেখ করা হয়েছে)।
 • **স্পন্সরশিপ:** রক্তের সম্পর্কের অভিভাবক (বাবা বা মা) সবচেয়ে গ্রহণযোগ্য স্পন্সর। বৈধ আয়ের উৎস (ট্যাক্স রিটার্ন/ITR, ট্রেড লাইসেন্স বা স্যালারি সার্টিফিকেট) ও FRC সংযুক্ত করতে হবে।
 
 📂 **অফিসিয়াল পিডিএফ চেকলিস্ট ও ফর্ম:**
@@ -677,7 +677,7 @@ Explore program requirements on our [Eligibility Checker](/eligibility) or consu
 3. **Visa Application Form:** Print the official **Long Term (Type D) Visa Form on A4 paper**, complete all fields in Latin capital letters, and sign identically to your passport.
 
 💰 **Bank Solvency & Financial Sponsorship:**
-• **Required Balance:** Current Italian Ministry proof-of-funds threshold of **€10,179.85/year** (plus return travel; no blocked account required) maintained in a 6-month active bank statement. AY 2027/28 visa deadline: **31 October 2027**.
+• **Required Balance:** Verify the active Italian Embassy in Dhaka / VFS Global proof-of-funds checklist (base Directive 1.3.2000 formula is **€6,079.45/year**, while higher local benchmarks such as **€10,179.85/year** have been cited in recent cycles; no blocked account required) maintained in a 6-month active bank statement.
 • **Eligible Sponsor:** Relatives up to the 4th degree (parents, siblings, etc.) with proof of legitimate income, tax clearance (TIN/ITR), business trade licenses, and Family Registration Certificate (FRC).
 • **CIMEA Note:** CIMEA DiploMe observes a submission pause from **December 21, 2026 – January 17, 2027**.
 
@@ -1042,7 +1042,7 @@ Calculate expenses by city on our [Cost Calculator](/cost-calculator)!`;
       return `ইতালির পাবলিক বিশ্ববিদ্যালয়ে আন্তর্জাতিক শিক্ষার্থীদের জন্য **100% সরকারি রিজিওনাল DSU স্কলারশিপ** প্রদান করা হয়, যার মাধ্যমে ইতালিতে পড়াশোনা প্রায় সম্পূর্ণ ফ্রি:
 
 • **১০০% টিউশন ফি মওকুফ:** বার্ষিক সমস্ত টিউশন ফি সম্পূর্ণ ফ্রি।
-• **বার্ষিক নগদ অনুদান:** প্রতি বছর সরাসরি আপনার ইতালীয় ব্যাংক অ্যাকাউন্টে **€৭,০০০ থেকে €৮,৫০০ (প্রায় ১০–১১ লাখ টাকা)** জমা হয়।
+• **বার্ষিক নগদ অনুদান:** প্রতি বছর সরাসরি আপনার ইতালীয় ব্যাংক অ্যাকাউন্টে **আঞ্চলিক কল ও ISEE অনুযায়ী বার্ষিক বৃত্তি (MUR AY 2026/27 ন্যূনতম €7,171.11)** জমা হয়।
 • **ফ্রি হোস্টেল ও খাবার:** বিশ্ববিদ্যালয়ের ফ্রি ডর্ম রুম অথবা হাউজিং স্টাইপেন্ড এবং ক্যাফেটেরিয়াতে (Mensa) ফ্রি খাবারের কার্ড।
 • **যোগ্যতার মাপকাঠি:** এটি কোনো কঠিন রেজাল্টের ওপর নির্ভর করে না; মূলত পারিবারিক বাৎসরিক আয়ের ওপর ভিত্তি করে দেওয়া হয় (**ISEE Parificato** সীমা সাধারণত বছরে €২৫,০০০–€২৭,০০০ এর নিচে হতে হয়)।
 
@@ -1052,7 +1052,7 @@ Calculate expenses by city on our [Cost Calculator](/cost-calculator)!`;
     return `Italian public universities offer **100% government-funded regional scholarships (DSU)** that make studying in Italy virtually free for international students:
 
 • **100% Tuition Fee Exemption:** Complete waiver of annual university fees.
-• **Annual Cash Grant:** Up to **€7,000 to €8,500/year** deposited directly into your Italian bank account.
+• **Annual Cash Grant:** Regional DSU living support (MUR AY 2026/27 DD n. 175 national minimum **€7,171.11/year** for *fuori sede* students; exact regional amounts depend on the active call and ISEE/dorm deductions).
 • **Free Student Housing & Meals:** Subsidized or completely free university dorm rooms and daily canteen (mensa) cards.
 • **Eligibility Criteria:** Based primarily on family income (**ISEE Parificato** threshold under €25,000–€27,000/year) rather than high test scores.
 
@@ -1111,7 +1111,7 @@ Compare all 47 universities by certificate rules on our [Universities Directory]
 • **খাবার ও বাজার খরচ:** €১৫০ – €২০০/মাস।
 • **স্টুডেন্ট বাস/মেট্রো পাস:** €২০ – €৩০/মাস।
 
-রিজিওনাল DSU স্কলারশিপের স্টাইপেন্ড (€৭,০০০–€৮,৫০০/বছর) দিয়ে এই সমস্ত খরচ সহজেই নির্বাহ করা যায়! আপনার পছন্দের শহরের নিখুঁত বাজেট বের করতে আমাদের [Living Cost Calculator](/cost-calculator) ব্যবহার করুন।`;
+রিজিওনাল DSU স্কলারশিপের স্টাইপেন্ড (আঞ্চলিক কল ও ISEE অনুযায়ী বার্ষিক বৃত্তি (MUR AY 2026/27 ন্যূনতম €7,171.11)) দিয়ে এই সমস্ত খরচ সহজেই নির্বাহ করা যায়! আপনার পছন্দের শহরের নিখুঁত বাজেট বের করতে আমাদের [Living Cost Calculator](/cost-calculator) ব্যবহার করুন।`;
     }
 
     return `Monthly student living costs in Italy depend on the city tier:
@@ -1192,7 +1192,7 @@ View live opening dates and closing countdowns on our [Deadlines Tracker](/deadl
 ### 🏛️ শীর্ষ পলিটেকনিক (ইঞ্জিনিয়ারিং)
 9. **Politecnico di Milano & Politecnico di Torino:** বিশ্বমানের ইঞ্জিনিয়ারিং ও আর্কিটেকচার (IELTS আবশ্যক)।
 
-সবগুলো প্রতিষ্ঠানই **১০০% রিজিওনাল DSU স্কলারশিপের** আওতাভুক্ত (টিউশন ফি ফ্রি + বছরে €৭,০০০–€৮,৫০০ নগদ অনুদান)। আমাদের [Universities Directory](/universities) পেজে সকল বিশ্ববিদ্যালয় ঘুরে দেখুন!`;
+সবগুলো প্রতিষ্ঠানই **১০০% রিজিওনাল DSU স্কলারশিপের** আওতাভুক্ত (টিউশন ফি ফ্রি + বছরে আঞ্চলিক কল ও ISEE অনুযায়ী বার্ষিক বৃত্তি (MUR AY 2026/27 ন্যূনতম €7,171.11) নগদ অনুদান)। আমাদের [Universities Directory](/universities) পেজে সকল বিশ্ববিদ্যালয় ঘুরে দেখুন!`;
     }
 
     return `Based on international admission rates and 100% DSU scholarship availability, here is your immediate university shortlist:
@@ -1212,7 +1212,7 @@ View live opening dates and closing countdowns on our [Deadlines Tracker](/deadl
 ### 🏛️ Prestigious Tech Giants
 9. **Politecnico di Milano & Politecnico di Torino:** World-class engineering & architecture (IELTS required).
 
-All qualify for **up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility)** (free tuition + up to €8,500/yr stipend). Explore all 47 institutions on our [Universities Directory](/universities)!`;
+All qualify for **up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility)** (free tuition regional DSU living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; varies by regional call & ISEE)). Explore all 47 institutions on our [Universities Directory](/universities)!`;
   }
 
   // 19. Default balanced educational guidance (Bilingual)
@@ -1221,7 +1221,7 @@ All qualify for **up to 100% DSU tuition waiver & annual stipend (subject to reg
 
 • **ফ্রি অ্যাপ্লিকেশন বিশ্ববিদ্যালয় (€০ আবেদন ফি):** University of Macerata, Camerino, Cassino, Messina, Calabria ও Teramo।
 • **IELTS ছাড়া MOI গ্রহণযোগ্য:** অনেক শীর্ষ প্রতিষ্ঠানে ইংরেজি মাধ্যমের (MOI) সার্টিফিকেট দিয়ে সরাসরি আবেদন করা যায়।
-• **১০০% স্কলারশিপ:** DSU রিজিওনাল স্কলারশিপে সম্পূর্ণ টিউশন ফি মওকুফ এবং বছরে সর্বোচ্চ €৮,৫০০ নগদ অনুদান পাওয়া যায়।
+• **১০০% স্কলারশিপ:** DSU রিজিওনাল স্কলারশিপে সম্পূর্ণ টিউশন ফি মওকুফ এবং বছরে সর্বোচ্চ আঞ্চলিক কল ও ISEE অনুযায়ী নির্ধারিত নগদ অনুদান পাওয়া যায়।
 
 আমাদের [Universities Directory](/universities) পেজ ঘুরে দেখুন, [Live Deadlines Tracker](/deadlines) চেক করুন অথবা [Cost Calculator](/cost-calculator)-এ শহরের খরচ হিসাব করুন।
 
@@ -1232,7 +1232,7 @@ All qualify for **up to 100% DSU tuition waiver & annual stipend (subject to reg
 
 • **Free Application Universities (€0 fee):** University of Macerata, Camerino, Cassino, Messina, Calabria, and Teramo.
 • **No IELTS Required:** Many institutions accept English Medium of Instruction (MOI) certificates.
-• **100% Scholarship:** DSU regional scholarships provide full tuition exemption plus up to €8,500/year living stipend.
+• **100% Scholarship:** DSU regional scholarships provide full tuition exemption plus regional DSU living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; varies by regional call & ISEE).
 
 Explore our [47 Public Universities Directory](/universities), check [Live Application Deadlines](/deadlines), or calculate city expenses with our [Cost Calculator](/cost-calculator).
 

@@ -142,7 +142,7 @@ const TOOLS = [
   {
     t: "Regional DSU Scholarship Hub",
     icon: Sparkles,
-    d: "Official portals and deadlines for regional welfare agencies (ER.GO, DSU Toscana, EDISU Piemonte, LazioDiSCo, ALiSEO) offering €7,500–€8,500/year grants.",
+    d: "Official portals and calls for regional welfare agencies (ER.GO, DSU Toscana, EDISU Piemonte, LazioDiSCo, ALiSEO) — amounts vary by region and ISEE.",
     to: "/scholarships",
   },
   {
@@ -168,11 +168,11 @@ const STEPS = [
   ],
   [
     "DSU Scholarship & Tuition Waiver",
-    "Preparation of foreign family income papers (ISEE Parificato) to secure 100% tuition waivers and up to €8,500/year living stipends.",
+    "Preparation of foreign family income papers (ISEE Parificato) for regional DSU tuition waivers and living support (amounts vary by regional call).",
   ],
   [
     "Embassy Visa File Preparation",
-    "Complete consular visa file assembly: Italian Ministry proof of funds (€10,179.85/year plus return travel; no blocked account; relatives up to 4th degree allowed), mandatory IELTS 6.0, medical insurance, and VFS Dhaka submission before 31 October 2027.",
+    "Complete consular visa file assembly: proof of financial means per the active Italian Embassy in Dhaka / VFS Global checklist (historically €6,079.45/year base formula; verify current cycle threshold), mandatory IELTS 6.0, medical insurance, and VFS Dhaka submission.",
   ],
   [
     "Post-Arrival Settlement in Italy",
@@ -203,7 +203,7 @@ const FAQ = [
   ],
   [
     "What is the total financial budget required to study in Italy?",
-    "Italian public universities charge income-based nominal fees (or only €156/year regional tax under the DSU scholarship). Regional DSU scholarships provide up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility) up to €7,500–€8,500/year, plus free daily canteen meals. For the AY 2027/28 visa application at the Embassy in Dhaka (deadline: 31 October 2027), you must show personal/sponsor financial proof of subsistence meeting the Italian Ministry threshold of €10,179.85/year (plus return travel; no blocked account required; relatives up to 4th degree allowed) kept securely in your or your sponsor's bank account.",
+    "Italian public universities charge income-based fees (or only the regional student tax for eligible DSU recipients). Regional DSU scholarships offer tuition waivers and annual living grants subject to each region's official call and ISEE/ISPE eligibility (MUR AY 2026/27 national minimum €7,171.11/year for fuori sede students; regional terms vary). For the Type D student visa at the Embassy of Italy in Dhaka, applicants must demonstrate financial means per the active Embassy/VFS Global checklist.",
   ],
 ] as const;
 

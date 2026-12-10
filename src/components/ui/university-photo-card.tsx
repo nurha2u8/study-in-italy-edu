@@ -12,7 +12,7 @@ interface UniversityPhotoCardProps {
 
 export function UniversityPhotoCard({ slug, name, city, region, imageSrc, feeLabel }: UniversityPhotoCardProps) {
   return (
-    <Link to="/blog/$slug" params={{ slug }} className="group block overflow-hidden rounded-3xl bg-white shadow-sm border border-black/5 hover:shadow-lg transition-all">
+    <Link to="/universities/$slug" params={{ slug }} className="group block overflow-hidden rounded-3xl bg-white shadow-sm border border-black/5 hover:shadow-lg transition-all">
       <div className="relative aspect-[16/10] overflow-hidden">
         <img
           src={imageSrc || "/images/placeholder.jpg"}

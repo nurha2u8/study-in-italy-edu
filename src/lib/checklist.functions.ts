@@ -133,7 +133,7 @@ function generateLocalChecklist(u: Uni, level: string, status: Status, sources: 
     add(
       "4. Italian Student Visa (National Type D)",
       "Assemble financial solvency proof and accommodation dossier",
-      "Assemble required personal financial means (approx €6,000–€8,500 in personal bank balance), valid passport, Universitaly summary sheet, and proof of initial accommodation in Italy.",
+      "Assemble personal or sponsor financial means matching the active Italian Embassy in Dhaka / VFS Global checklist (base Directive 1.3.2000 formula is €6,079.45/year; higher local thresholds such as €10,179.85/year have been cited in recent cycles), valid passport, Universitaly summary sheet, and proof of initial accommodation in Italy.",
       ["Visto per l'Italia", "housing"]
     );
   }

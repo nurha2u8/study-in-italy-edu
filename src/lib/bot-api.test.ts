@@ -46,7 +46,7 @@ describe("Bot Knowledge & Fallbacks", () => {
     const res = generateSmartEducationalFallback("tell me about scholarships in Italy");
     expect(res).toContain("DSU");
     expect(res).toContain("Tuition Fee Exemption");
-    expect(res).toContain("€7,000 to €8,500/year");
+    expect(res).toContain("€7,171.11/year");
   });
 
   it("generates verified answers for English & MOI without IELTS", () => {
@@ -164,13 +164,12 @@ describe("Bot API Endpoint Handler", () => {
 
   it("answers student visa and bank balance queries with exact figures and IELTS 6 mandate", () => {
     const resEng = generateSmartEducationalFallback("how much bank balance is required for Italy student visa?");
-    expect(resEng).toContain("€10,179.85/year");
+    expect(resEng).toContain("Italian Embassy in Dhaka");
     expect(resEng).toContain("Universitaly Summary");
     expect(resEng).toContain("IELTS 6.0 Mandatory");
 
     const resBen = generateSmartEducationalFallback("ইতালি স্টুডেন্ট ভিসার জন্য কত ব্যাংক ব্যালেন্স লাগে?");
-    expect(resBen).toContain("€৬,০০০ থেকে €৮,০০০ ইউরো");
-    expect(resBen).toContain("১০ থেকে ১২ লাখ টাকা");
+    expect(resBen).toContain("ইতালীয় দূতাবাস ঢাকা");
     expect(resBen).toContain("IELTS 6.0 বাধ্যতামূলক");
   });
 

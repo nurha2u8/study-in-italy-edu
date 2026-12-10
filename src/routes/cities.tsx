@@ -66,7 +66,7 @@ function Page() {
                 {list.map((u) => (
                   <li key={u.slug}>
                     <Link
-                      to="/blog/$slug"
+                      to="/universities/$slug"
                       params={{ slug: u.slug }}
                       className="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#111827] hover:text-[#D96B27] transition-colors"
                     >

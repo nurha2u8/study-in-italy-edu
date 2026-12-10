@@ -133,7 +133,7 @@ export const guides: Guide[] = [
           "☐ Entrance test report (CISIA English TOLC, SAT, GRE) where required by the Bando",
           "☐ Validated Universitaly pre-enrolment summary (Riepilogo)",
           "☐ Legalized academic qualification: Declaration of Value (DOV) from the Italian Embassy OR CIMEA Statement of Comparability + Verification (note: CIMEA DiploMe submission pause runs December 21, 2026 – January 17, 2027)",
-          "☐ Financial solvency documents (6-month bank statement showing €10,179.85/year plus return travel; no blocked account required; relatives up to 4th degree allowed as sponsors, plus sponsor affidavit, tax clearance, FRC; AY 2027/28 visa deadline: 31 October 2027)",
+          "☐ Financial solvency documents (6-month active bank statement meeting the active Italian Embassy in Dhaka / VFS Global proof-of-funds checklist — base Directive 1.3.2000 formula is €6,079.45/year, while higher local thresholds such as €10,179.85/year have been cited in recent cycles; always verify current embassy requirements before filing)",
           "☐ Valid Schengen travel health insurance (€30,000 emergency medical coverage)",
           "☐ Confirmed accommodation proof in Italy (residence contract, tenancy agreement, or host declaration)",
           "☐ Verifiable flight itinerary / dummy ticket with active PNR"
@@ -168,9 +168,9 @@ export const guides: Guide[] = [
     summary: "Create a Diplome account, upload documents and order the comparability & verification statements.",
     sections: [
       { h: "Steps", steps: ["Register on cimea-diplome.it and verify your email.", "Fill in your personal data exactly as in your passport.", "Add your qualification: SSC/HSC for bachelor, Bachelor's degree for master.", "Upload clear colour scans: degree certificate, transcripts, passport. Add English translations if originals are not in English.", "If your university has a CIMEA agreement, select it and enter the code given by the university (often reduced or free).", "Choose services: Statement of Comparability + Statement of Verification.", "Pay online by card – see current pricing below.", "Track the request; the statements arrive in your Diplome wallet as PDFs with QR verification.", "Upload them to your university portal / Universitaly and bring them to the visa appointment."] },
-      { h: "Current CIMEA DiploMe Pricing (2025–2026 rates)", list: [
+      { h: "Current CIMEA DiploMe Pricing (verify latest fees on cimea-diplome.it)", list: [
         "Standard (60 working days): €300 VAT included for Statement of Comparability + Statement of Verification (required for non-Lisbon Convention countries like Bangladesh).",
-        "Urgent Comparability (30 working days): +€100 surcharge (total €400).",
+        "Urgent Comparability (30 working days): +€100 surcharge for Comparability processing (check exact bundle total on cimea-diplome.it before paying).",
         "Comparability only (where accepted): €150 VAT included.",
         "University partner discount codes may reduce or waive fees – check with your university's international office before paying.",
         "Payment by international credit/debit card on the Diplome portal."
@@ -249,7 +249,7 @@ export const guides: Guide[] = [
         "4. University admission / offer letter from an Italian public university.",
         "5. Mandatory English proficiency: Official IELTS TRF (minimum 6.0 overall) or TOEFL iBT.",
         "6. Legalized academic qualification: Declaration of Value (DOV) from the Italian Embassy OR CIMEA Statement of Comparability + Statement of Verification.",
-        "7. Personal and family financial solvency: 6-month active bank statements showing the Italian Ministry threshold of €10,179.85/year (plus return travel; no blocked account required; relatives up to 4th degree allowed), sponsor affidavit of support, proof of family income/business, tax clearance (TIN/ITR), and Family Registration Certificate (FRC). Submit your AY 2027/28 study visa file before the 31 October 2027 deadline.",
+        "7. Personal and family financial solvency: 6-month active bank statements meeting the active Italian Embassy in Dhaka / VFS Global proof-of-funds checklist (base Directive 1.3.2000 formula is €6,079.45/year; higher local benchmarks such as €10,179.85/year have been cited in recent cycles—verify the current embassy checklist), sponsor affidavit of support, proof of family income/business, tax clearance (TIN/ITR), and Family Registration Certificate (FRC).",
         "8. Accommodation proof in Italy: Confirmed university residence contract, private tenancy agreement, or registered Host Declaration (Dichiarazione di Ospitalità).",
         "9. Valid travel health insurance: Minimum €30,000 Schengen medical coverage covering emergency hospitalization and repatriation for the initial stay.",
         "10. Flight itinerary / reservation: Verifiable booking with active PNR matching course start dates."
@@ -428,28 +428,28 @@ export const guides: Guide[] = [
   },
   {
     slug: "scholarship-dsu", title: "How to apply for the regional scholarship (DSU)", category: "Applying",
-    summary: "Complete guide to Italy's regional scholarships: 100% tuition waiver, up to €7,171/year cash stipend, free meals, and student housing.",
+    summary: "Guide to Italy's regional DSU scholarships: tuition exemption, ISEE Parificato, MUR AY 2026/27 national minimum tiers (from €7,171.11/yr fuori sede), meals, and housing.",
     sections: [
       {
         h: "What is the Regional DSU Scholarship?",
         p: [
-          "DSU (Diritto allo Studio Universitario) is Italy's constitutional right-to-education scholarship program. Every Italian region funds a dedicated regional agency (e.g. ER.GO, ESU, DSU Toscana, DiSCo, EDISU) to provide need-based scholarships to university students.",
-          "Unlike merit-only scholarships with very few seats, DSU is primarily need-based (calculated through the family financial indicator called ISEE Parificato). Most Bangladeshi and South Asian students with standard middle-class or lower family incomes easily qualify for the full scholarship band."
+          "DSU (Diritto allo Studio Universitario) is Italy's regional right-to-education scholarship system. Each Italian region funds a dedicated agency (e.g. ER.GO, ESU, DSU Toscana, DiSCo, EDISU) with its own annual call (Bando), eligibility rules, and benefit structure.",
+          "DSU is primarily need-based (evaluated via the family financial indicator ISEE Parificato) alongside academic merit/CFU progression. Exact eligibility thresholds and grant amounts vary by regional call—always verify the active Bando for your region."
         ]
       },
       {
-        h: "What Does the Scholarship Provide? (AY 2027/28 national tiers)",
+        h: "What Does the Scholarship Provide? (MUR AY 2026/27 national minimums, DD n. 175)",
         list: [
-          "1. 100% University Tuition Fee Waiver (Esonero Totale Tasse): You pay €0 tuition fees (only ~€140–€160 regional tax, which is frequently refunded).",
-          "2. Free Daily Meals: 1 or 2 free nutritious meals per day at campus cafeterias (Mensa) via an app or student electronic badge.",
-          "3. Free University Accommodation: A reserved single or double room in university student dormitories (or €200–€350/month rent contribution if dormitories are full).",
-          "4. Annual Cash Stipend (national reference amounts, subject to regional ISEE): International students classified as 'Fuori Sede' (non-resident students living away from family) receive up to €7,171.11/year (out-of-town tier), €4,190.71/year (commuter tier), or €2,890.16/year (in-town tier), deposited directly into their Italian bank account in two instalments."
+          "1. University Tuition Fee Waiver (Esonero Totale Tasse): Eligible recipients receive a tuition waiver (typically paying only the regional student tax / stamp duty, which may be refunded depending on the regional call).",
+          "2. Campus Meals (Mensa): Subsidized or free daily meals at university cafeterias depending on the regional agency's call and benefit deduction rules.",
+          "3. Student Accommodation (Alloggio): Access to university dormitory places or housing contribution where eligible and available under the regional Bando.",
+          "4. Annual Cash Stipend (MUR AY 2026/27 national minimum thresholds, subject to regional call & ISEE): Under MUR Decreto Direttoriale n. 175 for AY 2026/27, national minimums are €7,171.11/year (Fuori Sede / out-of-town), €4,190.71/year (Pendolare / commuter), and €2,890.16/year (In Sede / in-town), before any regional dorm/meal deductions. AY 2027/28 regional calls publish separately."
         ]
       },
       {
         h: "Step-by-Step Application Timeline",
         steps: [
-          "Step 1 – Check Agency & Call: Identify your region's agency (e.g. ER.GO for Emilia-Romagna, ESU for Veneto, DSU Toscana for Tuscany, DiSCo for Lazio, EDISU for Piedmont). Regional calls (Bandi) publish between June and July for A.Y. 2027/28.",
+          "Step 1 – Check Agency & Call: Identify your region's agency (e.g. ER.GO for Emilia-Romagna, ESU for Veneto, DSU Toscana for Tuscany, DiSCo for Lazio, EDISU for Piedmont). Regional calls (Bandi) typically publish between June and July.",
           "Step 2 – Collect Family Documents: Gather official documents from the previous calendar year: Family Composition Certificate (FRC), Income Certificate of each earning family member, Real Estate / Property Certificate (with area in square meters, or a No-Property certificate), and Bank Balance Certificate showing movable assets as of December 31.",
           "Step 3 – Attestation & Translation: Attest the family documents at the issuing government offices and the Ministry of Foreign Affairs (MOFA, Dhaka). Translate all documents into Italian through an embassy-recognized certified translator.",
           "Step 4 – Obtain ISEE Parificato: Submit your legalized Italian-translated family dossier to an authorized Italian tax assistance center (CAF) online or in Italy to calculate your ISEE Parificato certificate (threshold is typically under €25,000–€27,000).",

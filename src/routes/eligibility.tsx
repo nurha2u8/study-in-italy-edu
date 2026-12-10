@@ -115,7 +115,7 @@ function Eligibility() {
             <article key={m.slug} className="rounded-2xl border bg-card p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <Link to="/blog/$slug" params={{ slug: m.slug }} className="text-lg font-semibold hover:text-primary">{m.university}</Link>
+                  <Link to="/universities/$slug" params={{ slug: m.slug }} className="text-lg font-semibold hover:text-primary">{m.university}</Link>
                   <p className="text-sm text-muted-foreground">{m.city}</p>
                 </div>
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${FIT[m.fit].cls}`}>{FIT[m.fit].label}</span>

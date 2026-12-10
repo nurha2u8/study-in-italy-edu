@@ -33,7 +33,7 @@ function Page() {
           Italian Regions
         </h1>
         <p className="mt-3 text-sm sm:text-base text-[#4B5563]">
-          Each Italian region operates its own DSU welfare agency providing 100% tuition waivers and annual living grants.
+          Italian regions administer DSU student-welfare agencies with their own annual calls, ISEE/merit eligibility rules, and benefit tiers—verify each agency&apos;s official bando.
         </p>
       </DepthSection>
 
@@ -69,7 +69,7 @@ function Page() {
                 {list.map((u) => (
                   <Link
                     key={u.slug}
-                    to="/blog/$slug"
+                    to="/universities/$slug"
                     params={{ slug: u.slug }}
                     className="rounded-full border border-black/8 bg-white/85 px-3 py-1 text-xs font-semibold text-[#111827] hover:border-[#D96B27]/40 hover:text-[#D96B27] transition"
                   >

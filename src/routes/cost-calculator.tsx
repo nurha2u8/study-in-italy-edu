@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { BRAND } from "@/data/brand";
 import universitiesData from "@/data/universities.json";
 import callsData from "@/data/calls.json";
+import { resolveCanonicalUniversitySlug } from "@/lib/deadlines";
 import { getUniversityImage } from "@/data/university-images";
 import {
   Building2,
@@ -125,30 +126,30 @@ const CITY_PROFILES: Record<
   Campobasso: { tier: "Low", baseRentSingle: 280, baseRentShared: 170, baseRentDorm: 135, monthlyTransit: 15, groceriesBase: 150 },
 };
 
-// Regional DSU Agency mapping
+// Regional DSU Agency mapping (using verified MUR AY 2026/27 DD n. 175 national minimum €7,171.11 fuori sede reference; regional calls vary)
 const REGION_DSU: Record<string, { agency: string; annualStipend: number }> = {
-  Lombardy: { agency: "DSU Lombardia / EDISU Pavia", annualStipend: 7800 },
-  Lazio: { agency: "LazioDiSCo", annualStipend: 7655 },
-  "Emilia-Romagna": { agency: "ER.GO", annualStipend: 7800 },
-  Veneto: { agency: "ESU (Padova / Venezia / Verona)", annualStipend: 7800 },
-  Piedmont: { agency: "EDISU Piemonte", annualStipend: 7800 },
-  Tuscany: { agency: "DSU Toscana", annualStipend: 7800 },
-  Liguria: { agency: "ALiSEO Liguria", annualStipend: 7400 },
-  Campania: { agency: "ADISURC Campania", annualStipend: 7400 },
-  Sicily: { agency: "ERSU (Palermo / Messina / Catania)", annualStipend: 7400 },
-  Apulia: { agency: "ADISU Puglia", annualStipend: 7500 },
-  "Friuli-Venezia Giulia": { agency: "ARDiS FVG", annualStipend: 7600 },
-  Marche: { agency: "ERDIS Marche", annualStipend: 7500 },
-  Umbria: { agency: "ADiSU Umbria", annualStipend: 7500 },
-  Calabria: { agency: "Centro Residenziale UNICAL / Reggio", annualStipend: 7400 },
-  Abruzzo: { agency: "ADSU (L'Aquila / Teramo / Chieti)", annualStipend: 7400 },
-  "Trentino-Alto Adige": { agency: "Opera Universitaria Trento", annualStipend: 8500 },
-  Sardinia: { agency: "ERSU (Cagliari / Sassari)", annualStipend: 7400 },
+  Lombardy: { agency: "DSU Lombardia / EDISU Pavia", annualStipend: 7171 },
+  Lazio: { agency: "LazioDiSCo", annualStipend: 7171 },
+  "Emilia-Romagna": { agency: "ER.GO", annualStipend: 7171 },
+  Veneto: { agency: "ESU (Padova / Venezia / Verona)", annualStipend: 7171 },
+  Piedmont: { agency: "EDISU Piemonte", annualStipend: 7171 },
+  Tuscany: { agency: "DSU Toscana", annualStipend: 7171 },
+  Liguria: { agency: "ALiSEO Liguria", annualStipend: 7171 },
+  Campania: { agency: "ADISURC Campania", annualStipend: 7171 },
+  Sicily: { agency: "ERSU (Palermo / Messina / Catania)", annualStipend: 7171 },
+  Apulia: { agency: "ADISU Puglia", annualStipend: 7171 },
+  "Friuli-Venezia Giulia": { agency: "ARDiS FVG", annualStipend: 7171 },
+  Marche: { agency: "ERDIS Marche", annualStipend: 7171 },
+  Umbria: { agency: "ADiSU Umbria", annualStipend: 7171 },
+  Calabria: { agency: "Centro Residenziale UNICAL / Reggio", annualStipend: 7171 },
+  Abruzzo: { agency: "ADSU (L'Aquila / Teramo / Chieti)", annualStipend: 7171 },
+  "Trentino-Alto Adige": { agency: "Opera Universitaria Trento", annualStipend: 7171 },
+  Sardinia: { agency: "ERSU (Cagliari / Sassari)", annualStipend: 7171 },
 };
 
 // Application fee parser helper
 function getApplicationFee(slug: string): number {
-  const c = (callsData as any[]).find((x) => x.university_slug === slug);
+  const c = (callsData as any[]).find((x) => resolveCanonicalUniversitySlug(x.university_slug) === slug);
   if (!c || !c.fee) return 30; // standard default
   const s = String(c.fee).toLowerCase();
   if (s.includes("free") || s.includes("no fee") || s === "0") return 0;
@@ -168,7 +169,7 @@ const ALL_UNIVERSITIES: UniversityCostItem[] = (universitiesData as any[])
       groceriesBase: 180,
     };
 
-    const regDsu = REGION_DSU[u.region] || { agency: "Regional DSU Agency", annualStipend: 7500 };
+    const regDsu = REGION_DSU[u.region] || { agency: "Regional DSU Agency", annualStipend: 7171 };
     const appFee = getApplicationFee(u.slug);
 
     // Standard tuition estimate: Polytechs/top north €2800-€3890; general €1500-€2600; south €1000-€1800
@@ -330,7 +331,7 @@ function CostCalculator() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
-              <span>AY 2026/27 – 2027/28 Verified Financial Benchmarks</span>
+              <span>Indicative Budget Planner (Verify Official Calls)</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
@@ -338,8 +339,8 @@ function CostCalculator() {
             </h1>
 
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Estimate your complete financial budget across all <strong>47 Italian public universities</strong>: verified tuition fees,
-              living expenses, initial landing costs, pre-departure visa expenses in Bangladesh, and <strong>up to 100% DSU tuition waiver &amp; annual stipend (subject to regional ISEE eligibility)</strong>.
+              Estimate your planning budget across all <strong>47 Italian public universities</strong>: indicative tuition &amp;
+              living ranges, pre-departure visa steps, and <strong>regional DSU offset estimates (MUR AY 2026/27 national minimum €7,171.11/yr fuori sede; exact regional amounts depend on ISEE &amp; active calls)</strong>.
             </p>
 
             {/* Quick Feature Metric Badges */}
@@ -348,10 +349,10 @@ function CostCalculator() {
                 🏛️ 47 Public Universities Covered
               </span>
               <span className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 font-bold text-emerald-800 dark:text-emerald-300">
-                💰 100% Tuition Waiver via DSU
+                💰 Regional DSU Tuition Waiver (ISEE)
               </span>
               <span className="rounded-xl bg-primary/10 border border-primary/20 px-3 py-1 font-bold text-primary">
-                💶 Up to €8,500/yr Cash Living Grant
+                💶 MUR Min. €7,171/yr Reference (Fuori Sede)
               </span>
             </div>
           </div>
@@ -891,8 +892,7 @@ function CostCalculator() {
                 <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
                   <p className="font-bold">⚠️ Embassy Bank Solvency Invariant:</p>
                   <p className="mt-1 leading-relaxed">
-                    The Italian Embassy in Dhaka follows the current Italian Ministry proof-of-funds threshold of <strong>€10,179.85/year</strong> (plus return travel; no blocked account required; relatives up to 4th degree allowed) in
-                    a personal or sponsor bank account with 6-month history. For AY 2027/28, the study visa deadline is <strong>31 October 2027</strong>, and CIMEA DiploMe pauses submissions from <strong>December 21, 2026 – January 17, 2027</strong>. This is <em>not</em> an expense paid to anyone; it remains your personal money.
+                    Verify the active <strong>Italian Embassy in Dhaka / VFS Global</strong> checklist for the current proof-of-funds requirement (Directive 1.3.2000 base formula is €6,079.45/year; higher local thresholds such as €10,179.85/year have been cited in recent cycles). Always check official embassy and CIMEA notices for active windows. This is <em>not</em> an expense paid to anyone; it remains your personal money.
                   </p>
                 </div>
               </div>
@@ -1116,7 +1116,7 @@ function CostCalculator() {
 
                   <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-3">
                     <Link
-                      to="/blog/$slug"
+                      to="/universities/$slug"
                       params={{ slug: item.slug }}
                       className="text-xs font-bold text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
                     >

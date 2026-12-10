@@ -265,7 +265,7 @@ function Finder() {
 
             <p className="mt-2 text-xs text-muted-foreground">
               Offered by{" "}
-              <Link to="/blog/$slug" params={{ slug: m.slug }} className="text-primary font-bold hover:underline">
+              <Link to="/universities/$slug" params={{ slug: m.slug }} className="text-primary font-bold hover:underline">
                 {m.university}
               </Link>{" "}
               · {m.city}, {m.region}
@@ -304,7 +304,7 @@ function Finder() {
               </a>
               <span className="text-muted-foreground">·</span>
               <Link
-                to="/blog/$slug"
+                to="/universities/$slug"
                 params={{ slug: m.slug }}
                 className="font-semibold text-muted-foreground hover:text-foreground"
               >

@@ -161,7 +161,7 @@ function Page() {
               return (
                 <Link
                   key={u.slug}
-                  to="/blog/$slug"
+                  to="/universities/$slug"
                   params={{ slug: u.slug }}
                   className="luxury-glass-card group flex items-center gap-3.5 rounded-2xl p-3"
                 >

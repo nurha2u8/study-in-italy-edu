@@ -936,9 +936,10 @@ function Page() {
                     Subsidized or free housing and Mensa meals.
                   </li>
                   <li>
-                    <strong>Cash Maintenance Grant:</strong> Up to{" "}
-                    <strong>€7,000 to €8,500 per year</strong> via{" "}
-                    <em>ISEE Parificato</em>.
+                    <strong>Cash Maintenance Grant:</strong> Regional DSU award
+                    (MUR AY 2026/27 national minimum €7,171.11/year for{" "}
+                    <em>fuori sede</em> students; exact regional amounts depend
+                    on the active call and <em>ISEE Parificato</em>).
                   </li>
                 </ul>
               </div>
