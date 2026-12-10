@@ -2,13 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import fallbackHeroImg from "@/assets/hero-italy.jpg";
-import { BRAND } from "@/data/brand";
 import { HERO_MEDIA } from "@/data/editorial-assets";
-import { buildWhatsappUrl } from "@/lib/cms-store";
 import { fullCmsQuery, resolvePageHeroConfig } from "@/lib/admin-cms";
 import {
   GraduationCap,
-  WhatsAppIcon,
   ArrowRight,
   Building2,
   Coins,
@@ -57,7 +54,6 @@ export function ScrollHero({
   subheadline,
   primaryCtaText,
   secondaryCtaText,
-  whatsappNumber,
 }: ScrollHeroProps) {
   const { data: cmsSnapshot } = useQuery(fullCmsQuery);
   const pageCfg = resolvePageHeroConfig("/", cmsSnapshot?.pageConfigs);
@@ -70,24 +66,19 @@ export function ScrollHero({
   const [videoAvailable, setVideoAvailable] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
+  const [saveDataOrMobile, setSaveDataOrMobile] = useState(false);
 
   const effectiveEyebrow = cmsSnapshot?.pageConfigs?.["/"]?.eyebrow || badgeText || pageCfg.eyebrow;
   const effectiveHeadline = cmsSnapshot?.pageConfigs?.["/"]?.title || headline || pageCfg.title;
   const effectiveSubheadline = cmsSnapshot?.pageConfigs?.["/"]?.subtitle || subheadline || pageCfg.subtitle;
-  const effectivePrimaryCta = cmsSnapshot?.pageConfigs?.["/"]?.cta_label || primaryCtaText || "Book Free Consultation";
-  const effectivePrimaryHref = cmsSnapshot?.pageConfigs?.["/"]?.cta_href || "/consultation";
+  const effectivePrimaryCta = cmsSnapshot?.pageConfigs?.["/"]?.cta_label || primaryCtaText || "Explore Universities";
+  const effectivePrimaryHref = cmsSnapshot?.pageConfigs?.["/"]?.cta_href || "/universities";
   const effectiveVideoUrl = cmsSnapshot?.pageConfigs?.["/"]?.video_url || HERO_MEDIA.videoUrl;
-  const showVideo = pageCfg.videoEnabled && videoAvailable;
+  const showVideo = pageCfg.videoEnabled && videoAvailable && !reducedMotion && !saveDataOrMobile;
 
   useEffect(() => {
     if (hasCustomPoster && pageCfg.posterUrl) setPosterSrc(pageCfg.posterUrl);
   }, [hasCustomPoster, pageCfg.posterUrl]);
-
-  const waHref = buildWhatsappUrl(
-    whatsappNumber || BRAND.whatsapp,
-    "Hello! I am planning to study in Italy. Could you please evaluate my profile and guide me on admission and scholarships?"
-  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -95,36 +86,28 @@ export function ScrollHero({
     setReducedMotion(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener("change", onChange);
+
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const isNarrow = window.innerWidth < 640;
+    setSaveDataOrMobile(Boolean(conn?.saveData) || isNarrow);
+
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
   useEffect(() => {
     const v = videoRef.current;
-    if (!v || reducedMotion) return;
+    if (!v || !showVideo) return;
     if (v.readyState >= 2) {
       setVideoReady(true);
     }
-  }, [reducedMotion]);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry) setIsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.1, rootMargin: "0px" }
-    );
-    const heroSection = document.querySelector('[data-hero-section]');
-    if (heroSection) observer.observe(heroSection);
-    return () => observer.disconnect();
-  }, []);
+  }, [showVideo]);
 
   return (
     <section
       data-hero-section
       className="relative overflow-hidden bg-[#111827] text-[#FAF9F6]"
-      style={{ willChange: "transform" }}
     >
-      <div className="relative mx-auto flex min-h-[600px] sm:min-h-[680px] lg:min-h-[720px] w-full items-end">
+      <div className="relative mx-auto flex min-h-[580px] sm:min-h-[660px] lg:min-h-[720px] w-full items-end">
         {/* Frame-1 instant poster layer (identical on SSR and client) */}
         <img
           src={posterSrc}
@@ -139,8 +122,8 @@ export function ScrollHero({
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
 
-        {/* Smooth auto-playing looping video on both mobile and desktop */}
-        {!reducedMotion && showVideo && (
+        {/* Smooth auto-playing looping video on desktop when motion & data allow */}
+        {showVideo && (
           <video
             ref={videoRef}
             src={effectiveVideoUrl}
@@ -162,78 +145,56 @@ export function ScrollHero({
           />
         )}
 
-        {/* Premium editorial gradient scrim with subtle noise texture */}
+        {/* Editorial gradient scrim */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              "linear-gradient(110deg, rgba(17,24,39,0.95) 0%, rgba(17,24,39,0.7) 50%, rgba(17,24,39,0.3) 100%)",
+              "linear-gradient(110deg, rgba(17,24,39,0.93) 0%, rgba(17,24,39,0.72) 52%, rgba(17,24,39,0.28) 100%)",
           }}
         />
 
-        {/* Subtle vignette overlay for depth */}
+        {/* Subtle top vignette */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              "radial-gradient(ellipse at 50% 0%, rgba(17,24,39,0.4) 0%, transparent 70%)",
+              "radial-gradient(ellipse at 50% 0%, rgba(17,24,39,0.38) 0%, transparent 70%)",
           }}
         />
 
-        {/* Foreground Content */}
+        {/* Foreground Content — never hidden at opacity: 0 awaiting JS */}
         <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
           <div className="max-w-3xl">
-            {/* Motion animated eyebrow */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
-              className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/85"
+              className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/90"
             >
-              <motion.span
-                initial={{ scale: 0.8, rotate: -10 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ duration: 0.5, delay: 0.2, ease: [0.34, 1.56, 0.64, 1] }}
-                className="flex items-center justify-center h-7 w-7 rounded-xl bg-[#D96B27]/20 text-[#D96B27]"
-              >
+              <span className="flex items-center justify-center h-7 w-7 rounded-xl bg-[#D96B27]/20 text-[#D96B27]">
                 <GraduationCap className="h-3.5 w-3.5" />
-              </motion.span>
-              <motion.span
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, delay: 0.3 }}
-              >
-                {effectiveEyebrow}
-              </motion.span>
+              </span>
+              <span>{effectiveEyebrow}</span>
             </motion.div>
 
-            {/* Animated headline with premium typography */}
             <motion.h1
-              initial={{ opacity: 0, y: 30 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-              className="mt-5 max-w-[13ch] font-display text-[2.65rem] font-extrabold tracking-[-0.045em] text-white sm:text-6xl lg:text-[4.75rem] leading-[1.04]"
+              className="mt-5 max-w-[14ch] font-display text-[2.45rem] font-extrabold tracking-[-0.04em] text-white sm:text-6xl lg:text-[4.5rem] leading-[1.05]"
             >
               {effectiveHeadline}
             </motion.h1>
 
-            {/* Animated subheadline */}
             <motion.p
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="mt-6 max-w-xl text-base sm:text-lg text-white/80 leading-relaxed"
+              className="mt-5 max-w-xl text-base sm:text-lg text-white/85 leading-relaxed"
             >
               {effectiveSubheadline}
             </motion.p>
 
-            {/* Mobile-first stacked CTAs with premium styling */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.5 }}
-              className="mt-8 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3"
-            >
+            {/* Primary: Explore Universities · Secondary: Explore Deadlines · Consultation */}
+            <div className="mt-8 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
               <Link
                 to={effectivePrimaryHref as any}
                 className="luxury-primary-cta inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold text-white"
@@ -242,70 +203,42 @@ export function ScrollHero({
                 <ArrowRight className="h-4 w-4" />
               </Link>
 
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/40 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/10"
-              >
-                <WhatsAppIcon className="h-4 w-4 fill-current" />
-                <span>{secondaryCtaText || "Chat on WhatsApp"}</span>
-              </a>
-
               <Link
                 to="/deadlines"
-                className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-3 py-3.5 text-sm font-semibold text-white/85 transition-colors hover:text-white hover:bg-white/10"
+                className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-xl border border-white/40 bg-white/10 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/20"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                <span>Explore Live Deadlines ({openCount} Open)</span>
+                <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                <span>Explore Deadlines ({openCount} Open)</span>
               </Link>
-            </motion.div>
 
-            {/* Premium 4-Pillar Trust Strip */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.6 }}
-              className="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/20 pt-6 sm:grid-cols-4 md:pr-28 lg:mt-12"
-            >
-              {PILLARS.map((pillar, index) => {
+              <Link
+                to="/consultation"
+                className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold text-white/90 transition-colors hover:text-white hover:bg-white/10"
+              >
+                <span>{secondaryCtaText || "Book Free Consultation"}</span>
+                <ArrowRight className="h-4 w-4 opacity-80" />
+              </Link>
+            </div>
+
+            {/* 4-Pillar Trust Strip */}
+            <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/20 pt-6 sm:grid-cols-4 lg:mt-12">
+              {PILLARS.map((pillar) => {
                 const Icon = pillar.icon;
                 return (
-                  <motion.div
-                    key={pillar.title}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.7 + index * 0.1 }}
-                    className="min-w-0"
-                  >
-                    <motion.div
-                      initial={{ scale: 0.8 }}
-                      animate={{ scale: 1 }}
-                      transition={{ duration: 0.5, delay: 0.8 + index * 0.1 }}
-                      className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white"
-                    >
-                      <motion.span
-                        initial={{ scale: 0.8 }}
-                        animate={{ scale: 1 }}
-                        transition={{ duration: 0.5, delay: 0.9 + index * 0.1 }}
-                        className="flex items-center justify-center h-8 w-8 rounded-xl bg-[#D96B27]/15 text-[#D96B27]"
-                      >
-                        <Icon className="h-5 w-5" />
-                      </motion.span>
+                  <div key={pillar.title} className="min-w-0">
+                    <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white">
+                      <span className="flex items-center justify-center h-8 w-8 shrink-0 rounded-xl bg-[#D96B27]/15 text-[#D96B27]">
+                        <Icon className="h-4 w-4" />
+                      </span>
                       <span className="leading-snug">{pillar.title}</span>
-                    </motion.div>
-                    <motion.p
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5, delay: 1 + index * 0.1 }}
-                      className="mt-1.5 text-xs leading-relaxed text-white/65"
-                    >
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-white/70">
                       {pillar.desc}
-                    </motion.p>
-                  </motion.div>
+                    </p>
+                  </div>
                 );
               })}
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>
