@@ -273,7 +273,7 @@ export function Navigation({ config }: { config?: NavigationConfig }) {
 
       {/* Header */}
       <header className={`sticky top-0 z-50 transition-all duration-200 ${scrolled ? "shadow-sm" : ""}`}>
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4 bg-white/90 backdrop-blur-sm border-b border-slate-100">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4 bg-[#FAF9F6]/95 border-b border-slate-200/80">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 font-display text-base font-bold leading-tight text-primary whitespace-nowrap shrink-0" aria-label="Euro-Bangla Home">
             <img src={logo} alt="" width={36} height={36} className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-white object-contain shadow-xs border border-slate-200" />
@@ -342,7 +342,7 @@ export function Navigation({ config }: { config?: NavigationConfig }) {
                     role="menu"
                   >
                     {/* Top accent line */}
-                    <div className="h-1 w-full bg-gradient-to-r from-primary via-amber-500 via-rose-500 to-emerald-500" />
+                    <div className="h-0.5 w-full bg-[#D96B27]/85" />
 
                     {/* Header */}
                     <div className="flex items-center justify-between px-6 py-3 border-b border-slate-100 bg-slate-50/50">

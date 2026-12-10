@@ -80,7 +80,7 @@ export function Footer() {
                 <span>Facebook</span>
               </a>
             </div>
-            <address className="not-italic text-sm text-slate-500 space-y-1.5">
+            <address className="not-italic text-sm text-slate-400 space-y-1.5">
               <p>{cms.branding.officeAddress || BRAND.offices}</p>
               <p>
                 <a href={`tel:${BRAND.phoneIt.replace(/\s/g, "")}`} className="hover:text-white transition underline">
@@ -136,10 +136,10 @@ export function Footer() {
 
         {/* Bottom Bar */}
         <div className="mt-12 border-t border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-slate-500 text-center sm:text-left">
+          <p className="text-xs text-slate-400 text-center sm:text-left">
             © {new Date().getFullYear()} Euro-Bangla Student Helpline. Independent informational resource.
           </p>
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4 text-xs text-slate-400">
             <Link to="/privacy-policy" className="hover:text-white transition underline underline-offset-2">Privacy</Link>
             <Link to="/terms" className="hover:text-white transition underline underline-offset-2">Terms</Link>
             <Link to="/blog" className="hover:text-white transition underline underline-offset-2">Blog</Link>

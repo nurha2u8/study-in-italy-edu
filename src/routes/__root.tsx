@@ -1,49 +1,17 @@
 import { createRootRouteWithContext, Outlet, Link, HeadContent, Scripts, useRouterState } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
-import { MotionConfig, motion, useScroll, useSpring } from "motion/react";
+import { MotionConfig } from "motion/react";
 import appCss from "../styles.css?url";
-import { BRAND } from "@/data/brand";
-import { cmsConfigQuery, DEFAULT_CMS_CONFIG, buildWhatsappUrl } from "@/lib/cms-store";
+import { cmsConfigQuery, DEFAULT_CMS_CONFIG } from "@/lib/cms-store";
 import { HelpMeBot } from "@/components/HelpMeBot";
 import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
 import { VisitorTracker } from "@/components/VisitorTracker";
-import { VisitorCounterBadge } from "@/components/VisitorCounterBadge";
 import { CookieConsent } from "@/components/CookieConsent";
 import { PageVideoHero } from "@/components/PageVideoHero";
 import { resolveMatchedRoutePath } from "@/lib/page-hero-defaults";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import {
-  Building2,
-  Calendar,
-  Coins,
-  Wallet,
-  Zap,
-  Search,
-  CheckSquare,
-  Globe2,
-  MapPin,
-  BookOpen,
-  GraduationCap,
-  Star,
-  Menu as MenuIcon,
-  X as CloseIcon,
-  ChevronDown,
-  ChevronRight,
-  WhatsAppIcon,
-  FacebookIcon,
-  Phone,
-  Mail,
-  ExternalLink,
-  FileText,
-  Lock,
-  ShieldCheck,
-  CheckCircle2,
-  Compass,
-  Grid,
-  User,
-} from "@/components/Icons";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -163,170 +131,6 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-// PC Desktop Navigation: compact single-row links
-const PRIMARY_NAV = [
-  { to: "/deadlines", label: "Deadlines", dot: true },
-  { to: "/cents-seat-tracker", label: "CEnT-S", dot: true },
-  { to: "/finder", label: "Course Finder" },
-  { to: "/universities", label: "Universities" },
-] as const;
-
-// Mega Menu Columns
-const MEGA_COL_UNIVERSITIES = [
-  {
-    to: "/universities",
-    label: "47 Public Universities",
-    desc: "Campuses, global rankings, course catalog & fees",
-    icon: Building2,
-    iconColor: "text-amber-500",
-    badge: "47+ Unis",
-    badgeColor: "bg-amber-50 text-amber-800 border border-amber-200",
-  },
-  {
-    to: "/scholarships",
-    label: "DSU Scholarships",
-    desc: "100% tuition waiver + €7,500–€8,500/yr living grant",
-    icon: Coins,
-    iconColor: "text-emerald-500",
-    badge: "Full Ride",
-    badgeColor: "bg-emerald-50 text-emerald-800 border border-emerald-200",
-  },
-  {
-    to: "/guides/phd-in-italy",
-    label: "PhD in Italy (100% Funded)",
-    desc: "Statutory €1,200–€1,650/mo salary & PNRR calls",
-    icon: GraduationCap,
-    iconColor: "text-primary",
-    badge: "Funded",
-    badgeColor: "bg-primary/10 text-primary border border-primary/20",
-  },
-  {
-    to: "/cost-calculator",
-    label: "Cost of Living Calculator",
-    desc: "Simulate rent, grocery, transport & total budget",
-    icon: Wallet,
-    iconColor: "text-blue-500",
-    badge: "Animated",
-    badgeColor: "bg-blue-50 text-blue-800 border border-blue-200",
-  },
-];
-
-const MEGA_COL_ADMISSIONS = [
-  {
-    to: "/guides/declaration-of-value-dov",
-    label: "DOV vs CIMEA Legalisation",
-    desc: "Consular DoV, attestation & CIMEA comparability",
-    icon: FileText,
-    iconColor: "text-amber-600",
-    badge: "Essential",
-    badgeColor: "bg-amber-50 text-amber-800 border border-amber-200",
-  },
-  {
-    to: "/eligibility",
-    label: "Academic Eligibility Checker",
-    desc: "Check 12-yr schooling GPA & IELTS 6.0 criteria",
-    icon: CheckCircle2,
-    iconColor: "text-rose-500",
-    badge: "Check",
-    badgeColor: "bg-rose-50 text-rose-800 border border-rose-200",
-  },
-  {
-    to: "/checklist",
-    label: "Application Checklist",
-    desc: "Document roadmap from registration to visa",
-    icon: CheckSquare,
-    iconColor: "text-purple-500",
-  },
-  {
-    to: "/erasmus",
-    label: "Erasmus+ & EU Exchange",
-    desc: "EMJM full grants, dual degrees & mobility",
-    icon: Globe2,
-    iconColor: "text-indigo-500",
-    badge: "EU",
-    badgeColor: "bg-indigo-50 text-indigo-800 border border-indigo-200",
-  },
-];
-
-const MEGA_COL_EXPLORE = [
-  {
-    to: "/map",
-    label: "Interactive Campus Map",
-    desc: "Geographic map of 47 universities across Italy",
-    icon: MapPin,
-    iconColor: "text-red-500",
-  },
-  {
-    to: "/cities",
-    label: "Browse by City",
-    desc: "40+ university cities & student rental costs",
-    icon: Building2,
-    iconColor: "text-teal-600",
-  },
-  {
-    to: "/regions",
-    label: "Browse by Region",
-    desc: "16 Italian regions & regional DSU agencies",
-    icon: Compass,
-    iconColor: "text-sky-600",
-  },
-  {
-    to: "/subjects",
-    label: "Subjects Scope & Overview",
-    desc: "720+ English courses, curriculum, DSU & salaries",
-    icon: BookOpen,
-    iconColor: "text-primary",
-    badge: "720+ Courses",
-    badgeColor: "bg-primary/10 text-primary border border-primary/20",
-  },
-  {
-    to: "/reviews",
-    label: "Student Reviews",
-    desc: "Real experiences & feedback from scholars",
-    icon: Star,
-    iconColor: "text-yellow-500",
-  },
-  {
-    to: "/guides",
-    label: "Admissions & Visa Guides",
-    desc: "Universitaly, Codice Fiscale & Permesso guides",
-    icon: BookOpen,
-    iconColor: "text-amber-500",
-  },
-  {
-    to: "/blog",
-    label: "Blog & Admissions News",
-    desc: "Latest intake updates, visa rules & tips",
-    icon: FileText,
-    iconColor: "text-emerald-600",
-  },
-];
-
-// Bottom mobile app tabbar links: Strictly Deadlines, CEnT-S, Course Finder, and More
-const MOBILE_BOTTOM_TABS = [
-  {
-    to: "/deadlines",
-    label: "Deadlines",
-    icon: Calendar,
-    badgeText: "Live",
-    badgeDotColor: "bg-emerald-500",
-  },
-  {
-    to: "/cents-seat-tracker",
-    label: "CEnT-S Tracker",
-    icon: Zap,
-    badgeText: "LIVE",
-    badgeDotColor: "bg-rose-500",
-  },
-  {
-    to: "/finder",
-    label: "Course Finder",
-    icon: Compass,
-    badgeText: "AI",
-    badgeDotColor: "bg-blue-500",
-  },
-] as const;
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const { data: cmsData } = useQuery(cmsConfigQuery, queryClient);
@@ -334,8 +138,6 @@ function RootComponent() {
   const routerState = useRouterState();
   const isPageLoading = routerState.status === "pending";
   const currentPath = routerState.location.pathname;
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 260, damping: 28, restDelta: 0.001 });
 
   const isPortalRoute = currentPath === "/login" || currentPath.startsWith("/admin") || currentPath.startsWith("/student");
 

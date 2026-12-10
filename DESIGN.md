@@ -4,12 +4,19 @@
 A calm, credible study-in-Italy service for Bangladeshi students. Lead with a clear next step, readable admissions information, and real Italian campus photography. Preserve existing routes, CMS content, business logic, and source attribution.
 
 ## Color
-- Canvas: warm white #FAF9F6; surface: #FFFFFF.
-- Main text: #111827; secondary text: #4B5563.
-- Primary action and editorial accent: terracotta #D96B27.
-- Positive status: emerald #10B981; secondary accent: gold #C89B3C.
-- Use thin neutral borders and restrained shadows to separate surfaces.
-- Pair status colors with words or icons. Check contrast on every new combination.
+- Canvas: warm white `#FAF9F6` (`--background`); primary surface: `#FFFFFF` (`--surface`); subtle sand surface: `#F3F0EA` (`--surface-subtle`).
+- Main text: `#111827` (`--foreground`); secondary text: `#4B5563` (`--muted-foreground`); subtle caption text: `#6B7280` (`--subtle-foreground`).
+- Primary action and editorial accent: terracotta `#D96B27` (`--primary`), hover `#C25A1B` (`--primary-hover`).
+- Positive status: emerald `#10B981` (`--status-open`); closing soon: amber `#D97706` (`--status-soon`); closed: `#6B7280` (`--status-closed`); secondary editorial accent: gold `#C89B3C` (`--gold`).
+- Borders: hairline `#E5E7EB` (`--border`) and `rgba(17, 24, 39, 0.08)` (`--border-subtle`).
+- Elevation: restrained `--shadow-xs`, `--shadow-soft`, and `--shadow-elevated`.
+- Pair status colors with words or icons. Check contrast on every new combination (minimum WCAG AA 4.5:1 for body text).
+
+## Tokens & Motion
+- Typography: `Plus Jakarta Sans` (`--font-display`) for headings; `Inter` (`--font-sans`) for body copy and controls; `.tabular-nums` for dates, fees, and countdowns.
+- Radii: `--radius: 0.9rem` (`--radius-sm` through `--radius-2xl`).
+- Motion: `--duration-fast: 150ms`, `--duration-base: 220ms`, `--duration-slow: 320ms`, `--ease-editorial: cubic-bezier(0.22, 1, 0.36, 1)`.
+- Legacy utility classes (`.luxury-glass-card`, `.luxury-nav-pill`) are harmonized to crisp, flat-editorial warm surfaces with hairline borders and zero heavy backdrop blur.
 
 ## Typography and hierarchy
 - Plus Jakarta Sans for headings; Inter for body copy and controls.
