@@ -208,6 +208,7 @@ function RootComponent() {
             matched === "/guides/$slug" ||
             matched === "/cities" ||
             matched === "/regions" ||
+            matched === "/cost-calculator" ||
             matched === "/blog" ||
             matched === "/blog/$slug"
           ) {
