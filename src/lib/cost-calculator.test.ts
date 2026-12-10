@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   buildCalculatorUniversities,
   calculateBudgetBreakdown,
+  CIMEA_DIPLOME_REFERENCE,
   createEmptyRecurringInputs,
   createInitialInputsForUniversity,
   formatEur,
@@ -53,28 +54,38 @@ describe("Task 11B.2C Cost Calculator Financial Logic & Integrity", () => {
     expect(result.estimatedRecurringAnnualExpenditureEur).not.toBe(10456 + 10179.85);
 
     // DSU scholarship is never automatically subtracted
-    expect(result.hypotheticalDsuReferenceEur).toBeNull();
-    expect(result.hypotheticalAnnualAfterDsuEur).toBeNull();
+    expect(result.selectedMurReferenceEur).toBeNull();
+    expect(result.confirmedMonetaryAwardEur).toBe(0);
+    expect(result.illustrativeCashFlowAfterConfirmedAwardEur).toBeNull();
   });
 
-  it("includes CIMEA only when opted in and computes optional DSU scenario separately", () => {
+  it("never reduces expenditure when selecting a MUR DSU category and supports optional confirmed award cash flow", () => {
     const recurring = {
       ...createEmptyRecurringInputs(),
-      monthlyRentAndUtilitiesEur: 500,
+      monthlyRentAndUtilitiesEur: 400,
       monthlyFoodEur: 200,
-      annualTuitionEur: 1000,
+      annualTuitionEur: 1200,
     };
     const initial = {
       ...createInitialInputsForUniversity(null),
       requiresCimea: true,
-      cimeaFeeEur: 150,
+      cimeaFeeEur: CIMEA_DIPLOME_REFERENCE.ardiVerificationEur,
     };
 
-    const result = calculateBudgetBreakdown(recurring, initial, "fuori_sede");
-    expect(result.nonRefundableInitialCostsEur).toBe(150);
-    expect(result.estimatedRecurringAnnualExpenditureEur).toBe(9400);
-    expect(result.hypotheticalDsuReferenceEur).toBe(MUR_DSU_REFERENCE_MINIMUMS.fuori_sede);
-    expect(result.hypotheticalAnnualAfterDsuEur).toBe(2228.89);
+    const murOnly = calculateBudgetBreakdown(recurring, initial, "fuori_sede");
+    expect(murOnly.oneTimeSetupExpensesEur).toBe(150);
+    expect(murOnly.estimatedRecurringAnnualExpenditureEur).toBe(8400);
+    expect(murOnly.selectedMurReferenceEur).toBe(MUR_DSU_REFERENCE_MINIMUMS.fuori_sede);
+    expect(murOnly.illustrativeCashFlowAfterConfirmedAwardEur).toBeNull();
+
+    const withConfirmedAward = calculateBudgetBreakdown(recurring, initial, "fuori_sede", 4000);
+    expect(withConfirmedAward.estimatedRecurringAnnualExpenditureEur).toBe(8400);
+    expect(withConfirmedAward.confirmedMonetaryAwardEur).toBe(4000);
+    expect(withConfirmedAward.illustrativeCashFlowAfterConfirmedAwardEur).toBe(4400);
+
+    expect(CIMEA_DIPLOME_REFERENCE.ardiVerificationEur).toBe(150);
+    expect(CIMEA_DIPLOME_REFERENCE.comparabilityAndVerificationEur).toBe(300);
+    expect(CIMEA_DIPLOME_REFERENCE.sourceUrl).toBe("https://cimea-diplome.it/page-services");
   });
 
   it("handles zero, negative, NaN, Infinity, and blank inputs safely", () => {

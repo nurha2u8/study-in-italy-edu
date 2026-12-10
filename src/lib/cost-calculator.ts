@@ -23,6 +23,12 @@ export const MUR_DSU_REFERENCE_MINIMUMS = {
   in_sede: 2890.16,
 } as const;
 
+export const CIMEA_DIPLOME_REFERENCE = {
+  sourceUrl: "https://cimea-diplome.it/page-services",
+  ardiVerificationEur: 150,
+  comparabilityAndVerificationEur: 300,
+} as const;
+
 export type DsuScenarioMode = "none" | "fuori_sede" | "pendolare" | "in_sede";
 
 export interface RecurringCostInputs {
@@ -63,12 +69,14 @@ export interface BudgetBreakdownResult {
   recurringAnnualFeesEur: number;
   estimatedRecurringAnnualExpenditureEur: number;
   estimatedMonthlyEquivalentEur: number;
+  oneTimeSetupExpensesEur: number;
   nonRefundableInitialCostsEur: number;
   refundableDepositEur: number;
   estimatedInitialCashRequirementEur: number;
   visaFinancialMeansReferenceEur: number;
-  hypotheticalDsuReferenceEur: number | null;
-  hypotheticalAnnualAfterDsuEur: number | null;
+  selectedMurReferenceEur: number | null;
+  confirmedMonetaryAwardEur: number;
+  illustrativeCashFlowAfterConfirmedAwardEur: number | null;
 }
 
 /**
@@ -196,6 +204,7 @@ export function calculateBudgetBreakdown(
   recurring: RecurringCostInputs,
   initial: InitialCostInputs,
   dsuScenario: DsuScenarioMode = "none",
+  confirmedMonetaryAwardInput: number = 0,
 ): BudgetBreakdownResult {
   const annualTuition = sanitizeNonNegativeAmount(recurring.annualTuitionEur);
   const annualRegional = sanitizeNonNegativeAmount(recurring.annualRegionalAndAdminFeesEur);
@@ -224,22 +233,23 @@ export function calculateBudgetBreakdown(
   const otherInitial = sanitizeNonNegativeAmount(initial.otherInitialSetupEur);
   const refundableDepositEur = sanitizeNonNegativeAmount(initial.refundableHousingDepositEur);
 
-  const nonRefundableInitialCostsEur = roundEur(
+  const oneTimeSetupExpensesEur = roundEur(
     appFee + cimeaFee + visaVfs + permit + travel + otherInitial,
   );
   const estimatedInitialCashRequirementEur = roundEur(
-    nonRefundableInitialCostsEur + refundableDepositEur,
+    oneTimeSetupExpensesEur + refundableDepositEur,
   );
 
-  let hypotheticalDsuReferenceEur: number | null = null;
-  let hypotheticalAnnualAfterDsuEur: number | null = null;
+  // MUR category selection provides the national minimum reference ONLY;
+  // it never subtracts from expenditure or produces a net-cost estimate on its own.
+  const selectedMurReferenceEur =
+    dsuScenario === "none" ? null : MUR_DSU_REFERENCE_MINIMUMS[dsuScenario];
 
-  if (dsuScenario !== "none") {
-    hypotheticalDsuReferenceEur = MUR_DSU_REFERENCE_MINIMUMS[dsuScenario];
-    hypotheticalAnnualAfterDsuEur = roundEur(
-      Math.max(0, estimatedRecurringAnnualExpenditureEur - hypotheticalDsuReferenceEur),
-    );
-  }
+  const confirmedMonetaryAwardEur = sanitizeNonNegativeAmount(confirmedMonetaryAwardInput);
+  const illustrativeCashFlowAfterConfirmedAwardEur =
+    confirmedMonetaryAwardEur > 0
+      ? roundEur(Math.max(0, estimatedRecurringAnnualExpenditureEur - confirmedMonetaryAwardEur))
+      : null;
 
   return {
     recurringMonthlyLivingEur,
@@ -247,11 +257,13 @@ export function calculateBudgetBreakdown(
     recurringAnnualFeesEur,
     estimatedRecurringAnnualExpenditureEur,
     estimatedMonthlyEquivalentEur,
-    nonRefundableInitialCostsEur,
+    oneTimeSetupExpensesEur,
+    nonRefundableInitialCostsEur: oneTimeSetupExpensesEur,
     refundableDepositEur,
     estimatedInitialCashRequirementEur,
     visaFinancialMeansReferenceEur: MAECI_VISA_FINANCIAL_REFERENCE.annualAmountEur,
-    hypotheticalDsuReferenceEur,
-    hypotheticalAnnualAfterDsuEur,
+    selectedMurReferenceEur,
+    confirmedMonetaryAwardEur,
+    illustrativeCashFlowAfterConfirmedAwardEur,
   };
 }

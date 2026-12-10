@@ -4,6 +4,7 @@ import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
 import {
   buildCalculatorUniversities,
   calculateBudgetBreakdown,
+  CIMEA_DIPLOME_REFERENCE,
   createEmptyRecurringInputs,
   createInitialInputsForUniversity,
   formatEur,
@@ -111,6 +112,7 @@ function CostCalculatorPage() {
     ),
   );
   const [dsuScenario, setDsuScenario] = useState<DsuScenarioMode>("none");
+  const [confirmedMonetaryAwardEur, setConfirmedMonetaryAwardEur] = useState<number>(0);
 
   const handleUniversityChange = (nextSlug: string) => {
     setSelectedSlug(nextSlug);
@@ -125,11 +127,18 @@ function CostCalculatorPage() {
     setRecurring(createEmptyRecurringInputs());
     setInitial(createInitialInputsForUniversity(selectedUniversity));
     setDsuScenario("none");
+    setConfirmedMonetaryAwardEur(0);
   };
 
   const breakdown = useMemo(
-    () => calculateBudgetBreakdown(recurring, initial, dsuScenario),
-    [recurring, initial, dsuScenario],
+    () =>
+      calculateBudgetBreakdown(
+        recurring,
+        initial,
+        dsuScenario,
+        confirmedMonetaryAwardEur,
+      ),
+    [recurring, initial, dsuScenario, confirmedMonetaryAwardEur],
   );
 
   return (
@@ -386,14 +395,50 @@ function CostCalculatorPage() {
                 </label>
 
                 {initial.requiresCimea && (
-                  <NumericField
-                    id="initial-cimea-fee"
-                    label="CIMEA service fee"
-                    periodLabel="One-time"
-                    value={initial.cimeaFeeEur}
-                    onChange={(v) => setInitial((p) => ({ ...p, cimeaFeeEur: v }))}
-                    hint="Verify current fee schedule on cimea.it"
-                  />
+                  <div className="space-y-2.5">
+                    <NumericField
+                      id="initial-cimea-fee"
+                      label="CIMEA service fee"
+                      periodLabel="One-time"
+                      value={initial.cimeaFeeEur}
+                      onChange={(v) => setInitial((p) => ({ ...p, cimeaFeeEur: v }))}
+                      hint="ARDI Verification (€150) and Comparability & Verification (€300) are separate services, not cumulative."
+                    />
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInitial((p) => ({
+                            ...p,
+                            cimeaFeeEur: CIMEA_DIPLOME_REFERENCE.ardiVerificationEur,
+                          }))
+                        }
+                        className="rounded-lg border border-[#E6DFD3] bg-white px-2.5 py-1 font-semibold text-[#18181B] hover:border-[#B4532A]/40"
+                      >
+                        ARDI Verification ({formatEur(CIMEA_DIPLOME_REFERENCE.ardiVerificationEur)})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInitial((p) => ({
+                            ...p,
+                            cimeaFeeEur: CIMEA_DIPLOME_REFERENCE.comparabilityAndVerificationEur,
+                          }))
+                        }
+                        className="rounded-lg border border-[#E6DFD3] bg-white px-2.5 py-1 font-semibold text-[#18181B] hover:border-[#B4532A]/40"
+                      >
+                        Comparability &amp; Verification ({formatEur(CIMEA_DIPLOME_REFERENCE.comparabilityAndVerificationEur)})
+                      </button>
+                      <a
+                        href={CIMEA_DIPLOME_REFERENCE.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-[#B4532A] hover:underline"
+                      >
+                        CIMEA DiploMe services <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  </div>
                 )}
               </div>
             </section>
@@ -443,7 +488,7 @@ function CostCalculatorPage() {
 
                 <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] p-4">
                   <p className="text-xs font-semibold text-[#57534E]">
-                    3. Estimated initial cash requirement (one-time)
+                    3. One-time setup expenses &amp; refundable housing deposit
                   </p>
                   <p
                     data-testid="initial-cash-total"
@@ -452,7 +497,10 @@ function CostCalculatorPage() {
                     {formatEur(breakdown.estimatedInitialCashRequirementEur)}
                   </p>
                   <p className="mt-1 text-xs text-[#57534E]">
-                    Permanent initial expenses: <strong>{formatEur(breakdown.nonRefundableInitialCostsEur)}</strong> · Refundable deposit: <strong>{formatEur(breakdown.refundableDepositEur)}</strong>
+                    One-time setup expenses: <strong>{formatEur(breakdown.oneTimeSetupExpensesEur)}</strong> · Refundable housing deposit: <strong>{formatEur(breakdown.refundableDepositEur)}</strong>
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#57534E]">
+                    Excludes your first month&apos;s recurring rent &amp; living costs ({formatEur(breakdown.recurringMonthlyLivingEur)}/mo), which are tracked in recurring expenditure above.
                   </p>
                 </div>
               </div>
@@ -480,7 +528,7 @@ function CostCalculatorPage() {
                   htmlFor="dsu-scenario-select"
                   className="block text-xs font-semibold text-[#18181B] mb-1.5"
                 >
-                  Optional hypothetical DSU scenario
+                  MUR DSU category reference (does not reduce expenditure)
                 </label>
                 <select
                   id="dsu-scenario-select"
@@ -488,28 +536,51 @@ function CostCalculatorPage() {
                   onChange={(e) => setDsuScenario(e.target.value as DsuScenarioMode)}
                   className="w-full rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] px-3 py-2 text-xs font-semibold text-[#18181B] focus:border-[#B4532A] focus:outline-none"
                 >
-                  <option value="none">None (default — unsubsidized budget)</option>
-                  <option value="fuori_sede">Hypothetical Fuori sede ({formatEur(MUR_DSU_REFERENCE_MINIMUMS.fuori_sede)}/yr ref.)</option>
-                  <option value="pendolare">Hypothetical Pendolare ({formatEur(MUR_DSU_REFERENCE_MINIMUMS.pendolare)}/yr ref.)</option>
-                  <option value="in_sede">Hypothetical In sede ({formatEur(MUR_DSU_REFERENCE_MINIMUMS.in_sede)}/yr ref.)</option>
+                  <option value="none">None selected</option>
+                  <option value="fuori_sede">Fuori sede reference ({formatEur(MUR_DSU_REFERENCE_MINIMUMS.fuori_sede)}/yr)</option>
+                  <option value="pendolare">Pendolare reference ({formatEur(MUR_DSU_REFERENCE_MINIMUMS.pendolare)}/yr)</option>
+                  <option value="in_sede">In sede reference ({formatEur(MUR_DSU_REFERENCE_MINIMUMS.in_sede)}/yr)</option>
                 </select>
               </div>
 
-              {breakdown.hypotheticalDsuReferenceEur !== null &&
-                breakdown.hypotheticalAnnualAfterDsuEur !== null && (
-                  <div
-                    data-testid="hypothetical-dsu-box"
-                    className="rounded-xl border border-[#065F46]/25 bg-[#065F46]/5 p-3.5 text-xs space-y-1 text-[#18181B]"
-                  >
-                    <p className="font-semibold text-[#065F46]">
-                      Hypothetical recurring balance after MUR reference ({formatEur(breakdown.hypotheticalDsuReferenceEur)}/yr):{" "}
-                      <strong>{formatEur(breakdown.hypotheticalAnnualAfterDsuEur)}/year</strong>
-                    </p>
-                    <p className="text-[11px] text-[#57534E]">
-                      Hypothetical only until a regional DSU award is officially confirmed; excludes initial expenses and deposits.
-                    </p>
-                  </div>
-                )}
+              {breakdown.selectedMurReferenceEur !== null && (
+                <div
+                  data-testid="mur-reference-card"
+                  className="rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] p-3.5 text-xs space-y-1 text-[#18181B]"
+                >
+                  <p className="font-semibold text-[#B4532A]">
+                    {MUR_DSU_REFERENCE_MINIMUMS.decree} (AY {MUR_DSU_REFERENCE_MINIMUMS.academicYear}) reference minimum:{" "}
+                    <strong>{formatEur(breakdown.selectedMurReferenceEur)} / year</strong>
+                  </p>
+                  <p className="text-[11px] text-[#57534E]">
+                    National reference minimum only—actual cash and in-kind accommodation/meal benefits depend on your regional DSU call and eligibility. Your expenditure estimate above is unchanged.
+                  </p>
+                </div>
+              )}
+
+              <NumericField
+                id="confirmed-monetary-award"
+                label="Optional confirmed monetary award (illustrative cash flow)"
+                periodLabel="Per year"
+                value={confirmedMonetaryAwardEur}
+                onChange={setConfirmedMonetaryAwardEur}
+                hint="Defaults to €0. Only enter an officially confirmed monetary grant."
+              />
+
+              {breakdown.illustrativeCashFlowAfterConfirmedAwardEur !== null && (
+                <div
+                  data-testid="confirmed-award-cashflow-box"
+                  className="rounded-xl border border-[#065F46]/25 bg-[#065F46]/5 p-3.5 text-xs space-y-1 text-[#18181B]"
+                >
+                  <p className="font-semibold text-[#065F46]">
+                    Illustrative recurring balance after confirmed award ({formatEur(breakdown.confirmedMonetaryAwardEur)}/yr):{" "}
+                    <strong>{formatEur(breakdown.illustrativeCashFlowAfterConfirmedAwardEur)} / year</strong>
+                  </p>
+                  <p className="text-[11px] text-[#57534E]">
+                    Illustrative cash-flow only; does not change your estimated recurring expenditure ({formatEur(breakdown.estimatedRecurringAnnualExpenditureEur)}).
+                  </p>
+                </div>
+              )}
             </section>
 
             {/* 7. Visa Financial Means Reference */}
