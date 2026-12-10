@@ -1,55 +1,54 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useMemo, useEffect, useRef } from "react";
-import { BRAND } from "@/data/brand";
-import { getUniversityImage, UNIVERSITY_IMAGES } from "@/data/university-images";
-import { universities } from "@/data/universities";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { universities, bySlug } from "@/data/universities";
 import requirementsData from "@/data/requirements.json";
+import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
 import { MorePlatformTools } from "@/components/MorePlatformTools";
-import { Ambient3DBackdrop, DepthSection, ScrollReveal, ScrollStaggerGroup, ScrollStaggerItem } from "@/components/motion";
-import { LivePulseStrip } from "@/components/engagement";
 import {
   OFFICIAL_SESSIONS,
   OFFICIAL_CISIA_CALENDAR_URL,
-  SEAT_ALERTS_API_URL,
   fetchLiveCentsData,
   refreshLiveCentsData,
   filterOpenSessions,
   isTrulyBookableCasaSession,
+  isDateStrictlyAfterRomeToday,
+  isRegDeadlineOpenInRome,
   type SessionItem,
 } from "@/lib/cents";
 import { normalizeSeatAlertPhone, PHONE_FORMAT_HELP_TEXT } from "@/lib/seat-alerts-phone";
 import {
-  Building2,
-  Calendar,
   Search,
   ExternalLink,
-  Sparkles,
   RotateCcw,
   MapPin,
-  Flame,
   ShieldCheck,
   AlertCircle,
   CheckCircle2,
   ArrowRight,
   WhatsAppIcon,
-  Check,
+  Calendar,
+  Clock,
   X,
+  BookOpen,
 } from "@/components/Icons";
 
 export const Route = createFileRoute("/cents-seat-tracker")({
   head: () => ({
     meta: [
-      { title: "LIVE CEnT-S Seat Tracker | Euro-Bangla" },
+      { title: "CEnT-S @CASA Seat Tracker & Session Directory | Euro-Bangla" },
       {
         name: "description",
         content:
-          "Official seat tracker for CISIA CEnT-S English at-home exams for Italian university admissions. €55 fee, real-time availability and WhatsApp alerts.",
+          "Track CISIA CEnT-S @CASA at-home exam sessions, seat availability, registration closing deadlines, and opt-in WhatsApp seat alerts for Italian university admissions.",
       },
-      { property: "og:title", content: "LIVE CEnT-S Seat Tracker | Euro-Bangla" },
+      {
+        property: "og:title",
+        content: "CEnT-S @CASA Seat Tracker & Session Directory | Euro-Bangla",
+      },
       {
         property: "og:description",
         content:
-          "Monitor Italian university CEnT-S at-home test dates, available seats, academic group compatibility, and registration deadlines.",
+          "Inspect CISIA CEnT-S at-home test dates, available seats, registration deadlines, and university entrance-test notes.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -72,7 +71,8 @@ const VALIDATOR_UNIVERSITIES = [...universities]
   .map((u) => ({
     name: u.name,
     slug: u.slug,
-    testRule: requirementsBySlug.get(u.slug)?.bachelor?.tests || "Check official university call",
+    testRule:
+      requirementsBySlug.get(u.slug)?.bachelor?.tests || "Check official university call",
   }));
 
 const TARGET_FIELDS = [
@@ -86,65 +86,112 @@ const TARGET_FIELDS = [
   { id: "medicine", name: "Medicine & Surgery (Single-Cycle MD)", group: "Medicine", requiredTest: "IMAT" },
 ] as const;
 
+type SessionDisplayStatus = "available" | "full" | "closed" | "tba";
+
+function deriveSessionStatus(session: SessionItem): SessionDisplayStatus {
+  if (isTrulyBookableCasaSession(session)) return "available";
+  if (
+    session.status === "closed" ||
+    !isDateStrictlyAfterRomeToday(session.testDate) ||
+    (session.regCloseDate && !isRegDeadlineOpenInRome(session.regCloseDate))
+  ) {
+    return "closed";
+  }
+  if (session.status === "unknown" || session.seats === null) return "tba";
+  return "full";
+}
+
+const SESSION_STATUS_META: Record<
+  SessionDisplayStatus,
+  { label: string; badgeClass: string }
+> = {
+  available: {
+    label: "Seats Available",
+    badgeClass:
+      "bg-emerald-50 text-emerald-800 border-emerald-200",
+  },
+  full: {
+    label: "Fully Booked",
+    badgeClass:
+      "bg-amber-50 text-amber-900 border-amber-200",
+  },
+  closed: {
+    label: "Registration Closed",
+    badgeClass:
+      "bg-[var(--bg-surface-muted)] text-[var(--ink-muted)] border-[var(--border-subtle)]",
+  },
+  tba: {
+    label: "TBA / Unverified",
+    badgeClass:
+      "bg-[var(--bg-surface-muted)] text-[var(--ink-secondary)] border-[var(--border-subtle)]",
+  },
+};
+
 function CentsSeatTracker() {
-  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [lastSynced, setLastSynced] = useState<string>("Checking…");
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastSynced, setLastSynced] = useState("Checking…");
   const [liveSource, setLiveSource] = useState<string>("checking");
-  const [liveCached, setLiveCached] = useState<boolean>(false);
+  const [liveCached, setLiveCached] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveFetchedAt, setLiveFetchedAt] = useState<string | null>(null);
   const [autoNotice, setAutoNotice] = useState<string | null>(null);
 
-  // Live @CASA sessions from CISIA calendar
   const [officialSessions, setOfficialSessions] = useState<SessionItem[]>(OFFICIAL_SESSIONS);
   const seenIdsRef = useRef<Set<string>>(new Set());
 
-  // Universal Portability Validator interactive states (all 47 directory universities)
+  // Session discovery filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [universityFilter, setUniversityFilter] = useState("all");
+  const [cityFilter, setCityFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | SessionDisplayStatus>("all");
+
+  // Academic-information lookup (separate from live session availability)
   const [validatorTargetUni, setValidatorTargetUni] = useState(
     VALIDATOR_UNIVERSITIES[0]?.name ?? ""
   );
   const [validatorTargetField, setValidatorTargetField] = useState<string>(TARGET_FIELDS[0]!.id);
 
-  // Alert form state & subscriber management (no personal phone/email persisted in localStorage)
+  // Alert form state (never persists phone/email/name to localStorage)
   const [alertName, setAlertName] = useState("");
   const [alertPhone, setAlertPhone] = useState("");
   const [alertEmail, setAlertEmail] = useState("");
+  const [alertHoneypot, setAlertHoneypot] = useState("");
+  const [alertConsent, setAlertConsent] = useState(false);
   const [alertSubmitted, setAlertSubmitted] = useState(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("eb_cents_subscriber") !== null;
+      try {
+        const raw = localStorage.getItem("eb_cents_subscriber");
+        return raw ? Boolean(JSON.parse(raw)?.subscribed) : false;
+      } catch {
+        return false;
+      }
     }
     return false;
   });
-  const [alertConfirmationMsg, setAlertConfirmationMsg] = useState<string>(() => {
+  const [alertConfirmationMsg, setAlertConfirmationMsg] = useState(() => {
     if (typeof window !== "undefined") {
       try {
         const raw = localStorage.getItem("eb_cents_subscriber");
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (typeof parsed.whatsappSent === "boolean") {
-            return parsed.whatsappSent
-              ? "Your subscription is saved. WhatsApp accepted the confirmation request; delivery is unconfirmed."
-              : "Your subscription is saved. The WhatsApp confirmation request was not accepted; please try again later.";
-          }
+          if (typeof parsed.message === "string") return parsed.message;
         }
       } catch {}
     }
-    return "Subscription details are saved on this device. Confirmation delivery is unconfirmed.";
+    return "Subscription details are saved. Delivery confirmation is unconfirmed.";
   });
-  const [alertDeliveryOk, setAlertDeliveryOk] = useState<boolean>(() => {
+  const [alertDeliveryOk, setAlertDeliveryOk] = useState(() => {
     if (typeof window !== "undefined") {
       try {
         const raw = localStorage.getItem("eb_cents_subscriber");
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (typeof parsed.whatsappSent === "boolean") {
-            return parsed.whatsappSent;
-          }
+          if (typeof parsed.whatsappSent === "boolean") return parsed.whatsappSent;
         }
       } catch {}
     }
-    return true;
+    return false;
   });
   const [alertDeliveryError, setAlertDeliveryError] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
@@ -159,35 +206,10 @@ function CentsSeatTracker() {
     return null;
   });
   const [isSubmittingAlert, setIsSubmittingAlert] = useState(false);
-  const [alertError, setAlertError] = useState<string | null>(null);
   const [isAlertSending, setIsAlertSending] = useState(false);
-  const [lastDispatchedTime, setLastDispatchedTime] = useState<string | null>(null);
+  const [alertError, setAlertError] = useState<string | null>(null);
 
-  // Automatically filter the session list so any session that is Full Booked / Sold Out (available_seats <= 0),
-  // Closed, or Canceled is AUTOMATICALLY HIDDEN from the UI.
-  const availableSessions = useMemo(() => {
-    return filterOpenSessions(officialSessions);
-  }, [officialSessions]);
-
-  const closedOrFullSessions = useMemo(() => {
-    return officialSessions.filter((s) => !isTrulyBookableCasaSession(s));
-  }, [officialSessions]);
-
-  const totalOpenSeats = useMemo(() => {
-    return availableSessions.reduce((sum, s) => sum + (typeof s.seats === "number" && s.seats > 0 ? s.seats : 0), 0);
-  }, [availableSessions]);
-
-  // Alert preview follows the first live at-home session with open seats
-  const activeAlertNotification = availableSessions[0]
-    ? {
-        university: availableSessions[0].university,
-        seats: availableSessions[0].seats ?? 0,
-        testDate: availableSessions[0].testDate,
-        bookingUrl: availableSessions[0].bookingUrl,
-      }
-    : null;
-
-  // AUTO-DISCOVERY: read the official board, diff session IDs, publish new ones.
+  // Preserved 60s background polling + visibility sync via fetchLiveCentsData()
   useEffect(() => {
     let isMounted = true;
 
@@ -212,24 +234,34 @@ function CentsSeatTracker() {
         setOfficialSessions(sessions);
         setLiveSource(result.source);
         setLiveCached(Boolean(result.cached));
-        setLiveError(result.source === "baseline" ? "Official CISIA calendar and mirror could not be reached. Showing baseline schedule." : null);
+        setLiveError(
+          result.source === "baseline"
+            ? "Official CISIA calendar and mirror could not be reached. Showing static baseline schedule."
+            : null
+        );
         setLiveFetchedAt(result.fetchedAt);
         setLastSynced(
           result.fetchedAt
-            ? new Date(result.fetchedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+            ? new Date(result.fetchedAt).toLocaleTimeString("en-GB", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+              })
             : "Unavailable"
         );
 
         if (fresh.length > 0) {
-          const openFresh = fresh.filter((s) => s.status === "available");
+          const openFresh = fresh.filter((s) => isTrulyBookableCasaSession(s));
           if (openFresh.length > 0) {
             setAutoNotice(
-              `🆕 Auto-detected ${openFresh.length} newly open @CASA session${openFresh.length > 1 ? "s" : ""}: ${openFresh
+              `Newly detected ${openFresh.length} bookable @CASA session${
+                openFresh.length > 1 ? "s" : ""
+              }: ${openFresh
                 .slice(0, 2)
                 .map((s) => s.university)
                 .join(", ")}${openFresh.length > 2 ? "…" : ""}`
             );
-            setTimeout(() => setAutoNotice(null), 20000);
+            setTimeout(() => setAutoNotice(null), 15000);
           }
         }
       } catch (err) {
@@ -274,25 +306,32 @@ function CentsSeatTracker() {
         setOfficialSessions(result.sessions);
         setLiveSource(result.source);
         setLiveCached(Boolean(result.cached));
-        setLiveError(result.source === "baseline" ? "Official CISIA calendar and mirror could not be reached. Showing baseline schedule." : null);
+        setLiveError(
+          result.source === "baseline"
+            ? "Official CISIA calendar and mirror could not be reached. Showing static baseline schedule."
+            : null
+        );
         setLiveFetchedAt(result.fetchedAt);
-        const openFresh = fresh.filter((s) => s.status === "available");
+        const openFresh = fresh.filter((s) => isTrulyBookableCasaSession(s));
         if (openFresh.length > 0) {
-          setAutoNotice(`🆕 Auto-detected ${openFresh.length} newly available @CASA session(s)`);
-          setTimeout(() => setAutoNotice(null), 20000);
+          setAutoNotice(`Detected ${openFresh.length} newly bookable @CASA session(s).`);
+          setTimeout(() => setAutoNotice(null), 15000);
         }
       }
-      setLastSynced(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+      setLastSynced(
+        new Date().toLocaleTimeString("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })
+      );
     } catch {
-      // Refresh failure leaves the existing snapshot untouched.
+      // Refresh failure leaves existing snapshot untouched.
     } finally {
       setIsRefreshing(false);
     }
   }
 
-  // Handle Form Submission: Normalize phone, register on D1 via API, and activate WhatsApp confirmation flow
-  const [alertHoneypot, setAlertHoneypot] = useState("");
-  const [alertConsent, setAlertConsent] = useState(false);
   async function handleAlertSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (alertHoneypot) return;
@@ -332,7 +371,6 @@ function CentsSeatTracker() {
         ok?: boolean;
         error?: string;
         phone?: string;
-        message?: string;
         whatsappSent?: boolean;
         whatsapp_sent?: boolean;
         deliveryError?: string;
@@ -355,10 +393,11 @@ function CentsSeatTracker() {
 
       const savedPhone = data.phone || phone;
       const accepted = data.whatsappSent ?? data.whatsapp_sent ?? false;
-      const errReason = !accepted ? (data.deliveryError || data.delivery_note || null) : null;
+      const errReason = !accepted ? data.deliveryError || data.delivery_note || null : null;
       const confirmationMsg = accepted
         ? "Your subscription is saved. WhatsApp accepted the confirmation request; delivery is unconfirmed."
         : "Your subscription is saved. The WhatsApp confirmation request was not accepted; please try again later.";
+
       setAlertPhone(savedPhone);
       setAlertDeliveryOk(accepted);
       setAlertDeliveryError(errReason);
@@ -379,12 +418,14 @@ function CentsSeatTracker() {
       } catch {}
 
       setAlertSubmitted(true);
-    } catch (err: any) {
-      const errorMsg =
-        err?.message === "Failed to fetch"
+    } catch (err) {
+      setAlertError(
+        err instanceof Error && err.message === "Failed to fetch"
           ? "Unable to reach the helpline server. Please check your connection and try again."
-          : (err?.message || "Failed to connect to helpline server. Please try again.");
-      setAlertError(errorMsg);
+          : err instanceof Error
+            ? err.message
+            : "Failed to connect to helpline server. Please try again."
+      );
     } finally {
       setIsSubmittingAlert(false);
     }
@@ -406,7 +447,9 @@ function CentsSeatTracker() {
       if (!response.ok || !result.ok) {
         throw new Error(result.error || "Could not turn off alerts. Please try again.");
       }
-      try { localStorage.removeItem("eb_cents_subscriber"); } catch {}
+      try {
+        localStorage.removeItem("eb_cents_subscriber");
+      } catch {}
       setAlertConfirmationMsg("Seat alerts have been turned off.");
       setAlertDeliveryOk(false);
       setAlertDeliveryError(null);
@@ -414,911 +457,811 @@ function CentsSeatTracker() {
       setAlertSubmitted(false);
       setAutoNotice("Seat alerts have been turned off for this number.");
     } catch (error) {
-      setAlertError(error instanceof Error ? error.message : "Could not turn off alerts. Please try again.");
+      setAlertError(
+        error instanceof Error ? error.message : "Could not turn off alerts. Please try again."
+      );
     } finally {
       setIsAlertSending(false);
     }
   }
 
-  function handleSendWhatsAppAlert() {
-    const alertData = activeAlertNotification;
-    if (!alertData) {
-      setAutoNotice("No at-home seats are open right now — alerts resume automatically when CISIA publishes one.");
-      setTimeout(() => setAutoNotice(null), 8000);
-      return;
+  // Derived real-data metrics
+  const availableSessions = useMemo(
+    () => filterOpenSessions(officialSessions),
+    [officialSessions]
+  );
+
+  const totalOpenSeats = useMemo(
+    () =>
+      availableSessions.reduce(
+        (sum, s) => sum + (typeof s.seats === "number" && s.seats > 0 ? s.seats : 0),
+        0
+      ),
+    [availableSessions]
+  );
+
+  const distinctUniversities = useMemo(
+    () => Array.from(new Set(officialSessions.map((s) => s.university))).sort((a, b) => a.localeCompare(b)),
+    [officialSessions]
+  );
+
+  const distinctCities = useMemo(
+    () => Array.from(new Set(officialSessions.map((s) => s.city))).sort((a, b) => a.localeCompare(b)),
+    [officialSessions]
+  );
+
+  const enrichedSessions = useMemo(
+    () =>
+      officialSessions.map((session) => ({
+        session,
+        displayStatus: deriveSessionStatus(session),
+        bookable: isTrulyBookableCasaSession(session),
+      })),
+    [officialSessions]
+  );
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<SessionDisplayStatus, number> = {
+      available: 0,
+      full: 0,
+      closed: 0,
+      tba: 0,
+    };
+    for (const item of enrichedSessions) {
+      counts[item.displayStatus] += 1;
     }
+    return counts;
+  }, [enrichedSessions]);
 
-    setIsAlertSending(true);
-    const subscriberName = alertName.trim() || "Student";
+  const filteredSessions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return enrichedSessions.filter(({ session, displayStatus }) => {
+      if (universityFilter !== "all" && session.university !== universityFilter) return false;
+      if (cityFilter !== "all" && session.city !== cityFilter) return false;
+      if (statusFilter !== "all" && displayStatus !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        session.university.toLowerCase().includes(q) ||
+        session.city.toLowerCase().includes(q) ||
+        session.testDate.toLowerCase().includes(q)
+      );
+    });
+  }, [enrichedSessions, universityFilter, cityFilter, statusFilter, searchQuery]);
 
-    const alertMessage = encodeURIComponent(
-      `🚨 *URGENT CEnT-S SEAT ALERT!* (Euro-Bangla Helpline: 01410005623)\n\n` +
-      `Assalamu Alaikum ${subscriberName}!\n` +
-      `⚡ *${alertData.seats} CEnT-S Seats Available!*\n\n` +
-      `🏛️ *University:* ${alertData.university}\n` +
-      `📝 *Exam Type:* CEnT-S (CISIA English Test)\n` +
-      `📅 *Exam Date:* ${alertData.testDate}\n` +
-      `💶 *Statutory Fee:* €55.00 (~7,250 BDT)\n` +
-      `🔗 *Official CISIA Calendar:* ${alertData.bookingUrl}\n\n` +
-      `⚠️ *ATTENTION:* Book your session immediately on CISIA.\n` +
-      `💬 Need urgent registration support? Reply directly to this Euro-Bangla Helpline (01410005623).`
-    );
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    universityFilter !== "all" ||
+    cityFilter !== "all" ||
+    statusFilter !== "all";
 
-    setTimeout(() => {
-      setIsAlertSending(false);
-      setLastDispatchedTime(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
-      window.open(`${BRAND.whatsappUrl}?text=${alertMessage}`, "_blank");
-    }, 400);
-  }
+  const resetFilters = () => {
+    setSearchQuery("");
+    setUniversityFilter("all");
+    setCityFilter("all");
+    setStatusFilter("all");
+  };
 
-  // Dynamic validator university list (derived from src/data/universities.json)
-  const validatorUniversities = VALIDATOR_UNIVERSITIES;
+  const currentSelectedField = useMemo(
+    () => TARGET_FIELDS.find((f) => f.id === validatorTargetField) ?? TARGET_FIELDS[0]!,
+    [validatorTargetField]
+  );
 
-  const currentSelectedField = useMemo(() => {
-    return TARGET_FIELDS.find((f) => f.id === validatorTargetField) ?? TARGET_FIELDS[0]!;
-  }, [validatorTargetField]);
+  const currentSelectedUni = useMemo(
+    () =>
+      VALIDATOR_UNIVERSITIES.find((u) => u.name === validatorTargetUni) ??
+      VALIDATOR_UNIVERSITIES[0]!,
+    [validatorTargetUni]
+  );
 
-  const currentSelectedUni = useMemo(() => {
-    return validatorUniversities.find((u) => u.name === validatorTargetUni) ?? validatorUniversities[0]!;
-  }, [validatorTargetUni, validatorUniversities]);
+  const sourceLabel =
+    liveSource === "cisia"
+      ? liveCached
+        ? "Official CISIA Calendar (Cached Snapshot)"
+        : "Official CISIA Calendar"
+      : liveSource === "shariar"
+        ? "Secondary Mirror Source"
+        : liveSource === "checking"
+          ? "Checking Official CISIA Source…"
+          : "Offline Baseline Schedule";
 
   return (
-    <div className="relative mx-auto max-w-7xl px-4 py-6 sm:py-10 space-y-8 sm:space-y-10 pb-28 overflow-x-hidden">
-      <Ambient3DBackdrop variant="emerald" className="-z-10" />
-      {/* Auto-discovery toast: newly opened CISIA @CASA sessions appear without admin action */}
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       {autoNotice && (
-        <div className="fixed top-6 right-6 z-50 max-w-sm rounded-2xl bg-emerald-600 text-white px-5 py-3 shadow-2xl flex items-start gap-3 animate-bounce">
-          <Sparkles className="h-5 w-5 shrink-0" />
-          <span className="text-xs font-bold leading-relaxed">{autoNotice}</span>
+        <div
+          role="status"
+          className="fixed bottom-20 right-4 z-50 max-w-sm rounded-xl border border-[var(--border-subtle)] bg-[var(--ink-primary)] px-4 py-3 text-xs font-medium text-[var(--bg-canvas)] shadow-lg lg:bottom-6"
+        >
+          {autoNotice}
         </div>
       )}
 
-      {/* COMPACT TOP HEADER */}
-      <ScrollReveal className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
-        <DepthSection className="w-full">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              {liveSource === "cisia" && !liveCached ? (
-                <span className="relative flex h-3 w-3">
-                  <span className={`absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 ${isRefreshing ? "animate-ping" : ""}`} />
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
-                </span>
-              ) : (
-                <span
-                  className={`inline-flex h-2.5 w-2.5 rounded-full ${
-                    liveSource === "checking"
-                      ? "bg-cyan-400"
-                      : liveSource === "shariar" || liveCached
-                        ? "bg-sky-500"
-                        : "bg-amber-500"
-                  }`}
-                />
-              )}
-              <span
-                className={`text-xs font-bold uppercase tracking-wider px-3 py-0.5 rounded-full border ${
-                  liveSource === "cisia" && !liveCached
-                    ? "text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/20"
-                    : liveSource === "cisia" && liveCached
-                      ? "text-sky-800 dark:text-sky-300 bg-sky-500/10 border-sky-500/20"
-                      : liveSource === "shariar"
-                        ? "text-amber-800 dark:text-amber-300 bg-amber-500/10 border-amber-500/20"
-                        : liveSource === "checking"
-                          ? "text-slate-700 dark:text-slate-300 bg-slate-500/10 border-slate-500/20"
-                          : "text-rose-800 dark:text-rose-300 bg-rose-500/10 border-rose-500/20"
-                  }`}
-              >
-                {liveSource === "checking"
-                  ? "Checking CISIA Calendar…"
-                  : liveSource === "cisia" && !liveCached
-                    ? "Live Official CISIA Calendar"
-                    : liveSource === "cisia" && liveCached
-                      ? "Cached Official CISIA Snapshot"
-                      : liveSource === "shariar"
-                        ? "Mirror Fallback (Non-Official)"
-                        : "Live Source Unavailable (Baseline)"}
-              </span>
-              <span
-                className="text-xs text-muted-foreground font-medium"
-                title={liveFetchedAt ? `Source fetched at ${new Date(liveFetchedAt).toLocaleString("en-GB")}` : undefined}
-              >
-                Last update: <strong>{lastSynced}</strong>
-              </span>
+      {/* A. Editorial Hero */}
+      <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-[var(--ink-secondary)]">
+                <Calendar className="h-3.5 w-3.5 text-[var(--primary)]" />
+                CISIA @CASA Seat Tracker · Italy
+              </div>
+
+              <h1 className="mt-5 font-serif text-4xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
+                Find Your CEnT-S @CASA Exam Session
+              </h1>
+
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
+                Explore supported remote (<em>@CASA</em>) CEnT-S sessions, check verified seat
+                counts and registration closing times (2:00 PM CET/CEST), and subscribe to
+                opt-in WhatsApp seat alerts.
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <a
+                  href="#sessions"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-95"
+                >
+                  Explore Sessions
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  disabled={isRefreshing}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-medium text-[var(--ink-primary)] transition hover:bg-[var(--bg-surface-muted)] disabled:opacity-60"
+                >
+                  <RotateCcw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                  {isRefreshing ? "Refreshing…" : "Refresh Source"}
+                </button>
+                <a
+                  href={OFFICIAL_CISIA_CALENDAR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-sm font-medium text-[var(--primary)] hover:underline"
+                >
+                  Official CISIA Calendar
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
 
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Official statutory CISIA fee: <strong>€55.00</strong> · Registrations typically close at <strong>2:00 PM (CET)</strong> · Verify programme call (<em>Bando</em>) before booking
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="inline-flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted transition shadow-sm btn-interactive"
-            >
-              <RotateCcw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
-              <span>{isRefreshing ? "Syncing..." : "Refresh Live Seats"}</span>
-            </button>
-            <a
-              href={OFFICIAL_CISIA_CALENDAR_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-border/80 bg-card/60 px-4 py-2.5 text-xs font-bold text-foreground hover:bg-card transition btn-interactive"
-            >
-              <span>Official CISIA Calendar</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          </div>
-        </DepthSection>
-      </ScrollReveal>
-
-      <ScrollReveal>
-        <LivePulseStrip />
-      </ScrollReveal>
-
-      {/* =========================================================================
-          1ST (VERY TOP — ABOVE THE FOLD): FREE WHATSAPP SEAT ALERTS REGISTRATION CARD
-          ========================================================================= */}
-      <ScrollReveal>
-      <section id="seat-alerts" className="rounded-3xl border-2 border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-card to-card p-6 sm:p-8 shadow-soft">
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] items-center">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-              <Flame className="h-3.5 w-3.5 text-emerald-600" />
-              <span>FREE WHATSAPP SEAT ALERTS</span>
-            </span>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-              WANT TO KNOW WHEN A CEnT-S SEAT OPENS?
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Subscribe for WhatsApp alerts about newly verified at-home (@CASA) CEnT-S seat openings from Euro-Bangla at <strong>+880 1410-005623</strong>. Availability is checked periodically; message delivery depends on the messaging service.
-            </p>
-          </div>
-
-          <div>
-            {alertSubmitted ? (
-              <div
-                className={`rounded-2xl border p-5 text-xs space-y-3 shadow-2xs ${
-                  alertDeliveryOk
-                    ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-950 dark:text-emerald-100"
-                    : "bg-amber-500/15 border-amber-500/30 text-amber-950 dark:text-amber-100"
-                }`}
-              >
-                <div className="flex items-start gap-2.5">
-                  <span className="text-lg">{alertDeliveryOk ? "🔔" : "⚠️"}</span>
-                  <div>
-                    <p
-                      className={`font-extrabold text-sm ${
-                        alertDeliveryOk
-                          ? "text-emerald-800 dark:text-emerald-300"
-                          : "text-amber-800 dark:text-amber-300"
-                      }`}
-                    >
-                      {alertConfirmationMsg}
-                    </p>
-                    {!alertDeliveryOk && alertDeliveryError && (
-                      <p className="mt-1 text-[11px] font-medium text-amber-800/90 dark:text-amber-200/90">
-                        Reason: {alertDeliveryError}
-                      </p>
-                    )}
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      Registered Member: <strong>{alertName || "Student"}</strong> • WhatsApp:{" "}
-                      <strong>{alertPhone || "01410005623"}</strong>
-                    </p>
-                    <p
-                      className={`mt-0.5 text-[10px] ${
-                        alertDeliveryOk
-                          ? "text-emerald-700 dark:text-emerald-400"
-                          : "text-amber-700 dark:text-amber-400"
-                      }`}
-                    >
-                      Your subscription is saved. Use Turn off alerts below to unsubscribe.
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  className={`flex items-center gap-2 pt-1 border-t text-[11px] ${
-                    alertDeliveryOk ? "border-emerald-500/20" : "border-amber-500/20"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setAlertSubmitted(false)}
-                    disabled={isAlertSending}
-                    className={`font-bold hover:underline ${
-                      alertDeliveryOk
-                        ? "text-emerald-700 dark:text-emerald-300"
-                        : "text-amber-800 dark:text-amber-300"
-                    }`}
-                  >
-                    Edit details / Update number
-                  </button>
-                  <span>•</span>
-                  <button
-                    type="button"
-                    onClick={handleUnsubscribe}
-                    disabled={isAlertSending}
-                    className="font-bold text-red-600 hover:underline"
-                  >
-                    {isAlertSending ? "Turning off alerts…" : "Turn off alerts"}
-                  </button>
-                </div>
-                {alertError && <p role="alert" className="font-semibold text-red-700 dark:text-red-300">{alertError}</p>}
-              </div>
-            ) : (
-              <form onSubmit={handleAlertSubmit} className="space-y-3 text-xs">
-                {/* Honeypot field for bot mitigation */}
-                <input
-                  type="text"
-                  name="website_url"
-                  value={alertHoneypot}
-                  onChange={(e) => setAlertHoneypot(e.target.value)}
-                  tabIndex={-1}
-                  autoComplete="off"
-                  aria-hidden="true"
-                  className="hidden"
+            <div className="lg:col-span-5">
+              <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-sm">
+                <img
+                  src={EDITORIAL_IMAGES.centsExam.src}
+                  srcSet={EDITORIAL_IMAGES.centsExam.srcSet}
+                  sizes="(min-width: 1024px) 40vw, 100vw"
+                  width={EDITORIAL_IMAGES.centsExam.width}
+                  height={EDITORIAL_IMAGES.centsExam.height}
+                  alt={EDITORIAL_IMAGES.centsExam.alt}
+                  loading="eager"
+                  decoding="async"
+                  className="aspect-[16/10] w-full object-cover"
                 />
-                {alertError && (
-                  <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-600 dark:text-red-400 font-semibold">
-                    {alertError}
-                  </div>
-                )}
-
-                <div>
-                  <label htmlFor="seat-alert-name" className="block text-[11px] font-bold text-foreground mb-1">
-                    Your Full Name
-                  </label>
-                  <input
-                    type="text"
-                    id="seat-alert-name"
-                    value={alertName}
-                    onChange={(e) => setAlertName(e.target.value)}
-                    placeholder="e.g. Tanvir Ahmed"
-                    className="w-full rounded-xl border border-border bg-card px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  />
+                <div className="border-t border-[var(--border-subtle)] px-4 py-3 text-xs text-[var(--ink-muted)]">
+                  Statutory CISIA fee: <strong className="text-[var(--ink-primary)]">€55.00</strong>.
+                  Confirm your target programme&apos;s official call (<em>Bando</em>) before booking.
                 </div>
+              </div>
+            </div>
+          </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label htmlFor="seat-alert-phone" className="block text-[11px] font-bold text-foreground mb-1">
-                      WhatsApp Number
-                    </label>
-                    <input
-                      type="text"
-                      id="seat-alert-phone"
-                      value={alertPhone}
-                      onChange={(e) => setAlertPhone(e.target.value)}
-                      placeholder={PHONE_FORMAT_HELP_TEXT}
-                      required
-                      className="w-full rounded-xl border border-border bg-card px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    />
-                    <p className="mt-1 text-[10px] text-muted-foreground">
-                      {PHONE_FORMAT_HELP_TEXT}
-                    </p>
-                  </div>
-                  <div>
-                    <label htmlFor="seat-alert-email" className="block text-[11px] font-bold text-foreground mb-1">
-                      Email (Optional)
-                    </label>
-                    <input
-                      type="email"
-                      id="seat-alert-email"
-                      value={alertEmail}
-                      onChange={(e) => setAlertEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full rounded-xl border border-border bg-card px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    />
-                  </div>
-                </div>
+          {/* B. Live Seat Overview & C. Data Source Freshness */}
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+              <div className="font-serif text-2xl font-semibold tabular-nums text-[var(--ink-primary)]">
+                {officialSessions.length}
+              </div>
+              <div className="mt-0.5 text-xs text-[var(--ink-muted)]">Supported @CASA Sessions</div>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+              <div className="font-serif text-2xl font-semibold tabular-nums text-[var(--ink-primary)]">
+                {availableSessions.length}
+              </div>
+              <div className="mt-0.5 text-xs text-[var(--ink-muted)]">Bookable Sessions</div>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+              <div className="font-serif text-2xl font-semibold tabular-nums text-[var(--ink-primary)]">
+                {totalOpenSeats}
+              </div>
+              <div className="mt-0.5 text-xs text-[var(--ink-muted)]">Available Seats</div>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+              <div className="font-serif text-2xl font-semibold tabular-nums text-[var(--ink-primary)]">
+                {distinctUniversities.length}
+              </div>
+              <div className="mt-0.5 text-xs text-[var(--ink-muted)]">Session Universities</div>
+            </div>
+          </div>
 
-                <label className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={alertConsent}
-                    onChange={(event) => setAlertConsent(event.target.checked)}
-                    required
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-700"
-                  />
-                  <span>I agree to receive free WhatsApp CEnT-S seat alerts from Euro-Bangla. I can unsubscribe using Turn off alerts on this page.</span>
-                </label>
-                <button
-                  type="submit"
-                  disabled={isSubmittingAlert}
-                  className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-extrabold py-2.5 transition shadow-sm btn-interactive flex items-center justify-center gap-1.5"
-                >
-                  <span>{isSubmittingAlert ? "Registering on Helpline..." : "Turn on Free Seat Alerts"}</span>
-                  <WhatsAppIcon className="h-3.5 w-3.5" />
-                </button>
-
-                <p className="text-[10px] text-muted-foreground text-center">
-                  Alerts cover newly verified seat openings. A saved subscription does not guarantee a seat or successful message delivery.
-                </p>
-              </form>
-            )}
+          <div className="mt-4 flex flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
+              <div className="text-[var(--ink-secondary)]">
+                <span className="font-semibold text-[var(--ink-primary)]">Data Source:</span>{" "}
+                {sourceLabel}
+                {liveError ? ` — ${liveError}` : "."}
+              </div>
+            </div>
+            <div
+              className="shrink-0 text-[var(--ink-muted)] tabular-nums"
+              title={liveFetchedAt ? `Fetched at ${liveFetchedAt}` : undefined}
+            >
+              Last checked: <strong className="text-[var(--ink-primary)]">{lastSynced}</strong>
+            </div>
           </div>
         </div>
       </section>
-      </ScrollReveal>
 
-      {/* =========================================================================
-          2ND (RIGHT BELOW REGISTRATION): CEnT-S LIVE SEAT UPDATES (BOOKABLE RIGHT NOW — @CASA AT-HOME)
-          ========================================================================= */}
-      <ScrollReveal>
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h2 className="font-display text-lg sm:text-xl font-bold text-foreground uppercase tracking-tight">
-              BOOKABLE RIGHT NOW — @CASA AT-HOME
-            </h2>
-            {liveSource === "cisia" && !liveCached && (
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-              </span>
-            )}
-          </div>
-          <span className="text-xs text-muted-foreground font-medium">
-            {totalOpenSeats > 0
-              ? `${totalOpenSeats} open seats across ${availableSessions.length} upcoming @CASA session${availableSessions.length === 1 ? "" : "s"}`
-              : `${availableSessions.length} open sessions · ${closedOrFullSessions.length} closed/sold-out`}
-          </span>
-        </div>
-
-        {liveError && (
-          <div role="status" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
-            <span>{liveError}</span>
-          </div>
-        )}
-
-        {isInitialLoading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading CEnT-S sessions">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="h-44 rounded-3xl border border-border/60 bg-card/70 p-5 animate-pulse" />
-            ))}
-          </div>
-        ) : availableSessions.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-amber-500/40 bg-gradient-to-r from-amber-500/10 via-card to-card p-6 sm:p-8 shadow-soft flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-            <div className="space-y-2 max-w-2xl">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">⏳</span>
-                <strong className="text-foreground text-base sm:text-lg font-bold">
-                  No at-home seats are open right now
-                </strong>
-              </div>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Every at-home (@CASA) date currently published by CISIA is closed or sold out. This page updates in real-time as soon as a seat opens. Turn on WhatsApp alerts above to get notified immediately.
+      {/* D–G. Session Discovery, Filters & Cards */}
+      <section id="sessions" className="border-b border-[var(--border-subtle)] py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="font-serif text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
+                @CASA At-Home Exam Sessions
+              </h2>
+              <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+                Showing{" "}
+                <strong className="text-[var(--ink-primary)]">{filteredSessions.length}</strong> of{" "}
+                <strong className="text-[var(--ink-primary)]">{officialSessions.length}</strong>{" "}
+                sessions ({isInitialLoading ? "checking source…" : sourceLabel}).
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <a
-                href="#seat-alerts"
-                className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-5 py-3 text-xs shadow-soft transition btn-interactive"
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex min-h-[40px] items-center gap-1.5 self-start rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-surface-muted)] sm:self-auto"
               >
-                <WhatsAppIcon className="h-4 w-4" />
-                <span>Turn on WhatsApp Alerts Above</span>
-              </a>
-            </div>
+                <X className="h-3.5 w-3.5" />
+                Reset filters
+              </button>
+            )}
           </div>
-        ) : (
-          <ScrollStaggerGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {availableSessions.map((item) => {
-              const img = getUniversityImage(item.slug);
-              return (
-                <ScrollStaggerItem key={`session-${item.id}`}>
-                <div
-                  className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-emerald-500/60 bg-card p-5 shadow-soft ring-2 ring-emerald-500/20 card-hover-lift transition-all space-y-4"
+
+          <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
+            <div className="grid gap-3 md:grid-cols-12">
+              <div className="relative md:col-span-5">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search university, city, or exam date..."
+                  aria-label="Search CEnT-S @CASA sessions"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2.5 pl-10 pr-3.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--primary)] focus:outline-none"
+                />
+              </div>
+
+              <div className="md:col-span-4">
+                <select
+                  value={universityFilter}
+                  onChange={(e) => setUniversityFilter(e.target.value)}
+                  aria-label="Filter by session university"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] focus:border-[var(--primary)] focus:outline-none"
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-600 text-white px-2.5 py-0.5 text-[10px] font-extrabold">
-                        🏠 Online @CASA
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 text-white px-2.5 py-0.5 text-[10px] font-black">
-                        <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping"></span>
-                        <span>{item.seats ? `${item.seats} Seats Open` : "Seats Available"}</span>
-                      </span>
-                    </div>
+                  <option value="all">All Session Universities ({distinctUniversities.length})</option>
+                  {distinctUniversities.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-                    <div>
-                      <h3 className="font-display text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                        {item.university}
-                      </h3>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-                        <MapPin className="h-3 w-3 text-primary shrink-0" />
-                        <span>{item.city}, Italy</span>
-                      </p>
-                    </div>
+              <div className="md:col-span-3">
+                <select
+                  value={cityFilter}
+                  onChange={(e) => setCityFilter(e.target.value)}
+                  aria-label="Filter by session city"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] focus:border-[var(--primary)] focus:outline-none"
+                >
+                  <option value="all">All Cities ({distinctCities.length})</option>
+                  {distinctCities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-                    <div className="rounded-2xl bg-muted/40 p-3.5 text-xs space-y-1.5">
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Exam Date:</span>
-                        <span className="font-bold text-foreground">{item.testDate}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Registration Closes:</span>
-                        <span className="font-semibold text-rose-600 dark:text-rose-400">{item.regCloseDate}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Statutory Fee:</span>
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">€55.00 (~7,250 BDT)</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <a
-                    href={item.bookingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 text-xs shadow-xs transition"
-                  >
-                    <span>Book Immediately on CISIA</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-              </ScrollStaggerItem>
-              );
-            })}
-          </ScrollStaggerGroup>
-        )}
-
-        {closedOrFullSessions.length > 0 && (
-          <details className="rounded-2xl border border-border/80 bg-card/70 p-4 sm:p-5">
-            <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-foreground">
-              <span>Closed or Sold-Out @CASA Sessions ({closedOrFullSessions.length})</span>
-              <span className="text-xs font-medium text-muted-foreground">View past &amp; full dates</span>
-            </summary>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {closedOrFullSessions.map((item) => (
-                <div key={`closed-${item.id}`} className="rounded-xl border border-border/70 bg-background/80 p-3.5 text-xs space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-bold text-foreground leading-snug">{item.university}</p>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      item.status === "closed"
-                        ? "bg-slate-200 text-slate-700"
-                        : "bg-amber-100 text-amber-800"
-                    }`}>
-                      {item.status === "closed" ? "Closed" : "Sold Out"}
-                    </span>
-                  </div>
-                  <p className="text-muted-foreground">
-                    Exam: <strong className="text-foreground">{item.testDate}</strong> · Reg close: {item.regCloseDate}
-                  </p>
-                </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4">
+              <span className="mr-1 text-xs font-medium text-[var(--ink-muted)]">Status:</span>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("all")}
+                className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-medium transition ${
+                  statusFilter === "all"
+                    ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                All ({officialSessions.length})
+              </button>
+              {(["available", "full", "closed", "tba"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    statusFilter === st
+                      ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {SESSION_STATUS_META[st].label} ({statusCounts[st]})
+                </button>
               ))}
             </div>
-          </details>
-        )}
-      </section>
-      </ScrollReveal>
-
-      {/* =========================================================================
-          3RD (AT THE BOTTOM): KPI SUMMARY CARDS, UNIVERSITY INFO, AND GUIDE SECTIONS
-          ========================================================================= */}
-
-      {/* 3A. SUMMARY KPI ANALYTICS CARDS */}
-      <ScrollStaggerGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <ScrollStaggerItem className="group rounded-3xl border border-border/80 bg-card p-5 shadow-soft card-hover-lift transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">At-Home (@CASA) Status</span>
-            <span
-              className={`flex h-2.5 w-2.5 rounded-full ${
-                availableSessions.length > 0 ? "bg-emerald-500 animate-radar" : "bg-amber-500"
-              }`}
-            ></span>
           </div>
-          <p className="mt-2 text-2xl sm:text-3xl font-black text-foreground">
-            {availableSessions.length > 0 ? `${availableSessions.length} Open` : "Sold Out (0 Open)"}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {availableSessions.length > 0
-              ? "Take CEnT-S remotely from home — book on CISIA now."
-              : "Every at-home session published by CISIA is full or closed. Turn on alerts above."}
-          </p>
-        </ScrollStaggerItem>
 
-        <ScrollStaggerItem className="group rounded-3xl border border-border/80 bg-card p-5 shadow-soft card-hover-lift transition-all">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Official Statutory Fee</span>
-          <p className="mt-2 text-3xl font-black text-foreground">
-            €55.00
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Official statutory booking fee paid directly on testcisia.it (~7,250 BDT).
-          </p>
-        </ScrollStaggerItem>
+          {filteredSessions.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
+              <p className="font-serif text-xl font-medium text-[var(--ink-primary)]">
+                No CEnT-S @CASA sessions match your filters
+              </p>
+              <p className="mt-2 text-sm text-[var(--ink-secondary)]">
+                Try resetting filters or check the official CISIA calendar directly for newly
+                published rounds.
+              </p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-medium text-white"
+              >
+                Reset all filters
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              {filteredSessions.map(({ session, displayStatus, bookable }) => {
+                const uniMatch = bySlug(session.slug);
+                const meta = SESSION_STATUS_META[displayStatus];
+                return (
+                  <article
+                    key={session.id}
+                    className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-medium uppercase tracking-wider text-[var(--primary)]">
+                            CEnT-S @CASA · {session.testDate}
+                          </div>
+                          <h3 className="mt-1 font-serif text-xl font-semibold text-[var(--ink-primary)]">
+                            {uniMatch ? (
+                              <Link
+                                to="/universities/$slug"
+                                params={{ slug: uniMatch.slug }}
+                                className="hover:text-[var(--primary)] hover:underline"
+                              >
+                                {session.university}
+                              </Link>
+                            ) : (
+                              session.university
+                            )}
+                          </h3>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${meta.badgeClass}`}
+                        >
+                          <Clock className="h-3 w-3" />
+                          {meta.label}
+                        </span>
+                      </div>
 
-        <ScrollStaggerItem className="group rounded-3xl border border-border/80 bg-card p-5 shadow-soft card-hover-lift transition-all">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Score Portability</span>
-          <p className="mt-2 text-3xl font-black text-olive">
-            CISIA Network
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Recorded centrally on CISIA; check each target programme&apos;s official call (<em>Bando</em>).
-          </p>
-        </ScrollStaggerItem>
+                      <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs">
+                        <div>
+                          <div className="text-[var(--ink-muted)]">Location</div>
+                          <div className="mt-0.5 flex items-center gap-1 font-medium text-[var(--ink-primary)]">
+                            <MapPin className="h-3.5 w-3.5 text-[var(--primary)]" />
+                            {session.city}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[var(--ink-muted)]">Available Seats</div>
+                          <div className="mt-0.5 font-semibold tabular-nums text-[var(--ink-primary)]">
+                            {typeof session.seats === "number" ? session.seats : "TBA"}
+                          </div>
+                        </div>
+                        <div className="col-span-2 border-t border-[var(--border-subtle)] pt-2">
+                          <span className="text-[var(--ink-muted)]">Registration closes: </span>
+                          <span className="font-medium text-[var(--ink-primary)]">
+                            {session.regCloseDate || "Check CISIA"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
 
-        <ScrollStaggerItem className="group rounded-3xl border border-border/80 bg-card p-5 shadow-soft card-hover-lift transition-all">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">CISIA Source Status</span>
-          <p className={`mt-2 text-2xl sm:text-3xl font-black ${
-            liveSource === "cisia" && !liveCached
-              ? "text-emerald-600 dark:text-emerald-400"
-              : liveSource === "shariar" || liveCached
-                ? "text-sky-600 dark:text-sky-400"
-                : "text-amber-600 dark:text-amber-400"
-          }`}>
-            {liveSource === "cisia" && !liveCached
-              ? "Official Live"
-              : liveSource === "cisia" && liveCached
-                ? "Cached Snapshot"
-                : liveSource === "shariar"
-                  ? "Mirror Fallback"
-                  : liveSource === "checking"
-                    ? "Checking…"
-                    : "Offline Baseline"}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {liveSource === "cisia"
-              ? "Connected to testcisia.it @CASA calendar with automated WhatsApp checks."
-              : liveSource === "shariar"
-                ? "Serving mirror board while official CISIA calendar is unavailable."
-                : "Official CISIA calendar unreachable; showing last-known schedule."}
-          </p>
-        </ScrollStaggerItem>
-      </ScrollStaggerGroup>
-
-      {/* 3B. UNIVERSAL PORTABILITY VALIDATOR */}
-      <ScrollReveal className="rounded-3xl border border-primary/20 bg-gradient-to-br from-card via-card to-primary/5 p-6 sm:p-8 shadow-soft space-y-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">🏛️</span>
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
-              CISIA CEnT-S Directory &amp; Programme Check
-            </span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-            University Entrance Exam Checker ({validatorUniversities.length} Directory Universities)
-          </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-3xl leading-relaxed">
-            Inspect recorded Bachelor&apos;s entrance-test notes across our {validatorUniversities.length}-university directory. Listing a university here does not confirm that it accepts CEnT-S for your specific programme or currently has an open @CASA session—always verify in the official call (<em>Bando</em>).
-          </p>
+                    <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
+                      <span className="text-xs text-[var(--ink-muted)]">
+                        Mode: Remote (@CASA)
+                      </span>
+                      {bookable ? (
+                        <a
+                          href={session.bookingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-medium text-white hover:opacity-95"
+                        >
+                          Book on CISIA
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      ) : (
+                        <a
+                          href={session.bookingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--primary)] hover:underline"
+                        >
+                          View on CISIA
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
+      </section>
 
-        <div className="grid gap-6 md:grid-cols-2 items-start">
-          {/* Controls */}
-          <div className="space-y-4 rounded-2xl bg-muted/30 border border-border/80 p-5">
-            <div className="space-y-1.5">
-              <label htmlFor="validator-uni" className="text-xs font-bold text-foreground">
-                Target Italian Public University:
-              </label>
-              <select
-                id="validator-uni"
-                value={validatorTargetUni}
-                onChange={(e) => setValidatorTargetUni(e.target.value)}
-                className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"
-              >
-                {validatorUniversities.map((u) => (
-                  <option key={u.name} value={u.name}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
+      {/* I. WhatsApp Alert Registration Experience */}
+      <section id="alerts" className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1 text-xs font-medium text-[var(--ink-secondary)]">
+                <WhatsAppIcon className="h-3.5 w-3.5 text-[var(--primary)]" />
+                Opt-In WhatsApp Seat Alerts
+              </div>
+              <h2 className="mt-4 font-serif text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
+                Get Notified When @CASA Seats Open
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                When an active scheduled check detects a newly bookable CISIA <em>@CASA</em>{" "}
+                session, subscribed numbers receive a template alert. Explicit consent is required,
+                and you can turn off alerts at any time.
+              </p>
+
+              {/* Critical Production Cron Limitation Notice */}
+              <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
+                <strong>Important Monitoring Notice:</strong> Automated background cron monitoring
+                in production is currently unconfirmed due to Cloudflare account cron quota limits.
+                Saving a subscription does not guarantee continuous background checks or handset
+                delivery—please continue checking the{" "}
+                <a
+                  href={OFFICIAL_CISIA_CALENDAR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  official CISIA calendar
+                </a>{" "}
+                directly.
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="validator-field" className="text-xs font-bold text-foreground">
-                Target Degree Programme / Academic Field:
-              </label>
-              <select
-                id="validator-field"
-                value={validatorTargetField}
-                onChange={(e) => setValidatorTargetField(e.target.value)}
-                className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"
-              >
-                {TARGET_FIELDS.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name} ({f.requiredTest})
-                  </option>
-                ))}
-              </select>
+            <div className="lg:col-span-6">
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6">
+                {alertSubmitted ? (
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-3">
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--primary)]" />
+                      <div>
+                        <h3 className="font-serif text-lg font-semibold text-[var(--ink-primary)]">
+                          Subscription Active
+                        </h3>
+                        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+                          {alertConfirmationMsg}
+                        </p>
+                        {!alertDeliveryOk && alertDeliveryError && (
+                          <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                            Provider note: {alertDeliveryError}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-[var(--border-subtle)] pt-4 space-y-3">
+                      <label htmlFor="unsubscribe-phone" className="block text-xs font-medium text-[var(--ink-secondary)]">
+                        Confirm number to turn off alerts
+                      </label>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          id="unsubscribe-phone"
+                          type="tel"
+                          value={alertPhone}
+                          onChange={(e) => setAlertPhone(e.target.value)}
+                          placeholder="e.g. 017XXXXXXXX or +88017XXXXXXXX"
+                          className="min-h-[44px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--ink-primary)]"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleUnsubscribe}
+                          disabled={isAlertSending}
+                          className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-surface-muted)] disabled:opacity-60"
+                        >
+                          {isAlertSending ? "Updating…" : "Turn Off Alerts"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleAlertSubmit} className="space-y-4" noValidate>
+                    <input
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={alertHoneypot}
+                      onChange={(e) => setAlertHoneypot(e.target.value)}
+                      className="hidden"
+                      aria-hidden="true"
+                    />
+
+                    <div>
+                      <label htmlFor="alert-name" className="block text-xs font-medium text-[var(--ink-primary)]">
+                        Full Name
+                      </label>
+                      <input
+                        id="alert-name"
+                        type="text"
+                        value={alertName}
+                        onChange={(e) => setAlertName(e.target.value)}
+                        placeholder="e.g. Tanvir Ahmed"
+                        className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--primary)] focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="alert-phone" className="block text-xs font-medium text-[var(--ink-primary)]">
+                          WhatsApp Number *
+                        </label>
+                        <input
+                          id="alert-phone"
+                          type="tel"
+                          required
+                          value={alertPhone}
+                          onChange={(e) => setAlertPhone(e.target.value)}
+                          placeholder="017XXXXXXXX or +88017XXXXXXXX"
+                          className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--primary)] focus:outline-none"
+                        />
+                        <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                          {PHONE_FORMAT_HELP_TEXT}
+                        </p>
+                      </div>
+
+                      <div>
+                        <label htmlFor="alert-email" className="block text-xs font-medium text-[var(--ink-primary)]">
+                          Email (Optional)
+                        </label>
+                        <input
+                          id="alert-email"
+                          type="email"
+                          value={alertEmail}
+                          onChange={(e) => setAlertEmail(e.target.value)}
+                          placeholder="you@example.com"
+                          className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--primary)] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                      <input
+                        type="checkbox"
+                        checked={alertConsent}
+                        onChange={(e) => setAlertConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-[var(--border-subtle)]"
+                      />
+                      <span>
+                        I agree to receive opt-in WhatsApp CEnT-S seat alerts from Euro-Bangla
+                        Student Helpline. I understand API acceptance does not guarantee handset
+                        delivery.
+                      </span>
+                    </label>
+
+                    {alertError && (
+                      <div
+                        role="alert"
+                        className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
+                      >
+                        {alertError}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isSubmittingAlert}
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-95 disabled:opacity-60"
+                    >
+                      <WhatsAppIcon className="h-4 w-4" />
+                      {isSubmittingAlert ? "Saving Subscription…" : "Turn on Free Seat Alerts"}
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* F (Lookup) & H. CEnT-S Information and Academic Lookup */}
+      <section className="border-b border-[var(--border-subtle)] py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--primary)]">
+              <ShieldCheck className="h-4 w-4" />
+              Academic Information Lookup · {VALIDATOR_UNIVERSITIES.length} Directory Universities
+            </div>
+            <h2 className="mt-2 font-serif text-2xl font-semibold text-[var(--ink-primary)]">
+              University Entrance Exam Lookup
+            </h2>
+            <p className="mt-1.5 max-w-3xl text-sm text-[var(--ink-secondary)]">
+              Inspect recorded Bachelor&apos;s entrance-test notes across our{" "}
+              {VALIDATOR_UNIVERSITIES.length}-university directory. Listing a university here is
+              for academic reference only—it does not confirm CEnT-S acceptance for your specific
+              programme or live <em>@CASA</em> seat availability.
+            </p>
+
+            <div className="mt-6 grid gap-6 md:grid-cols-2">
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="validator-uni" className="block text-xs font-medium text-[var(--ink-primary)]">
+                    Target Italian Public University
+                  </label>
+                  <select
+                    id="validator-uni"
+                    value={validatorTargetUni}
+                    onChange={(e) => setValidatorTargetUni(e.target.value)}
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)]"
+                  >
+                    {VALIDATOR_UNIVERSITIES.map((u) => (
+                      <option key={u.slug} value={u.name}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="validator-field" className="block text-xs font-medium text-[var(--ink-primary)]">
+                    Academic Field
+                  </label>
+                  <select
+                    id="validator-field"
+                    value={validatorTargetField}
+                    onChange={(e) => setValidatorTargetField(e.target.value)}
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)]"
+                  >
+                    {TARGET_FIELDS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name} ({f.requiredTest})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5 space-y-3">
+                {currentSelectedField.group === "Medicine" ? (
+                  <>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-rose-700">
+                      IMAT Required (CEnT-S Not Applicable)
+                    </div>
+                    <h3 className="font-serif text-lg font-semibold text-[var(--ink-primary)]">
+                      Medicine &amp; Surgery Uses Nationwide IMAT
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                      English-taught single-cycle Medicine &amp; Surgery programmes use the national
+                      IMAT exam rather than CEnT-S.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+                      Programme Verification Required
+                    </div>
+                    <h3 className="font-serif text-lg font-semibold text-[var(--ink-primary)]">
+                      {currentSelectedUni.name}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                      Recorded Bachelor&apos;s test note:{" "}
+                      <strong className="text-[var(--ink-primary)]">
+                        {currentSelectedUni.testRule}
+                      </strong>
+                    </p>
+                    <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                      Always confirm whether your target degree accepts CEnT-S, TOLC, or a local
+                      exam in the official <em>Bando</em> before paying the €55 CISIA fee.
+                    </p>
+                  </>
+                )}
+                <Link
+                  to="/universities/$slug"
+                  params={{ slug: currentSelectedUni.slug }}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline"
+                >
+                  Open {currentSelectedUni.name} Dossier
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+              <BookOpen className="h-5 w-5 text-[var(--primary)]" />
+              <h3 className="mt-3 font-serif text-lg font-semibold text-[var(--ink-primary)]">
+                What is CEnT-S?
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                Administered by CISIA in English, CEnT-S is used by participating Italian public
+                universities for selected English-taught degree admissions.
+              </p>
             </div>
 
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-              <span>Directory Coverage: <strong>{validatorUniversities.length} Public Universities</strong></span>
-              <Link to="/universities/$slug" params={{ slug: currentSelectedUni.slug }} className="text-primary font-bold hover:underline">
-                View University Dossier →
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+              <ShieldCheck className="h-5 w-5 text-[var(--primary)]" />
+              <h3 className="mt-3 font-serif text-lg font-semibold text-[var(--ink-primary)]">
+                Remote @CASA Setup
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                @CASA sessions require a laptop running Safe Exam Browser (SEB) with webcam plus a
+                smartphone on Zoom providing a 360° room view to the proctor.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+              <AlertCircle className="h-5 w-5 text-[var(--primary)]" />
+              <h3 className="mt-3 font-serif text-lg font-semibold text-[var(--ink-primary)]">
+                Verify Before Booking
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                A CEnT-S score alone does not guarantee admission—each university sets its own
+                minimum score, ranking rules, and deadline in its official call.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* J. Final Help & Consultation */}
+      <section className="bg-[var(--bg-surface)] py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="flex flex-col gap-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div>
+              <h2 className="font-serif text-2xl font-semibold text-[var(--ink-primary)]">
+                Need Help Planning Your Exam &amp; Admission Timeline?
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-sm text-[var(--ink-secondary)]">
+                Compare university deadlines, check Bachelor&apos;s test requirements, or book a
+                consultation with Euro-Bangla Student Helpline.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to="/consultation"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-white hover:opacity-95"
+              >
+                Book Consultation
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/deadlines"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-surface-muted)]"
+              >
+                Admission Deadlines
               </Link>
             </div>
           </div>
 
-          {/* Validation Result Box */}
-          <div className="rounded-2xl border border-border/80 bg-card p-5 space-y-3 shadow-xs">
-            {String(currentSelectedField.group) === "Medicine" ? (
-              <div className="space-y-3">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 px-3 py-1 text-xs font-extrabold text-rose-800 dark:text-rose-300">
-                  <AlertCircle className="h-4 w-4 text-rose-600" />
-                  <span>National IMAT Mandatory (CEnT-S Inapplicable)</span>
-                </div>
-
-                <h4 className="font-extrabold text-foreground text-sm">
-                  Medicine & Surgery Uses Nationwide IMAT Exam
-                </h4>
-
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  English-taught Medicine & Surgery across public universities in Italy is governed exclusively by the Italian Ministry of University and Research (MUR) via the nationwide <strong>IMAT</strong> exam held each September.
-                </p>
-
-                <div className="rounded-xl bg-muted/40 p-3 text-[11px] text-muted-foreground">
-                  Do not register for CEnT-S if your only target is public medical school admission.
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span>Check Programme Call Requirements</span>
-                </div>
-
-                <h4 className="font-extrabold text-foreground text-sm">
-                  Verify Exam Acceptance at {currentSelectedUni.name}
-                </h4>
-
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Many CISIA-participating programmes accept CEnT-S scores across sponsoring universities, but each university&apos;s official call (<em>Bando</em>) defines whether CEnT-S, TOLC, or a local entrance test is required for <strong>{currentSelectedField.name}</strong>.
-                </p>
-
-                <div className="rounded-xl bg-muted/40 p-3 text-[11px] space-y-1">
-                  <p className="font-semibold text-foreground">
-                    • Recorded Bachelor&apos;s Test Note: <strong>{currentSelectedUni.testRule}</strong>
-                  </p>
-                  <p className="text-muted-foreground">
-                    • Minimum scores and test dates vary by programme and academic year; always confirm in {currentSelectedUni.name}&apos;s official call before paying the CISIA fee.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
+          <MorePlatformTools currentPath="/cents-seat-tracker" />
         </div>
-      </ScrollReveal>
-
-      {/* 3C. ANTI-MISINFORMATION & LANGUAGE CLARITY GUIDE */}
-      <ScrollReveal className="space-y-5">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-2 border-b border-border/60 pb-3">
-          <div className="space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">
-              Anti-Misinformation & Official CISIA Rules
-            </span>
-            <h2 className="text-2xl font-black text-foreground tracking-tight">
-              Why CEnT-S is the ONLY Exam for English Degrees (TOLC is Italian-Only)
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-3xl leading-relaxed">
-              <strong>Official CISIA Fact:</strong> In your official CISIA Student Area, <strong>CEnT (CISIA English Test)</strong> is strictly designated as <em>"Test language: English 🇬🇧"</em>, whereas <strong>TOLC</strong> is strictly <em>"Test language: Italian 🇮🇹"</em>.
-            </p>
-          </div>
-        </div>
-
-        <ScrollStaggerGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Box 1: CEnT-S */}
-          <ScrollStaggerItem className="rounded-3xl border-2 border-emerald-500/50 bg-card p-6 space-y-4 shadow-soft">
-            <div className="flex items-center justify-between">
-              <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider">
-                FOR ENGLISH-TAUGHT PROGRAMMES
-              </span>
-              <span className="text-xl">🇬🇧</span>
-            </div>
-
-            <div>
-              <h3 className="text-xl font-black text-foreground">CEnT-S (CISIA English Test)</h3>
-              <p className="text-xs text-muted-foreground mt-1">
-                The only official test in English administered by CISIA for international students applying to English-taught degrees.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-muted/40 p-3.5 text-xs space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-semibold">Test Language:</span>
-                <span className="font-bold text-foreground">100% English 🇬🇧</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-semibold">Official Statutory Fee:</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">€55.00 (~7,250 BDT)</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-semibold">Degree Scope:</span>
-                <span className="font-bold text-foreground">STEM, AI, Business, Science</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-semibold">Recognition:</span>
-                <span className="font-bold text-foreground">Participating Programmes</span>
-              </div>
-            </div>
-
-            <a
-              href={OFFICIAL_CISIA_CALENDAR_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 text-xs transition shadow-2xs"
-            >
-              <span>View Official CEnT-S Calendar</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          </ScrollStaggerItem>
-
-          {/* Box 2: TOLC Warning */}
-          <ScrollStaggerItem className="rounded-3xl border-2 border-rose-500/40 bg-card p-6 space-y-4 shadow-soft">
-            <div className="flex items-center justify-between">
-              <span className="rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider">
-                ITALIAN DEGREES ONLY
-              </span>
-              <span className="text-xl">🇮🇹</span>
-            </div>
-
-            <div>
-              <h3 className="text-xl font-black text-foreground">TOLC (Italian Language Only)</h3>
-              <p className="text-xs text-muted-foreground mt-1">
-                TOLC-I, TOLC-E, TOLC-S, and TOLC-F are official Italian-language tests. They are strictly for degree courses taught in Italian.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-rose-500/5 border border-rose-500/20 p-3.5 text-xs space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-semibold">Test Language:</span>
-                <span className="font-bold text-rose-600 dark:text-rose-400">Italian 🇮🇹 Only</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-semibold">For English Applicants:</span>
-                <span className="font-bold text-rose-600 dark:text-rose-400">Do NOT Register</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-semibold">Eligibility:</span>
-                <span className="font-bold text-foreground">Requires B2 Italian</span>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              ⚠️ Warning: Do not book Italian TOLC unless you are applying to an Italian-medium programme and speak fluent Italian.
-            </p>
-          </ScrollStaggerItem>
-
-          {/* Box 3: Regolamento Art. 4 Portability */}
-          <ScrollStaggerItem className="rounded-3xl border-2 border-primary/40 bg-card p-6 space-y-4 shadow-soft">
-            <div className="flex items-center justify-between">
-              <span className="rounded-full bg-primary/10 border border-primary/30 text-primary px-3 py-0.5 text-[10px] font-black uppercase tracking-wider">
-                MUTUAL RECOGNITION
-              </span>
-              <span className="text-xl">🏛️</span>
-            </div>
-
-            <div>
-              <h3 className="text-xl font-black text-foreground">Book ANY Open Seat</h3>
-              <p className="text-xs text-muted-foreground mt-1">
-                Under CISIA Article 4 rules, host university does NOT dictate where you enrol.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-primary/5 border border-primary/20 p-3.5 text-xs space-y-2 leading-relaxed text-muted-foreground">
-              <p className="font-semibold text-foreground">Official CISIA Directive:</p>
-              <p>
-                <em>"Book your TEST at any university that has AVAILABLE SEATS, even if the university is not the one in which you wish to enrol!"</em>
-              </p>
-              <p className="text-[11px] pt-1 text-primary font-bold">
-                ✓ If seats open at Ca' Foscari or Trieste, book immediately! Your score is valid for Polimi, Bologna, Sapienza, etc.
-              </p>
-            </div>
-
-            <a
-              href={`${BRAND.whatsappUrl}?text=${encodeURIComponent(
-                "Hello Euro-Bangla Helpline! Please explain CEnT-S score portability under Article 4 and help me book an open seat."
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary font-extrabold py-2.5 text-xs transition"
-            >
-              <WhatsAppIcon className="h-3.5 w-3.5" />
-              <span>Ask Helpline About Art. 4</span>
-            </a>
-          </ScrollStaggerItem>
-        </ScrollStaggerGroup>
-      </ScrollReveal>
-
-      {/* 3D. CEnT-S EXAM GUIDE & SAFE EXAM BROWSER SETUP */}
-      <section className="grid gap-8 lg:grid-cols-2">
-        <ScrollReveal className="rounded-3xl border border-border/80 bg-card p-6 sm:p-8 shadow-soft space-y-5">
-          <div className="space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">Academic Guidelines</span>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">Official CEnT-S Exam Guide</h2>
-          </div>
-
-          <div className="space-y-4 text-xs text-muted-foreground leading-relaxed">
-            <div className="rounded-2xl border border-border/60 bg-muted/30 p-4 space-y-1">
-              <h3 className="font-bold text-foreground text-sm">1. What is CEnT-S?</h3>
-              <p>
-                CEnT-S stands for <em>CISIA English Test for Science and English-Taught Programmes</em>. Administered by the official CISIA university consortium in English, it is used by participating Italian public universities for selected English-taught degree admissions.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border/60 bg-muted/30 p-4 space-y-1">
-              <h3 className="font-bold text-foreground text-sm">2. Taking the Exam from Bangladesh (@CASA)</h3>
-              <p>
-                You can take the exam from your home in Bangladesh by booking any <strong>@CASA</strong> session. You need a laptop running Safe Exam Browser (SEB) with your webcam active, plus a smartphone connected to Zoom positioned to provide an environmental 360° room view to the Italian proctor.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border/60 bg-muted/30 p-4 space-y-1">
-              <h3 className="font-bold text-foreground text-sm">3. CISIA Score Records &amp; University Rules</h3>
-              <p>
-                Your CEnT-S score is recorded centrally on your CISIA profile, though each target university and degree programme specifies in its official call (<em>Bando</em>) whether CEnT-S, TOLC, or a local entrance test is accepted.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border/60 bg-muted/30 p-4 space-y-1">
-              <h3 className="font-bold text-foreground text-sm">4. Scoring Scheme & Statutory Fee</h3>
-              <p>
-                • <strong>+1.00 point</strong> for each correct answer.<br />
-                • <strong>-0.25 point</strong> penalty for each incorrect answer.<br />
-                • <strong>0 points</strong> for questions left blank.<br />
-                • <strong>Official Fee:</strong> €55.00 fixed nationwide, paid directly on CISIA.
-              </p>
-            </div>
-          </div>
-        </ScrollReveal>
-
-        {/* Assistance Card */}
-        <ScrollReveal className="rounded-3xl border border-primary/20 bg-gradient-to-br from-card via-card to-primary/5 p-6 sm:p-8 shadow-soft flex flex-col justify-between space-y-6">
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-primary">Helpline Support</span>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">
-                Need Assistance Booking or Preparing?
-              </h2>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Our Euro-Bangla Student Helpline team guides students daily through CISIA account creation, international credit card payment handling (€55 fee), Safe Exam Browser configuration, and syllabus review.
-              </p>
-            </div>
-
-            <ul className="space-y-2.5 text-xs text-foreground font-medium">
-              <li className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600">✓</span>
-                <span>Step-by-step registration on testcisia.it</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600">✓</span>
-                <span>International card payment assistance for the €55 fee (~7,250 BDT)</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600">✓</span>
-                <span>Safe Exam Browser (SEB) + Zoom dual-camera room setup audit</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600">✓</span>
-                <span>University cut-off score benchmarks (Polimi, Padova, Sapienza, Bologna)</span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="pt-4 border-t border-border/60 space-y-2">
-            <a
-              href={`${BRAND.whatsappUrl}?text=${encodeURIComponent(
-                "Hello Euro-Bangla Helpline! I need guidance with CEnT-S exam booking, €55 fee payment, and exam preparation."
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full text-center inline-flex items-center justify-center gap-2 rounded-2xl wa-brand-btn py-3.5 text-xs font-bold text-white shadow-soft transition btn-interactive"
-            >
-              <WhatsAppIcon className="h-4 w-4" />
-              <span>Get CEnT-S Guidance on WhatsApp 💬</span>
-            </a>
-            <p className="text-[11px] text-muted-foreground text-center">
-              Direct guidance from Bangladeshi students studying at Italian public universities via 01410005623.
-            </p>
-          </div>
-        </ScrollReveal>
       </section>
-
-      {/* 3E. REUSABLE BOTTOM PLATFORM DIRECTORY */}
-      <ScrollReveal>
-        <MorePlatformTools currentPath="/cents-seat-tracker" />
-      </ScrollReveal>
     </div>
   );
 }
