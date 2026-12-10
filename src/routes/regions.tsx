@@ -202,7 +202,13 @@ function RegionsPage() {
                 {entry.agencies.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-2">
                     {entry.agencies.map((ag) => {
-                      const isVerified = ag.verificationStatus === "officially_verified";
+                      const isVerified =
+                        ag.verificationStatus === "officially_verified" && Boolean(ag.officialUrl);
+                      const statusLabel = isVerified
+                        ? "Official call verified"
+                        : ag.officialUrl
+                          ? "Agency contact available · Call not confirmed"
+                          : "Agency listed · Official details not yet verified";
                       return (
                         <div
                           key={ag.agency}
@@ -219,7 +225,7 @@ function RegionsPage() {
                                 : "bg-[#78716C]/10 text-[#57534E]"
                             }`}
                           >
-                            {isVerified ? "Official source linked" : "Call unverified"}
+                            {statusLabel}
                           </span>
                           {ag.academicYear && (
                             <span className="text-[11px] text-[#57534E]">AY {ag.academicYear}</span>

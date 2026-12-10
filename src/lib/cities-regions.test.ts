@@ -98,5 +98,54 @@ describe("Task 11B.2B Cities & Regions Data Architecture & Regressions", () => {
       expect(src).not.toContain("€7,800");
     }
     expect(citiesSrc).not.toContain("€650–950");
+    expect(citiesSrc).not.toContain("rent_range");
+    expect(regionsSrc).toContain("Agency listed · Official details not yet verified");
+    expect(regionsSrc).not.toContain("Official source linked");
+  });
+
+  it("validates every scholarships.json agency maps cleanly to a university region without duplicates", () => {
+    const regionEntries = buildRegionDirectory();
+    const regionMap = new Map(regionEntries.map((r) => [r.region.toLowerCase(), r]));
+    const seenAgencies = new Set<string>();
+
+    for (const row of rawScholarships as Array<{
+      region?: string;
+      agency?: string;
+      verification_status?: string;
+      official_url?: string | null;
+    }>) {
+      expect(row.region).toBeTruthy();
+      expect(row.agency).toBeTruthy();
+      expect(regionMap.has(row.region!.trim().toLowerCase())).toBe(true);
+      expect(seenAgencies.has(row.agency!)).toBe(false);
+      seenAgencies.add(row.agency!);
+      expect(row.verification_status).toBe("unverified");
+    }
+
+    const lombardy = regionMap.get("lombardy");
+    const sicily = regionMap.get("sicily");
+    expect(lombardy?.agencies.map((a) => a.agency)).toEqual(["EDiSU Pavia", "DSU PoliMi"]);
+    expect(sicily?.agencies.map((a) => a.agency)).toEqual([
+      "ERSU Catania",
+      "ERSU Palermo",
+      "ERSU Messina",
+    ]);
+  });
+
+  it("verifies city-life.json profiles map to real cities and include official Italian public/transit sources", () => {
+    const citySet = new Set(universities.map((u) => u.city.toLowerCase()));
+    for (const entry of rawCityLife as Array<{
+      city: string;
+      sources?: string[];
+      transit?: { operator_url?: string };
+      agenzia_entrate?: { url?: string };
+      questura?: { url?: string };
+    }>) {
+      expect(citySet.has(entry.city.toLowerCase())).toBe(true);
+      expect(entry.sources?.length).toBeGreaterThanOrEqual(3);
+      expect(entry.transit?.operator_url).toMatch(/^https:\/\//);
+      expect(entry.agenzia_entrate?.url).toContain("agenziaentrate.gov.it");
+      expect(entry.questura?.url).toContain("questure.poliziadistato.it");
+    }
   });
 });
