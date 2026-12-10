@@ -118,9 +118,9 @@ export const PAGE_HERO_DEFAULTS: Record<string, PageHeroDefault> = {
     routePath: "/scholarships",
     label: "DSU Regional Scholarships",
     eyebrow: "Regional Welfare Grants · ISEE Parificato",
-    title: "DSU Regional Scholarships & 100% Tuition Waivers",
+    title: "Italian Regional DSU Scholarships & Official Portals",
     subtitle:
-      "Full breakdown of ER.GO, DSU Toscana, EDISU, LazioDiSCo, and ALiSEO grants worth up to €8,500/year plus free housing and meals.",
+      "Directory of 21 regional DSU agencies across 18 Italian regions, ISEE Parificato documentation guidance, and official agency portals.",
     videoUrl: "/media/library-loop.mp4",
     posterUrl: "/media/editorial/eurobangla-scholarship-library.webp",
     ctaLabel: "Calculate Your Budget",

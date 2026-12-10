@@ -194,7 +194,7 @@ function RootComponent() {
       <main className="min-h-[calc(100vh-280px)] overflow-x-clip pb-36 sm:pb-32 lg:pb-0">
         {(() => {
           const matched = resolveMatchedRoutePath(currentPath);
-          if (matched === "/" || matched === "/deadlines" || matched === "/cents-seat-tracker" || matched === "/blog" || matched === "/blog/$slug") {
+          if (matched === "/" || matched === "/deadlines" || matched === "/scholarships" || matched === "/cents-seat-tracker" || matched === "/blog" || matched === "/blog/$slug") {
             return null;
           }
           const headingAs = matched === "/consultation" || matched === "/visitors" ? "h1" : "h2";
