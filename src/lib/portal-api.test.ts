@@ -1633,4 +1633,165 @@ describe("Task 02.4 Legacy Credential Write-Path Sanitization", () => {
     );
     expect(loginRes.status).toBe(200);
   });
+
+  it("persists validated universityCredentials via POST /api/portal/student/update and rejects invalid slugs/statuses/self-verified docs", async () => {
+    const stuARow: any = {
+      id: "EB-APP-A",
+      email: "appa@example.com",
+      phone: "+8801700000101",
+      full_name: "Student A",
+      active: 1,
+      password_hash: "pbkdf2$100000$salt$hash",
+      data: JSON.stringify({
+        degreeLevel: "Master",
+        targetYear: "2027/28",
+        selectedUniversities: [],
+        universityCredentials: [],
+        documentsChecklist: [
+          {
+            id: "doc-passport",
+            title: "Valid International Passport",
+            description: "Scan",
+            category: "identity",
+            requiredFor: "Bachelor & Master",
+            status: "Pending",
+          },
+        ],
+      }),
+    };
+    const stuBRow: any = {
+      id: "EB-APP-B",
+      email: "appb@example.com",
+      phone: "+8801700000102",
+      full_name: "Student B",
+      active: 1,
+      password_hash: "pbkdf2$100000$salt$hash",
+      data: JSON.stringify({
+        selectedUniversities: [{ slug: "bologna", universityName: "University of Bologna", subjectName: "AI" }],
+        universityCredentials: [],
+      }),
+    };
+
+    const mockDb = {
+      prepare(sql: string) {
+        return {
+          bind(...args: any[]) {
+            return {
+              async first() {
+                if (sql.includes("FROM portal_students WHERE id = ?")) {
+                  if (args[0] === "EB-APP-A") return stuARow;
+                  if (args[0] === "EB-APP-B") return stuBRow;
+                }
+                return null;
+              },
+              async run() {
+                if (sql.includes("UPDATE portal_students")) {
+                  const targetId = args[4];
+                  const row = targetId === "EB-APP-A" ? stuARow : targetId === "EB-APP-B" ? stuBRow : null;
+                  if (row) {
+                    row.full_name = args[0];
+                    row.phone = args[1];
+                    row.updated_at = args[2];
+                    row.data = args[3];
+                  }
+                }
+                return { meta: { changes: 1 } };
+              },
+            };
+          },
+        };
+      },
+    };
+
+    const env = { DB: mockDb, PORTAL_AUTH_SECRET: "test-portal-secret-32-chars-minimum!" };
+    const tokenA = await signSessionToken(
+      { id: "EB-APP-A", email: "appa@example.com", name: "Student A", role: "student", exp: Math.floor(Date.now() / 1000) + 3600 },
+      env
+    );
+
+    // 1. Reject invalid universitySlug in universityCredentials
+    const invalidSlugRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/student/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: `eb_portal_session=${tokenA}` },
+        body: JSON.stringify({
+          universityCredentials: [
+            { id: "c1", universitySlug: "non-existent-uni", subjectName: "CS", status: "Submitted" },
+          ],
+        }),
+      }),
+      env,
+      {}
+    );
+    expect(invalidSlugRes.status).toBe(400);
+
+    // 2. Reject invalid application status
+    const invalidStatusRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/student/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: `eb_portal_session=${tokenA}` },
+        body: JSON.stringify({
+          universityCredentials: [
+            { id: "c1", universitySlug: "sapienza", subjectName: "CS", status: "AutoAdmitted" },
+          ],
+        }),
+      }),
+      env,
+      {}
+    );
+    expect(invalidStatusRes.status).toBe(400);
+
+    // 3. Persist valid selectedUniversities + universityCredentials + strip injected props + strip new dataUrl + downgrade self-Verified
+    const validSaveRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/student/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: `eb_portal_session=${tokenA}` },
+        body: JSON.stringify({
+          id: "EB-APP-B", // Attempt to spoof student B id
+          selectedUniversities: [{ slug: "sapienza", universityName: "Ignored", subjectName: "Applied Computer Science" }],
+          universityCredentials: [
+            {
+              id: "cred-1",
+              universitySlug: "sapienza",
+              subjectName: "Applied Computer Science",
+              status: "Submitted",
+              injectedAdminFlag: true,
+            },
+          ],
+          documentsChecklist: [
+            {
+              id: "doc-passport",
+              title: "Valid International Passport",
+              status: "Verified",
+              driveUrl: "https://drive.google.com/file/d/test",
+              dataUrl: "data:application/pdf;base64,FAKEBASE64",
+            },
+          ],
+        }),
+      }),
+      env,
+      {}
+    );
+    expect(validSaveRes.status).toBe(200);
+
+    // Student B untouched
+    expect(JSON.parse(stuBRow.data).selectedUniversities[0].slug).toBe("bologna");
+
+    // 4. Reload via GET /api/portal/me confirms universityCredentials survived & dangerous fields were stripped
+    const meRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/me", {
+        headers: { Cookie: `eb_portal_session=${tokenA}` },
+      }),
+      env,
+      {}
+    );
+    expect(meRes.status).toBe(200);
+    const meData = (await meRes.json()) as any;
+    expect(meData.data.universityCredentials).toHaveLength(1);
+    expect(meData.data.universityCredentials[0].universitySlug).toBe("sapienza");
+    expect(meData.data.universityCredentials[0].status).toBe("Submitted");
+    expect(meData.data.universityCredentials[0].injectedAdminFlag).toBeUndefined();
+    expect(meData.data.documentsChecklist[0].status).toBe("Submitted"); // Self-Verified blocked
+    expect(meData.data.documentsChecklist[0].dataUrl).toBeUndefined(); // Base64 blocked
+  });
 });

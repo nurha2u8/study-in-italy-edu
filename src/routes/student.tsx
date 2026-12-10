@@ -316,6 +316,7 @@ function StudentPortalPage() {
     updated: PaidStudent,
     successMsg = "Saved to portal"
   ) => {
+    const previous = student;
     const normalized = normalizeStudentRecord(updated);
     setStudent(normalized);
     try {
@@ -325,10 +326,12 @@ function StudentPortalPage() {
         showToast("success", successMsg);
         return true;
       } else {
+        setStudent(previous);
         showToast("error", res.error || "Could not save — please retry");
         return false;
       }
     } catch {
+      setStudent(previous);
       showToast("error", "Network error saving to portal");
       return false;
     }
@@ -600,39 +603,12 @@ function StudentPortalPage() {
       .length;
   }, [activeDocumentsList]);
 
-  const handleFilePick = (docId: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const sizeFormatted =
-      file.size > 1024 * 1024
-        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-        : `${(file.size / 1024).toFixed(0)} KB`;
-
-    if (file.size <= 300 * 1024) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setDocUploadState((prev) => ({
-          ...prev,
-          [docId]: {
-            ...prev[docId],
-            fileName: file.name,
-            fileSize: sizeFormatted,
-            dataUrl: reader.result as string,
-          },
-        }));
-      };
-      reader.readAsDataURL(file);
-    } else {
-      setDocUploadState((prev) => ({
-        ...prev,
-        [docId]: {
-          ...prev[docId],
-          fileName: file.name,
-          fileSize: sizeFormatted,
-        },
-      }));
-    }
+  const handleFilePick = (_docId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    e.target.value = "";
+    showToast(
+      "error",
+      "Direct file upload is currently unavailable because private cloud storage is not configured. Please paste a Google Drive / cloud share link instead."
+    );
   };
 
   const handleSubmitDocument = async (docId: string) => {
@@ -640,8 +616,12 @@ function StudentPortalPage() {
     const docState = docUploadState[docId] || {};
     const docMeta = activeDocumentsList.find((d) => d.id === docId);
 
-    if (!docState.fileName && !docState.driveUrl) {
-      showToast("error", "Select a file or provide a Google Drive link before submitting.");
+    const driveUrl = (docState.driveUrl || "").trim();
+    if (!driveUrl) {
+      showToast(
+        "error",
+        "Direct binary file upload is not yet configured. Please provide a valid cloud share link (e.g. Google Drive) to mark this checklist item as submitted."
+      );
       return;
     }
 
@@ -657,21 +637,14 @@ function StudentPortalPage() {
         const updatedDoc: StudentDocumentItem = {
           ...item,
           status: nextStatus,
-          fileName: docState.fileName || item.fileName || "document_uploaded.pdf",
+          driveUrl,
           submittedAt: new Date().toLocaleDateString("en-GB", {
             day: "2-digit",
             month: "short",
             year: "numeric",
           }),
         };
-        const fSize = docState.fileSize || item.fileSize;
-        if (fSize) updatedDoc.fileSize = fSize;
-        const dUrl = docState.dataUrl || item.dataUrl;
-        if (dUrl) updatedDoc.dataUrl = dUrl;
-        const drUrl = docState.driveUrl || item.driveUrl;
-        if (drUrl) updatedDoc.driveUrl = drUrl;
-        const nts = docState.notes || item.notes;
-        if (nts) updatedDoc.notes = nts;
+        if (docState.notes || item.notes) updatedDoc.notes = docState.notes || item.notes;
         return updatedDoc;
       }
       return item;
@@ -679,8 +652,8 @@ function StudentPortalPage() {
 
     const newLog: StudentActivityLog = {
       id: `log-${Date.now()}`,
-      title: `Document Submitted: ${docMeta?.title || "File"}`,
-      description: `Submitted ${docState.fileName || "cloud document"}${docState.fileSize ? ` (${docState.fileSize})` : ""}. Notes: ${docState.notes || "None"}`,
+      title: `Document Link Submitted: ${docMeta?.title || "Checklist Item"}`,
+      description: `Submitted cloud reference link. Notes: ${docState.notes || "None"}`,
       timestamp: new Date().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }),
       category: "application",
     };
@@ -693,7 +666,7 @@ function StudentPortalPage() {
 
     await persistStudentUpdate(
       updated,
-      `Document "${docMeta?.title || "File"}" submitted for counselor verification!`
+      `Document reference for "${docMeta?.title || "Checklist Item"}" saved for counselor review.`
     );
   };
 
@@ -1971,21 +1944,13 @@ function StudentPortalPage() {
                     )}
 
                     <div className="space-y-2.5 pt-1">
+                      <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
+                        Direct file upload is not yet configured (private cloud storage pending). Paste a Google Drive / cloud share link below to submit for counselor review.
+                      </div>
                       <div className="flex flex-col sm:flex-row gap-2">
-                        <label className="min-h-[44px] flex-1 cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#FAF9F6] px-3 py-2 text-xs font-semibold text-slate-700 hover:border-[#D96B27] hover:bg-white transition-colors">
-                          <FileText className="h-4 w-4 text-[#D96B27]" />
-                          <span className="truncate">
-                            {draft.fileName || "Choose PDF / Scan"}
-                          </span>
-                          <input
-                            type="file"
-                            className="sr-only"
-                            onChange={(e) => handleFilePick(doc.id, e)}
-                          />
-                        </label>
                         <input
                           type="url"
-                          placeholder="Or paste Google Drive URL..."
+                          placeholder="Paste Google Drive / cloud share URL..."
                           value={draft.driveUrl ?? doc.driveUrl ?? ""}
                           onChange={(e) =>
                             setDocUploadState((prev) => ({
@@ -1993,7 +1958,7 @@ function StudentPortalPage() {
                               [doc.id]: { ...prev[doc.id], driveUrl: e.target.value },
                             }))
                           }
-                          className={`${INPUT_CLASS} sm:w-52`}
+                          className={`${INPUT_CLASS} flex-1`}
                         />
                       </div>
 

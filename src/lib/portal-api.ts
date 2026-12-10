@@ -17,6 +17,202 @@ import {
   DEFAULT_VISA_CHECKLIST,
 } from "./student-store";
 import { DEFAULT_CMS_CONFIG, normalizeCmsConfig, type CmsConfig } from "./cms-store";
+import { bySlug } from "../data/universities";
+
+const ALLOWED_APPLICATION_STATUSES = new Set([
+  "Draft",
+  "Pending",
+  "Submitted",
+  "Under Evaluation",
+  "Pre-enrolled",
+  "Admitted",
+  "Offer Received",
+  "Rejected",
+  "Waitlisted",
+  "Visa In-Progress",
+  "Visa Approved",
+]);
+
+const ALLOWED_DOCUMENT_STATUSES = new Set(["Pending", "Submitted", "Verified"]);
+
+function extractAndValidateStudentUpdates(
+  src: Record<string, unknown>,
+  existingData: Record<string, unknown>
+): { ok: true; allowedUpdates: Record<string, unknown> } | { ok: false; error: string } {
+  const out: Record<string, unknown> = {};
+  const scalarKeys = [
+    "ielts",
+    "academicBackground",
+    "documents",
+    "cimeaRequest",
+    "expenseBudget",
+    "savedExpenseBudget",
+    "visaChecklist",
+    "activityLog",
+    "activityLogs",
+    "applicationEmail",
+    "applicationEmailPassword",
+    "profile",
+    "degreeLevel",
+    "targetYear",
+  ];
+  for (const k of scalarKeys) {
+    if (src[k] !== undefined) out[k] = src[k];
+  }
+
+  if (src["selectedUniversities"] !== undefined) {
+    if (!Array.isArray(src["selectedUniversities"])) {
+      return { ok: false, error: "selectedUniversities must be an array." };
+    }
+    const cleanSelected: Array<{ slug: string; universityName: string; subjectName: string }> = [];
+    for (const rawItem of src["selectedUniversities"]) {
+      if (!rawItem || typeof rawItem !== "object") {
+        return { ok: false, error: "Malformed selected university entry." };
+      }
+      const item = rawItem as Record<string, unknown>;
+      const slug = String(item["slug"] ?? "").trim();
+      const uni = bySlug(slug);
+      if (!uni) {
+        return { ok: false, error: `Invalid university slug: ${slug || "(empty)"}` };
+      }
+      const subjectName = String(item["subjectName"] ?? "").trim().slice(0, 200);
+      if (!subjectName) {
+        return { ok: false, error: "Programme name (subjectName) is required." };
+      }
+      cleanSelected.push({
+        slug: uni.slug,
+        universityName: uni.name,
+        subjectName,
+      });
+    }
+    out["selectedUniversities"] = cleanSelected;
+  }
+
+  if (src["universityCredentials"] !== undefined) {
+    if (!Array.isArray(src["universityCredentials"])) {
+      return { ok: false, error: "universityCredentials must be an array." };
+    }
+    const cleanCreds: Array<Record<string, unknown>> = [];
+    for (const rawItem of src["universityCredentials"]) {
+      if (!rawItem || typeof rawItem !== "object") {
+        return { ok: false, error: "Malformed application tracking record." };
+      }
+      const item = rawItem as Record<string, unknown>;
+      const slug = String(item["universitySlug"] ?? "").trim();
+      const uni = bySlug(slug);
+      if (!uni) {
+        return { ok: false, error: `Invalid application university slug: ${slug || "(empty)"}` };
+      }
+      const subjectName = String(item["subjectName"] ?? "").trim().slice(0, 200);
+      if (!subjectName) {
+        return { ok: false, error: "Application programme name (subjectName) is required." };
+      }
+      const status = String(item["status"] ?? "Draft").trim();
+      if (!ALLOWED_APPLICATION_STATUSES.has(status)) {
+        return { ok: false, error: `Invalid application status: ${status}` };
+      }
+      const id = String(item["id"] ?? `cred-${Date.now()}`).trim().slice(0, 120);
+      const portalLink = String(item["portalLink"] ?? uni.website ?? "").trim().slice(0, 500);
+      const userId = String(item["userId"] ?? "").trim().slice(0, 200);
+      const password = String(item["password"] ?? "").slice(0, 200);
+      const updatedAt = String(item["updatedAt"] ?? new Date().toISOString()).slice(0, 64);
+
+      const cleanEntry: Record<string, unknown> = {
+        id,
+        universityName: uni.name,
+        universitySlug: uni.slug,
+        subjectName,
+        portalLink,
+        userId,
+        password,
+        status,
+        updatedAt,
+      };
+      if (typeof item["applicationFeeEur"] === "number" && Number.isFinite(item["applicationFeeEur"]) && item["applicationFeeEur"] >= 0) {
+        cleanEntry["applicationFeeEur"] = item["applicationFeeEur"];
+      }
+      if (typeof item["deadline"] === "string" && item["deadline"].trim()) {
+        cleanEntry["deadline"] = item["deadline"].trim().slice(0, 100);
+      }
+      if (typeof item["notes"] === "string") {
+        cleanEntry["notes"] = item["notes"].slice(0, 1000);
+      }
+      if (typeof item["pinNotes"] === "string") {
+        cleanEntry["pinNotes"] = item["pinNotes"].slice(0, 500);
+      }
+      cleanCreds.push(cleanEntry);
+    }
+    out["universityCredentials"] = cleanCreds;
+  }
+
+  if (src["documentsChecklist"] !== undefined) {
+    if (!Array.isArray(src["documentsChecklist"])) {
+      return { ok: false, error: "documentsChecklist must be an array." };
+    }
+    const existingDocs = Array.isArray(existingData["documentsChecklist"])
+      ? (existingData["documentsChecklist"] as Array<Record<string, unknown>>)
+      : [];
+    const existingById = new Map(
+      existingDocs.map((d) => [String(d["id"] ?? ""), d])
+    );
+
+    const cleanDocs: Array<Record<string, unknown>> = [];
+    for (const rawDoc of src["documentsChecklist"]) {
+      if (!rawDoc || typeof rawDoc !== "object") {
+        return { ok: false, error: "Malformed document checklist entry." };
+      }
+      const doc = rawDoc as Record<string, unknown>;
+      const id = String(doc["id"] ?? "").trim().slice(0, 100);
+      if (!id) return { ok: false, error: "Document checklist item id is required." };
+      const prev = existingById.get(id);
+      const reqStatus = String(doc["status"] ?? "Pending");
+      const safeStatus =
+        reqStatus === "Verified" && prev?.["status"] !== "Verified"
+          ? "Submitted"
+          : ALLOWED_DOCUMENT_STATUSES.has(reqStatus)
+            ? reqStatus
+            : "Pending";
+
+      const cleanDoc: Record<string, unknown> = {
+        id,
+        title: String(doc["title"] ?? prev?.["title"] ?? "").slice(0, 200),
+        description: String(doc["description"] ?? prev?.["description"] ?? "").slice(0, 500),
+        category: String(doc["category"] ?? prev?.["category"] ?? "academic").slice(0, 40),
+        requiredFor: String(doc["requiredFor"] ?? prev?.["requiredFor"] ?? "Bachelor & Master").slice(0, 40),
+        status: safeStatus,
+      };
+      if (typeof doc["fileName"] === "string" && doc["fileName"].trim()) {
+        cleanDoc["fileName"] = doc["fileName"].trim().slice(0, 200);
+      }
+      if (typeof doc["fileSize"] === "string" && doc["fileSize"].trim()) {
+        cleanDoc["fileSize"] = doc["fileSize"].trim().slice(0, 40);
+      }
+      if (typeof doc["driveUrl"] === "string" && doc["driveUrl"].trim()) {
+        cleanDoc["driveUrl"] = doc["driveUrl"].trim().slice(0, 500);
+      }
+      if (typeof doc["notes"] === "string" && doc["notes"].trim()) {
+        cleanDoc["notes"] = doc["notes"].trim().slice(0, 500);
+      }
+      if (typeof doc["submittedAt"] === "string" && doc["submittedAt"].trim()) {
+        cleanDoc["submittedAt"] = doc["submittedAt"].trim().slice(0, 60);
+      }
+      // Block new base64 dataUrl payloads in D1 JSON; preserve only pre-existing legacy dataUrl.
+      if (typeof prev?.["dataUrl"] === "string" && doc["dataUrl"] === prev["dataUrl"]) {
+        cleanDoc["dataUrl"] = prev["dataUrl"];
+      }
+      cleanDocs.push(cleanDoc);
+    }
+    out["documentsChecklist"] = cleanDocs;
+  }
+
+  if (src["paymentReceipts"] !== undefined) {
+    out["paymentReceipts"] = Array.isArray(src["paymentReceipts"])
+      ? src["paymentReceipts"].map((r: any) => ({ ...r, status: "Pending Verification" }))
+      : src["paymentReceipts"];
+  }
+
+  return { ok: true, allowedUpdates: out };
+}
 
 export interface SessionPayload {
   id: string;
@@ -1298,43 +1494,14 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           paymentHistory: safePaymentHistory,
         };
 
-        // Allowed student self-service fields
-        const extractAllowedStudentUpdates = (src: any) => {
-          const out: any = {};
-          const keys = [
-            "ielts",
-            "academicBackground",
-            "selectedUniversities",
-            "documents",
-            "documentsChecklist",
-            "cimeaRequest",
-            "expenseBudget",
-            "savedExpenseBudget",
-            "visaChecklist",
-            "activityLog",
-            "activityLogs",
-            "applicationEmail",
-            "applicationEmailPassword",
-            "profile",
-            "degreeLevel",
-            "targetYear",
-          ];
-          for (const k of keys) {
-            if (src[k] !== undefined) out[k] = src[k];
-          }
-          if (src.paymentReceipts !== undefined) {
-            out.paymentReceipts = Array.isArray(src.paymentReceipts)
-              ? src.paymentReceipts.map((r: any) => ({ ...r, status: "Pending Verification" }))
-              : src.paymentReceipts;
-          }
-          return out;
-        };
-
-        const allowedUpdates = extractAllowedStudentUpdates(updateData);
+        const validated = extractAndValidateStudentUpdates(updateData, existingData);
+        if (!validated.ok) {
+          return json({ ok: false, error: validated.error }, 400);
+        }
 
         const merged = sanitizeStudentProfileData({
           ...existingData,
-          ...allowedUpdates,
+          ...validated.allowedUpdates,
           financials: safeFinancials,
         });
 
@@ -1390,37 +1557,14 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           paymentHistory: safePaymentHistory,
         };
 
-        const allowedUpdates: any = {};
-        const allowedKeys = [
-          "ielts",
-          "academicBackground",
-          "selectedUniversities",
-          "documents",
-          "documentsChecklist",
-          "cimeaRequest",
-          "expenseBudget",
-          "savedExpenseBudget",
-          "visaChecklist",
-          "activityLog",
-          "activityLogs",
-          "applicationEmail",
-          "applicationEmailPassword",
-          "profile",
-          "degreeLevel",
-          "targetYear",
-        ];
-        for (const k of allowedKeys) {
-          if (updateData[k] !== undefined) allowedUpdates[k] = updateData[k];
-        }
-        if (updateData.paymentReceipts !== undefined) {
-          allowedUpdates.paymentReceipts = Array.isArray(updateData.paymentReceipts)
-            ? updateData.paymentReceipts.map((r: any) => ({ ...r, status: "Pending Verification" }))
-            : updateData.paymentReceipts;
+        const validated = extractAndValidateStudentUpdates(updateData, existingData);
+        if (!validated.ok) {
+          return json({ ok: false, error: validated.error }, 400);
         }
 
         const merged = sanitizeStudentProfileData({
           ...existingData,
-          ...allowedUpdates,
+          ...validated.allowedUpdates,
           financials: safeFinancials,
         });
 

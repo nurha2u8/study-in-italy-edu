@@ -93,9 +93,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Scan of bio-data and signature page (valid for minimum 18–24 months)",
     category: "identity",
     requiredFor: "Bachelor & Master",
-    status: "Submitted",
-    fileName: "passport_scan_bio.pdf",
-    submittedAt: "10 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-ssc",
@@ -103,9 +101,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Original certificates attested by respective Education Board and MOFA",
     category: "academic",
     requiredFor: "Bachelor & Master",
-    status: "Verified",
-    fileName: "ssc_certificate_marksheet.pdf",
-    submittedAt: "10 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-hsc",
@@ -113,9 +109,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "12-Year schooling proof mandatory for Italy, attested by Education Board & MOFA",
     category: "academic",
     requiredFor: "Bachelor & Master",
-    status: "Verified",
-    fileName: "hsc_certificate_marksheet.pdf",
-    submittedAt: "10 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-bsc-cert",
@@ -123,9 +117,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Attested by University Registrar, UGC (University Grants Commission) and MOFA",
     category: "academic",
     requiredFor: "Master",
-    status: "Submitted",
-    fileName: "bsc_degree_certificate.pdf",
-    submittedAt: "12 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-bsc-transcript",
@@ -133,9 +125,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Semester-wise grades with 180+ ECTS credits equivalence",
     category: "academic",
     requiredFor: "Master",
-    status: "Submitted",
-    fileName: "bsc_complete_transcript.pdf",
-    submittedAt: "12 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-ielts",
@@ -143,9 +133,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Minimum IELTS 6.0 overall (mandatory for Dhaka Embassy Visa)",
     category: "language",
     requiredFor: "Bachelor & Master",
-    status: "Verified",
-    fileName: "ielts_academic_trf_6.5.pdf",
-    submittedAt: "14 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-cv",
@@ -153,9 +141,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Standard chronological Europass format with academic history and technical projects",
     category: "academic",
     requiredFor: "Bachelor & Master",
-    status: "Submitted",
-    fileName: "europass_cv_en.pdf",
-    submittedAt: "15 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-sop",
@@ -163,9 +149,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Course-specific motivation letter addressed to admissions committee",
     category: "academic",
     requiredFor: "Bachelor & Master",
-    status: "Submitted",
-    fileName: "statement_of_purpose.pdf",
-    submittedAt: "18 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-lor",
@@ -173,9 +157,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Two signed and stamped letters from university professors or college teachers",
     category: "academic",
     requiredFor: "Bachelor & Master",
-    status: "Submitted",
-    fileName: "academic_lors_combined.pdf",
-    submittedAt: "18 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-syllabus",
@@ -199,14 +181,12 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Government English certified birth certificate with MOFA attestation",
     category: "identity",
     requiredFor: "Bachelor & Master",
-    status: "Submitted",
-    fileName: "nid_smart_card_translated.pdf",
-    submittedAt: "20 Oct 2026",
+    status: "Pending",
   },
   {
     id: "doc-bank",
     title: "Bank Solvency Certificate & 6-Month Statement",
-    description: "Proof of financial funds (approx. €6,000+ equivalent balance for Visa in Dhaka)",
+    description: "Proof of financial funds for Dhaka Embassy visa guidelines",
     category: "visa",
     requiredFor: "Bachelor & Master",
     status: "Pending",
@@ -217,9 +197,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
     description: "Recent Schengen standard photographs with white background",
     category: "identity",
     requiredFor: "Bachelor & Master",
-    status: "Submitted",
-    fileName: "passport_photo_schengen.jpg",
-    submittedAt: "20 Oct 2026",
+    status: "Pending",
   },
 ];
 
@@ -933,19 +911,6 @@ export const StudentStore = {
 
   async saveStudentSelf(student: PaidStudent): Promise<{ ok: boolean; student?: PaidStudent; error?: string }> {
     const normalized = normalizeStudentRecord(student);
-    const students = this.getStudents();
-    const idx = students.findIndex((s) => s.id === normalized.id);
-    normalized.updatedAt = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-    if (idx >= 0) {
-      students[idx] = normalized;
-    } else {
-      students.unshift(normalized);
-    }
-    safeSetItem(STORAGE_KEY_STUDENTS, JSON.stringify(students));
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("eb_store_updated"));
-    }
-
     try {
       const res = await fetch("/api/portal/student/update", {
         method: "POST",
