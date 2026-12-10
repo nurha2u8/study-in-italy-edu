@@ -172,7 +172,7 @@ const STEPS = [
   ],
   [
     "Embassy Visa File Preparation",
-    "Complete consular visa file assembly: proof of financial means per the active Italian Embassy in Dhaka / VFS Global checklist (historically €6,079.45/year base formula; verify current cycle threshold), mandatory IELTS 6.0, medical insurance, and VFS Dhaka submission.",
+    "Complete consular visa file assembly: applicant and sponsor bank statements covering the previous 12 months, justifiable sources of funds, repatriation/return-ticket evidence, mandatory IELTS 6.0, medical insurance, and VFS Dhaka submission. Scholarship assignment does not remove proof-of-funds requirements; confirm current sponsor rules with Embassy Dhaka / VFS Global.",
   ],
   [
     "Post-Arrival Settlement in Italy",
@@ -203,7 +203,7 @@ const FAQ = [
   ],
   [
     "What is the total financial budget required to study in Italy?",
-    "Italian public universities charge income-based fees (or only the regional student tax for eligible DSU recipients). Regional DSU scholarships offer tuition waivers and annual living grants subject to each region's official call and ISEE/ISPE eligibility (MUR AY 2026/27 national minimum €7,171.11/year for fuori sede students; regional terms vary). For the Type D student visa at the Embassy of Italy in Dhaka, applicants must demonstrate financial means per the active Embassy/VFS Global checklist.",
+    "Italian public universities charge income-based fees (or only the regional student tax for eligible DSU recipients). Regional DSU scholarships offer tuition waivers and annual living grants subject to each region's official call and ISEE/ISPE eligibility (MUR AY 2026/27 national minimum €7,171.11/year for fuori sede students; regional terms vary). For the Type D student visa in Bangladesh, the current VFS pre-enrolment checklist requires applicant and sponsor bank statements covering the previous 12 months, justifiable sources of funds, and repatriation/return-ticket evidence—without specifying a fixed euro threshold—and scholarship assignment does not exempt an applicant from proving financial means.",
   ],
 ] as const;
 

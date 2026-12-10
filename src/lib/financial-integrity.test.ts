@@ -30,8 +30,15 @@ describe("Task 11B.1 Financial Integrity & Canonical University Link Regressions
     expect(offenders).toEqual([]);
   });
 
-  it("never contains unverified €8,500 or 'Verified Financial Benchmarks' DSU promises", () => {
-    const forbidden = [/€\s*8,500/, /€\s*৮,৫০০/, /Verified Financial Benchmarks/i, /Up to €8,500\/yr Cash Living Grant/i];
+  it("never contains unverified €8,500, €10,179.85, 6-month bank statement, or 'Verified Financial Benchmarks' promises", () => {
+    const forbidden = [
+      /€\s*8,500/,
+      /€\s*৮,৫০০/,
+      /10,179\.85/,
+      /6-month (?:active )?bank statement/i,
+      /Verified Financial Benchmarks/i,
+      /Up to €8,500\/yr Cash Living Grant/i,
+    ];
     const hits: string[] = [];
     for (const file of sourceFiles) {
       const text = fs.readFileSync(file, "utf8");

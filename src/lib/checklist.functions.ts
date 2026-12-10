@@ -133,7 +133,7 @@ function generateLocalChecklist(u: Uni, level: string, status: Status, sources: 
     add(
       "4. Italian Student Visa (National Type D)",
       "Assemble financial solvency proof and accommodation dossier",
-      "Assemble personal or sponsor financial means matching the active Italian Embassy in Dhaka / VFS Global checklist (base Directive 1.3.2000 formula is €6,079.45/year; higher local thresholds such as €10,179.85/year have been cited in recent cycles), valid passport, Universitaly summary sheet, and proof of initial accommodation in Italy.",
+      "Prepare applicant AND sponsor bank statements covering the previous 12 months, justifiable sources of funds, repatriation funds or return-ticket evidence, valid passport, Universitaly summary sheet, and accommodation proof. Note: the current Bangladesh checklist specifies no fixed euro threshold and scholarship assignment does not exempt you from proving financial means; confirm sponsor eligibility directly with Embassy Dhaka / VFS Global.",
       ["Visto per l'Italia", "housing"]
     );
   }

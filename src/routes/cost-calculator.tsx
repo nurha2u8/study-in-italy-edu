@@ -892,7 +892,7 @@ function CostCalculator() {
                 <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
                   <p className="font-bold">⚠️ Embassy Bank Solvency Invariant:</p>
                   <p className="mt-1 leading-relaxed">
-                    Verify the active <strong>Italian Embassy in Dhaka / VFS Global</strong> checklist for the current proof-of-funds requirement (Directive 1.3.2000 base formula is €6,079.45/year; higher local thresholds such as €10,179.85/year have been cited in recent cycles). Always check official embassy and CIMEA notices for active windows. This is <em>not</em> an expense paid to anyone; it remains your personal money.
+                    The current VFS Global Bangladesh University Pre-Enrolment Checklist requires <strong>applicant and sponsor bank statements covering the previous 12 months</strong>, justifiable sources of funds, and repatriation funds or return-ticket evidence—without specifying a fixed euro threshold (general legal reference €6,079.45/year is not confirmed by the checklist as a Bangladesh-specific minimum). Receiving or applying for a DSU scholarship does <strong>not</strong> exempt you from proving financial means. Because the 10 June 2026 Embassy of Italy in Dhaka notice and the VFS checklist differ on eligible sponsor scope, confirm sponsor requirements directly with the Embassy / VFS Global before applying. This is <em>not</em> an expense paid to anyone; it remains your personal money.
                   </p>
                 </div>
               </div>

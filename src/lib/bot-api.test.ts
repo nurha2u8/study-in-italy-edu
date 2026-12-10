@@ -162,14 +162,19 @@ describe("Bot API Endpoint Handler", () => {
     expect(res).toContain("DSU");
   });
 
-  it("answers student visa and bank balance queries with exact figures and IELTS 6 mandate", () => {
+  it("answers student visa and bank balance queries with 12-month statements, scholarship non-exemption, and sponsor discrepancy guidance", () => {
     const resEng = generateSmartEducationalFallback("how much bank balance is required for Italy student visa?");
-    expect(resEng).toContain("Italian Embassy in Dhaka");
+    expect(resEng).toContain("12 months");
+    expect(resEng).toContain("no fixed euro threshold");
+    expect(resEng).toContain("does not exempt you from proving financial means");
+    expect(resEng).toContain("10 June 2026");
     expect(resEng).toContain("Universitaly Summary");
     expect(resEng).toContain("IELTS 6.0 Mandatory");
 
     const resBen = generateSmartEducationalFallback("ইতালি স্টুডেন্ট ভিসার জন্য কত ব্যাংক ব্যালেন্স লাগে?");
-    expect(resBen).toContain("ইতালীয় দূতাবাস ঢাকা");
+    expect(resBen).toContain("১২ মাসের");
+    expect(resBen).toContain("কোনো নির্দিষ্ট ইউরো সীমা উল্লেখ নেই");
+    expect(resBen).toContain("১০ জুন ২০২৬");
     expect(resBen).toContain("IELTS 6.0 বাধ্যতামূলক");
   });
 

@@ -185,7 +185,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
   },
   {
     id: "doc-bank",
-    title: "Bank Solvency Certificate & 6-Month Statement",
+    title: "Bank Solvency & 12-Month Statements (Applicant & Sponsor)",
     description: "Proof of financial funds for Dhaka Embassy visa guidelines",
     category: "visa",
     requiredFor: "Bachelor & Master",

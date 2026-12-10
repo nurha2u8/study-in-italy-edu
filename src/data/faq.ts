@@ -24,9 +24,9 @@ export const HOME_FAQ: readonly FaqItem[] = [
       "DSU regional scholarships (borse di studio DSU) are run by Italian regions. Eligibility depends on the region and on your ISEE income and wealth declaration. The scholarships page lists the current details.",
   },
   {
-    question: "What financial solvency and visa/CIMEA rules apply?",
+    question: "What financial solvency and sponsor rules apply for a Bangladesh student visa?",
     answer:
-      "Applicants must demonstrate personal or sponsor financial means matching the active Italian Embassy in Dhaka / VFS Global checklist (the Ministry of Interior Directive 1.3.2000 base formula is €6,079.45/year, while higher local thresholds such as €10,179.85/year have been cited in recent cycles—always verify the current embassy checklist before applying). Check cimea-diplome.it and universitaly.it for active submission windows.",
+      "The current VFS Global Bangladesh University Pre-Enrolment Checklist requires applicant and sponsor bank statements covering the previous 12 months, justifiable sources of funds, and repatriation funds or return-ticket evidence. It does not publish a fixed euro threshold (any €6,079.45/year Directive 1.3.2000 reference is only a general legal benchmark, not a confirmed Bangladesh-specific minimum), and receiving a scholarship does not remove the requirement to prove financial means. Because the 10 June 2026 Embassy of Italy in Dhaka notice (listing parents, grandparents, siblings, aunts/uncles, and cousins) and the VFS checklist wording differ on sponsor scope, confirm sponsor documents directly with the Embassy/VFS before applying.",
   },
   {
     question: "How can I get a free profile evaluation?",

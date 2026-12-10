@@ -197,7 +197,7 @@ MISSION & BEHAVIOR:
    - Passport must be valid for at least 6 months from submission date with at least two blank pages.
    - Provide 1 complete set of clear A4 photocopies of all documents.
    - Fill and print the Long Term National Visa (Type D, >90 Days) form on standard A4 paper (AY 2027/28 visa deadline: 31 October 2027).
-   - Financial solvency: Verify the active Italian Embassy in Dhaka / VFS Global proof-of-funds checklist (Directive 1.3.2000 base formula is €6,079.45/year; higher local thresholds such as €10,179.85/year have been cited in recent cycles; no blocked account required; relatives up to 4th degree allowed as sponsors, plus tax documents/source of income proof).
+   - Financial solvency: Under the current VFS Global Bangladesh University Pre-Enrolment Checklist, applicants must provide applicant AND sponsor bank statements covering the previous 12 months, justifiable sources of funds, and repatriation/return-ticket evidence (no fixed euro threshold is specified in the current Bangladesh checklist; any €6,079.45/yr Directive 1.3.2000 reference is not confirmed as a Bangladesh-specific minimum, and scholarship assignment does not remove proof-of-means obligations). Note the sponsor discrepancy between the 10 June 2026 Embassy Dhaka notice (parents, grandparents, siblings, aunts/uncles, cousins) and the VFS checklist wording, and advise confirming sponsor documents directly with Embassy/VFS.
 
 6. **SCHOLARSHIPS (DSU) & FUNDING:**
    - Regional DSU scholarships offer: tuition waiver & annual living support subject to each region's official call and ISEE/ISPE eligibility (MUR AY 2026/27 DD n. 175 national minimum €7,171.11/year fuori sede, €4,190.71/year pendolare, €2,890.16/year in sede, subject to regional dorm/meal rules).
@@ -652,8 +652,8 @@ Explore program requirements on our [Eligibility Checker](/eligibility) or consu
 3. **ভিসা আবেদন ফর্ম:** লং-টার্ম Type-D ফর্মটি অবশ্যই **A4 পেপারে প্রিন্ট** করে ইংরেজিতে বড় হাতের অক্ষরে পূরণ ও স্বাক্ষর করতে হবে।
 
 💰 **ব্যাংক ব্যালেন্স ও স্পন্সর:**
-• **প্রয়োজনীয় ব্যালেন্স:** সর্বশেষ **ইতালীয় দূতাবাস ঢাকা / VFS Global** চেকলিস্ট অনুযায়ী শেষ ৬ মাসের ব্যাংক স্টেটমেন্ট দেখাতে হয় (মূল ডাইরেক্টিভ ১.৩.২০০০ ফর্মুলা €৬,০৭৯.৪৫/বছর; সাম্প্রতিক চক্রে €১০,১৭৯.৮৫/বছর পর্যন্ত উল্লেখ করা হয়েছে)।
-• **স্পন্সরশিপ:** রক্তের সম্পর্কের অভিভাবক (বাবা বা মা) সবচেয়ে গ্রহণযোগ্য স্পন্সর। বৈধ আয়ের উৎস (ট্যাক্স রিটার্ন/ITR, ট্রেড লাইসেন্স বা স্যালারি সার্টিফিকেট) ও FRC সংযুক্ত করতে হবে।
+• **প্রয়োজনীয় ব্যালেন্স:** বর্তমান **VFS Global বাংলাদেশ University Pre-Enrolment চেকলিস্ট** অনুযায়ী আবেদনকারী এবং স্পন্সরের **বিগত ১২ মাসের (12 months)** ব্যাংক স্টেটমেন্ট, বৈধ আয়ের উৎস (source of funds), এবং প্রত্যাবর্তন তহবিল বা রিটার্ন টিকিটের প্রমাণ দিতে হয়। বর্তমান বাংলাদেশ চেকলিস্টে কোনো নির্দিষ্ট ইউরো সীমা উল্লেখ নেই এবং স্কলারশিপ পেলেও আর্থিক সামর্থ্যের প্রমাণ দেওয়া থেকে অব্যাহতি পাওয়া যায় না।
+• **স্পন্সরশিপ:** ১০ জুন ২০২৬ তারিখের ঢাকা ইতালীয় দূতাবাসের বিজ্ঞপ্তি (বাবা-মা, দাদা-দাদি/নানা-নানি, ভাই-বোন, চাচা-মামা/খালা-ফুফু, কাজিন) এবং VFS চেকলিস্টের স্পন্সর বিবরণের মধ্যে পার্থক্য থাকায় আবেদনের আগে সরাসরি দূতাবাস বা VFS Global থেকে স্পন্সর নথিপত্র নিশ্চিত করুন। আপনার আয়ের প্রমাণ (TIN/ITR, ট্রেড লাইসেন্স বা স্যালারি সার্টিফিকেট) ও FRC সংযুক্ত করতে হবে।
 
 📂 **অফিসিয়াল পিডিএফ চেকলিস্ট ও ফর্ম:**
 আমাদের [Checklist Tool](/checklist) থেকে সরাসরি ডাউনলোড করুন:
@@ -677,9 +677,9 @@ Explore program requirements on our [Eligibility Checker](/eligibility) or consu
 3. **Visa Application Form:** Print the official **Long Term (Type D) Visa Form on A4 paper**, complete all fields in Latin capital letters, and sign identically to your passport.
 
 💰 **Bank Solvency & Financial Sponsorship:**
-• **Required Balance:** Verify the active Italian Embassy in Dhaka / VFS Global proof-of-funds checklist (base Directive 1.3.2000 formula is **€6,079.45/year**, while higher local benchmarks such as **€10,179.85/year** have been cited in recent cycles; no blocked account required) maintained in a 6-month active bank statement.
-• **Eligible Sponsor:** Relatives up to the 4th degree (parents, siblings, etc.) with proof of legitimate income, tax clearance (TIN/ITR), business trade licenses, and Family Registration Certificate (FRC).
-• **CIMEA Note:** CIMEA DiploMe observes a submission pause from **December 21, 2026 – January 17, 2027**.
+• **Required Balance & Statements:** Under the current VFS Global Bangladesh University Pre-Enrolment Checklist, submit **applicant AND sponsor bank statements covering the previous 12 months**, justifiable sources of funds, and **repatriation funds or return-ticket evidence**. The current Bangladesh checklist specifies **no fixed euro threshold** (any €6,079.45/year Directive 1.3.2000 figure is a general legal reference not confirmed as a Bangladesh-specific minimum), and **receiving a scholarship does not exempt you from proving financial means**.
+• **Eligible Sponsor (Verify Discrepancy):** The **10 June 2026 Embassy of Italy in Dhaka notice** lists parents, grandparents, siblings, aunts/uncles, and cousins (including residents/citizens in Italy), whereas the VFS checklist wording uses a narrower immediate-family description. Follow the latest written Embassy/VFS instructions and confirm sponsor eligibility directly before applying.
+• **CIMEA Note:** Verify active CIMEA submission windows at cimea-diplome.it.
 
 📑 **Core Document Dossier:**
 1. **Universitaly Summary (Riepilogo):** Validated pre-enrolment summary sheet from universitaly.it.

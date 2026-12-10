@@ -232,7 +232,7 @@ function Checklist() {
           </h3>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <a
-              href="https://assets.ctfassets.net/xxg4p8gt3sg6/6EJ2OKgv0gUVkTPBrrFKH2/6846d8e569a0b1420c2047af1bc2244e/Study_-_University_pre-enrolment.pdf"
+              href="https://visa.vfsglobal.com/one-pager/italy/bangladesh/english/pdf/STUDY-VISA-University-pre-enrolment_updated.pdf"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
@@ -242,6 +242,32 @@ function Checklist() {
                 <span className="truncate">Checklist for Study (University Pre-Enrolment) (PDF)</span>
               </div>
               <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">PDF ↗</span>
+            </a>
+
+            <a
+              href="https://ambdhaka.esteri.it/it/news/dall_ambasciata/2026/06/comunicato-avviso-per-i-richiedenti-visto-per-studio/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <span className="text-base text-primary group-hover:scale-110 transition-transform">🏛️</span>
+                <span className="truncate">Embassy of Italy Dhaka Notice (10 June 2026)</span>
+              </div>
+              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">Notice ↗</span>
+            </a>
+
+            <a
+              href="https://visa.vfsglobal.com/one-pager/italy/bangladesh/english/index.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <span className="text-base text-primary group-hover:scale-110 transition-transform">🌐</span>
+                <span className="truncate">VFS Global Bangladesh Study Visa Info</span>
+              </div>
+              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">Portal ↗</span>
             </a>
 
             <a

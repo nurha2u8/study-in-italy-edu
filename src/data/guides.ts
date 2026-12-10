@@ -133,7 +133,7 @@ export const guides: Guide[] = [
           "☐ Entrance test report (CISIA English TOLC, SAT, GRE) where required by the Bando",
           "☐ Validated Universitaly pre-enrolment summary (Riepilogo)",
           "☐ Legalized academic qualification: Declaration of Value (DOV) from the Italian Embassy OR CIMEA Statement of Comparability + Verification (note: CIMEA DiploMe submission pause runs December 21, 2026 – January 17, 2027)",
-          "☐ Financial solvency documents (6-month active bank statement meeting the active Italian Embassy in Dhaka / VFS Global proof-of-funds checklist — base Directive 1.3.2000 formula is €6,079.45/year, while higher local thresholds such as €10,179.85/year have been cited in recent cycles; always verify current embassy requirements before filing)",
+          "☐ Financial solvency documents: applicant AND sponsor bank statements covering the previous 12 months, justifiable sources of funds, and repatriation funds / return-ticket evidence. Note: the current Bangladesh University Pre-Enrolment checklist does not specify a fixed euro threshold (general Directive 1.3.2000 reference €6,079.45/yr is not confirmed by the checklist as a Bangladesh-specific rule), and receiving/applying for a scholarship does NOT exempt you from proving financial means. Sponsor rules differ between the 10 June 2026 Embassy Dhaka notice (parents, grandparents, siblings, aunts/uncles, cousins) and the VFS checklist wording ('immediate family member...'); confirm your sponsor documents directly with Embassy/VFS.",
           "☐ Valid Schengen travel health insurance (€30,000 emergency medical coverage)",
           "☐ Confirmed accommodation proof in Italy (residence contract, tenancy agreement, or host declaration)",
           "☐ Verifiable flight itinerary / dummy ticket with active PNR"
@@ -151,7 +151,9 @@ export const guides: Guide[] = [
       { label: "Universitaly Official Portal", url: "https://www.universitaly.it/" },
       { label: "CIMEA Diplome Portal", url: "https://www.cimea-diplome.it/" },
       { label: "DOV vs CIMEA Legalisation Guide", url: "/guides/declaration-of-value-dov" },
-      { label: "Embassy Study Visa Checklist (PDF)", url: "https://assets.ctfassets.net/xxg4p8gt3sg6/6EJ2OKgv0gUVkTPBrrFKH2/6846d8e569a0b1420c2047af1bc2244e/Study_-_University_pre-enrolment.pdf" }
+      { label: "VFS Bangladesh Pre-Enrolment Checklist (PDF)", url: "https://visa.vfsglobal.com/one-pager/italy/bangladesh/english/pdf/STUDY-VISA-University-pre-enrolment_updated.pdf" },
+      { label: "Embassy of Italy in Dhaka — 10 June 2026 Notice", url: "https://ambdhaka.esteri.it/it/news/dall_ambasciata/2026/06/comunicato-avviso-per-i-richiedenti-visto-per-studio/" },
+      { label: "VFS Global Bangladesh — Study Visa Info", url: "https://visa.vfsglobal.com/one-pager/italy/bangladesh/english/index.html" }
     ],
   },
   {
@@ -249,7 +251,7 @@ export const guides: Guide[] = [
         "4. University admission / offer letter from an Italian public university.",
         "5. Mandatory English proficiency: Official IELTS TRF (minimum 6.0 overall) or TOEFL iBT.",
         "6. Legalized academic qualification: Declaration of Value (DOV) from the Italian Embassy OR CIMEA Statement of Comparability + Statement of Verification.",
-        "7. Personal and family financial solvency: 6-month active bank statements meeting the active Italian Embassy in Dhaka / VFS Global proof-of-funds checklist (base Directive 1.3.2000 formula is €6,079.45/year; higher local benchmarks such as €10,179.85/year have been cited in recent cycles—verify the current embassy checklist), sponsor affidavit of support, proof of family income/business, tax clearance (TIN/ITR), and Family Registration Certificate (FRC).",
+        "7. Personal and sponsor financial solvency: bank statements for BOTH the applicant and the sponsor covering the previous 12 months, supporting evidence of financial solvency and justifiable sources of funds, plus repatriation funds / return-ticket evidence. Note: the current Bangladesh pre-enrolment checklist does not specify a fixed euro threshold (any general €6,079.45/year Directive 1.3.2000 reference is not confirmed as a current Bangladesh-specific minimum), and scholarship assignment does NOT remove the requirement to prove financial means. Because the 10 June 2026 Embassy notice (listing parents, grandparents, siblings, aunts/uncles, cousins) and the VFS checklist wording differ on sponsor scope, follow the latest written Embassy/VFS instructions and confirm sponsor eligibility directly before applying.",
         "8. Accommodation proof in Italy: Confirmed university residence contract, private tenancy agreement, or registered Host Declaration (Dichiarazione di Ospitalità).",
         "9. Valid travel health insurance: Minimum €30,000 Schengen medical coverage covering emergency hospitalization and repatriation for the initial stay.",
         "10. Flight itinerary / reservation: Verifiable booking with active PNR matching course start dates."
@@ -266,7 +268,9 @@ export const guides: Guide[] = [
       ] },
     ],
     links: [
-      { label: "Checklist for Study (University Pre-Enrolment) (PDF)", url: "https://assets.ctfassets.net/xxg4p8gt3sg6/6EJ2OKgv0gUVkTPBrrFKH2/6846d8e569a0b1420c2047af1bc2244e/Study_-_University_pre-enrolment.pdf" },
+      { label: "Checklist for Study (University Pre-Enrolment) (PDF)", url: "https://visa.vfsglobal.com/one-pager/italy/bangladesh/english/pdf/STUDY-VISA-University-pre-enrolment_updated.pdf" },
+      { label: "Embassy of Italy in Dhaka — 10 June 2026 Notice", url: "https://ambdhaka.esteri.it/it/news/dall_ambasciata/2026/06/comunicato-avviso-per-i-richiedenti-visto-per-studio/" },
+      { label: "VFS Global Bangladesh — Study Visa Info", url: "https://visa.vfsglobal.com/one-pager/italy/bangladesh/english/index.html" },
       { label: "Long Term (Type D, >90 Days) Visa Application Form (PDF)", url: "https://assets.ctfassets.net/xxg4p8gt3sg6/5AanIIEbAj8M0u9U5q5gc4/a7fb40356daf586dadb5fc5abbdb3e5b/visa-d-long-term.pdf" },
       { label: "Checklist for Study (Internship / Tirocinio) (PDF)", url: "https://assets.ctfassets.net/xxg4p8gt3sg6/6JrqGCgUEzKs8lEw33B0Lh/45c90ef3e9165026e9efbb0022d5e365/study_-_internship.pdf" },
       { label: "Checklist for Study (Single Courses, Student Exchange & Post-Graduation) (PDF)", url: "https://assets.ctfassets.net/xxg4p8gt3sg6/6gjHrbFijnoGZmkDvsvG5V/71496088024153f68a784e8823851367/Study_-_single_course.pdf" },
