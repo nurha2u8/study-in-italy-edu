@@ -105,7 +105,7 @@ function generateLocalChecklist(u: Uni, level: string, status: Status, sources: 
     add(
       "3. Regional Scholarship & Financial Aid",
       `Apply for regional DSU scholarship in ${u.region}`,
-      `Submit your regional scholarship application online to qualify for university tuition fee waiver, free cafeteria meals, and up to €7,800/year cash stipend.`,
+      `Submit your regional DSU scholarship application online according to ${u.region}'s official bando (tuition waivers, meals/accommodation, and stipends vary by region; MUR AY 2026/27 national reference minimums start from €2,890.16 in sede to €7,171.11 fuori sede).`,
       ["Study in Italy", "official website"]
     );
   }
