@@ -1,0 +1,270 @@
+import { createServerFn } from "@tanstack/react-start";
+import unis from "@/data/universities.json";
+import { uniFacts, cityLife, NATIONAL } from "@/data/student-life";
+import { guides } from "@/data/guides";
+import { callAgentRouter } from "@/lib/agentrouter";
+import { checkRateLimit, SECURITY_TIERS, getClientIpFromContext, validatePayloadSize } from "@/lib/rate-limiter";
+
+type Uni = { slug: string; name: string; city: string; region: string; website: string; source_url?: string | null };
+export type Status = "researching" | "applied" | "offer" | "visa" | "arrived";
+export type ChecklistItem = { phase: string; task: string; detail: string; sources: { title: string; url: string }[] };
+export type ChecklistResult = { university: string | null; items: ChecklistItem[]; error: string | null };
+
+const STATUS_TEXT: Record<Status, string> = {
+  researching: "still researching / not applied yet",
+  applied: "applied, waiting for the admission result",
+  offer: "received an offer/admission letter, not yet applied for visa",
+  visa: "visa applied or approved, preparing to travel",
+  arrived: "already arrived in Italy",
+};
+
+function buildSources(u: Uni) {
+  const s: { title: string; url: string }[] = [];
+  const add = (title: string, url: string | null | undefined) => { if (url) s.push({ title, url }); };
+  add(`${u.name} – official website`, u.website);
+  add(`${u.name} – programmes / application portal`, u.source_url);
+  const f = uniFacts(u.slug);
+  add(`${u.name} – housing`, f?.housing_url);
+  add(`${u.name} – international office`, f?.intl_office_url);
+  const c = cityLife(u.city);
+  add(`${u.city} transit${c?.transit?.operator ? ` (${c.transit.operator})` : ""}`, c?.transit?.operator_url);
+  add(`Agenzia delle Entrate office – ${u.city}`, c?.agenzia_entrate?.url);
+  add(`Questura – ${u.city}`, c?.questura?.url);
+  add("Codice fiscale for non-residents (Agenzia delle Entrate)", NATIONAL.codiceFiscaleUrl);
+  add("Permesso di soggiorno portal", NATIONAL.permessoUrl);
+  add("National health service (SSN) for foreigners", NATIONAL.ssnUrl);
+  add("Universitaly – pre-enrolment & visa", "https://www.universitaly.it/");
+  add("Study in Italy (Ministry of Foreign Affairs)", "https://studyinitaly.esteri.it/");
+  add("Italian visa requirements (Visto per l'Italia)", "https://vistoperitalia.esteri.it/");
+  add("CIMEA – qualification recognition", "https://www.cimea.it/");
+  for (const g of guides) add(`Our guide: ${g.title}`, `/guides/${g.slug}`);
+  add(`Our ${u.name} student-life guide`, `/blog/${u.slug}`);
+  return s;
+}
+
+function findSourcesByKeywords(sources: { title: string; url: string }[], keywords: string[]) {
+  return sources.filter((s) => keywords.some((k) => s.title.toLowerCase().includes(k.toLowerCase())));
+}
+
+function generateLocalChecklist(u: Uni, level: string, status: Status, sources: { title: string; url: string }[]): ChecklistItem[] {
+  const lvl = level === "bachelors" ? "Bachelor's" : level === "masters" ? "Master's" : "PhD";
+  const items: ChecklistItem[] = [];
+
+  const add = (phase: string, task: string, detail: string, searchKeywords: string[]) => {
+    let matched = findSourcesByKeywords(sources, searchKeywords);
+    if (!matched.length) matched = [sources[0]!];
+    items.push({ phase, task, detail, sources: matched.slice(0, 3) });
+  };
+
+  // 1. Research & Preparation
+  if (status === "researching") {
+    add(
+      "1. Research & Preparation",
+      `Review ${u.name} ${lvl} entry requirements`,
+      `Verify admission prerequisites, minimum CGPA/GPA, accepted English certifications (IELTS or MOI), and official application call intake deadlines for ${lvl} studies.`,
+      ["programmes", "official website", "qualification"]
+    );
+    add(
+      "1. Research & Preparation",
+      "Prepare Europass CV and Motivation Letter",
+      "Format your academic curriculum vitae following the standard European Europass format and write a clear, personalized letter of motivation tailored to your curriculum.",
+      ["official website", "Our guide"]
+    );
+    add(
+      "1. Research & Preparation",
+      `Submit online application on ${u.name} portal`,
+      `Upload your academic transcripts, degree certificate, English proof, passport, and recommendation letters on the official university portal.`,
+      ["programmes", "official website"]
+    );
+  }
+
+  // 2. Academic Recognition & Universitaly
+  if (status === "researching" || status === "applied") {
+    add(
+      "2. Qualification Recognition & Universitaly",
+      "Obtain DOV (Declaration of Value) or CIMEA Statements",
+      "Apply for your Declaration of Value (DOV) via Education Board + MOFA attestation and VFS Dhaka, OR order digital Statement of Comparability + Verification on CIMEA Diplome (accepted by all 47 Italian public universities).",
+      ["CIMEA", "Universitaly", "Our guide"]
+    );
+    add(
+      "2. Qualification Recognition & Universitaly",
+      "Submit Universitaly pre-enrolment application",
+      `Create an account on the Universitaly portal (universitaly.it), upload your ${u.name} admission letter, and request embassy pre-enrolment validation.`,
+      ["Universitaly", "Study in Italy"]
+    );
+  }
+
+  // 3. Scholarship & Financial Aid (DSU)
+  if (status === "researching" || status === "applied" || status === "offer") {
+    add(
+      "3. Regional Scholarship & Financial Aid",
+      "Gather ISEE Parificato documentation in Bangladesh",
+      `Prepare your family income certificates, property ownership valuation, bank balance certificate as of Dec 31, and FRC, translated into Italian and legalized by the Ministry of Foreign Affairs.`,
+      ["Study in Italy", "Our guide"]
+    );
+    add(
+      "3. Regional Scholarship & Financial Aid",
+      `Apply for regional DSU scholarship in ${u.region}`,
+      `Submit your regional scholarship application online to qualify for university tuition fee waiver, free cafeteria meals, and up to €7,800/year cash stipend.`,
+      ["Study in Italy", "official website"]
+    );
+  }
+
+  // 4. Visa Application
+  if (status === "applied" || status === "offer" || status === "visa") {
+    add(
+      "4. Italian Student Visa (National Type D)",
+      "Verify mandatory IELTS 6.0 score (Embassy requirement)",
+      "Important: Even if the university offered admission based on English Medium of Instruction (MOI), the Embassy of Italy in Dhaka and VFS Global strictly enforce an IELTS Academic score of at least 6.0 (or TOEFL iBT equivalent) for Type D Study Visa applications.",
+      ["Visto per l'Italia", "Our guide"]
+    );
+    add(
+      "4. Italian Student Visa (National Type D)",
+      "Download official VFS Study Checklist & D-Type Form on A4 paper",
+      "Download the official Embassy/VFS study checklist and Long-Term Type D Visa Form. Print on standard A4 paper, prepare one complete photocopy set on A4 paper, and verify your passport is valid for at least 6 months.",
+      ["Visto per l'Italia", "Universitaly"]
+    );
+    add(
+      "4. Italian Student Visa (National Type D)",
+      "Book embassy/consulate visa appointment at VFS Global",
+      "Book your National Visa (Type D - Study) appointment at the Italian Embassy or official VFS Global Italy center in Dhaka.",
+      ["Visto per l'Italia", "Universitaly"]
+    );
+    add(
+      "4. Italian Student Visa (National Type D)",
+      "Assemble financial solvency proof and accommodation dossier",
+      "Assemble required personal financial means (approx €6,000–€8,500 in personal bank balance), valid passport, Universitaly summary sheet, and proof of initial accommodation in Italy.",
+      ["Visto per l'Italia", "housing"]
+    );
+  }
+
+  // 5. Pre-Departure
+  if (status === "offer" || status === "visa") {
+    add(
+      "5. Pre-Departure & Logistics",
+      `Secure accommodation in ${u.city}`,
+      `Explore university student residences, private student flats, or shared rooms in ${u.city} and secure an official contract for visa and settlement.`,
+      ["housing", "student-life"]
+    );
+    add(
+      "5. Pre-Departure & Logistics",
+      "Pack legalized original certificates & book flights",
+      "Carry all original legalized educational certificates, CIMEA PDFs, visa copy, passport photos, and Euro cash in your carry-on baggage.",
+      ["Our guide", "student-life"]
+    );
+  }
+
+  // 6. Arrival in Italy
+  if (status === "visa" || status === "arrived") {
+    add(
+      "6. First Week in Italy",
+      `Obtain Codice Fiscale in ${u.city}`,
+      `Visit the Agenzia delle Entrate office in ${u.city} with your passport and visa to receive your official Italian tax identification number.`,
+      ["Codice fiscale", "Agenzia delle Entrate"]
+    );
+    add(
+      "6. First Week in Italy",
+      "Apply for Permesso di Soggiorno within 8 days",
+      `Pick up the 'kit giallo' at any Poste Italiane post office, complete the residence permit form, pay the postal bollettino, and attend your fingerprinting appointment at Questura.`,
+      ["Permesso di soggiorno", "Questura"]
+    );
+    add(
+      "6. First Week in Italy",
+      `Get Italian SIM card and ${u.city} public transport pass`,
+      `Activate a local Italian mobile carrier plan (e.g. Iliad, TIM, Vodafone) and purchase a discounted monthly student transit pass.`,
+      ["transit", "student-life"]
+    );
+  }
+
+  // 7. University Matriculation & Healthcare
+  if (status === "visa" || status === "arrived") {
+    add(
+      "7. University Enrolment & Healthcare",
+      `Complete in-person matriculation at ${u.name}`,
+      `Present your original legalized academic degrees, CIMEA statements, and visa at the International Students Desk to finalize your enrollment.`,
+      ["international office", "official website"]
+    );
+    add(
+      "7. University Enrolment & Healthcare",
+      "Register for Italian SSN public healthcare",
+      "Pay the annual student contribution via postal slip to register with the Italian National Health Service (ASL/SSN) and choose a general practitioner doctor.",
+      ["National health service", "Our guide"]
+    );
+    add(
+      "7. University Enrolment & Healthcare",
+      "Open an Italian IBAN bank account",
+      "Open an Italian student bank account (such as Intesa Sanpaolo, Revolut, or PostePay Evolution) to receive DSU scholarship stipends and manage finances.",
+      ["student-life", "Our guide"]
+    );
+  }
+
+  return items;
+}
+
+export const generateChecklist = createServerFn({ method: "POST" })
+  .validator((d: { slug: string; level: string; status: Status; notes: string }) => ({
+    slug: String(d?.slug ?? ""),
+    level: ["bachelors", "masters", "phd"].includes(d?.level) ? d.level : "masters",
+    status: (Object.keys(STATUS_TEXT) as Status[]).includes(d?.status) ? d.status : "researching",
+    notes: String(d?.notes ?? "").slice(0, 400),
+  }))
+  .handler(async ({ data }): Promise<ChecklistResult> => {
+    try {
+      if (!validatePayloadSize(data, 8192)) {
+        return { university: null, items: [], error: "Request payload exceeds allowed limit." };
+      }
+
+      const clientIp = await getClientIpFromContext();
+      const limit = checkRateLimit(clientIp, SECURITY_TIERS.GENERAL_FUNCTIONS);
+      if (!limit.allowed) {
+        return {
+          university: null,
+          items: [],
+          error: `Too many requests. Please wait ${limit.retryAfterSeconds} seconds before generating another checklist.`,
+        };
+      }
+
+      const u = (unis as Uni[]).find((x) => x.slug === data.slug) || (unis as Uni[])[0];
+      if (!u) return { university: null, items: [], error: "Please pick a university from the list." };
+      const sources = buildSources(u);
+
+      // Deterministic high-speed official baseline
+      const localItems = generateLocalChecklist(u, data.level, data.status, sources);
+
+      // If user provided extra notes, optionally consult AgentRouter to enrich with custom advice
+      if (data.notes && data.notes.length > 5) {
+        try {
+          const prompt = `Student is applying to ${u.name} in ${u.city}, Italy for ${data.level}.
+Current status: ${STATUS_TEXT[data.status]}.
+Student note: ${data.notes}.
+Please provide any specific additional advice for this student in 1-2 practical bullet points.`;
+
+          const aiAdvice = await callAgentRouter({
+            prompt,
+            instructions: "You are an expert Italian university admission and consular advisor. Provide concise, highly accurate advice citing official rules (Universitaly, CIMEA, DSU).",
+            model: process.env["AGENTROUTER_MODEL"] || "gpt-6.1-sol"
+          });
+
+          if (aiAdvice) {
+            localItems.unshift({
+              phase: "⭐ AI Personalized Advisor Guidance",
+              task: "Profile-Specific Action Plan",
+              detail: aiAdvice,
+              sources: [sources[0]!, sources[1] || sources[0]!],
+            });
+          }
+        } catch {
+          // fallback cleanly
+        }
+      }
+
+      return { university: u.name, items: localItems, error: null };
+    } catch (err) {
+      console.error("generateChecklist error:", err);
+      return {
+        university: null,
+        items: [],
+        error: err instanceof Error ? err.message : "Failed to generate checklist.",
+      };
+    }
+  });

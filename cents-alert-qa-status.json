@@ -1,0 +1,15 @@
+{
+  "saved": [
+    "src/lib/cents.ts",
+    "src/lib/seat-alert-delivery.ts",
+    "src/lib/seat-alert-delivery.test.ts",
+    "src/lib/seat-alerts-api.ts"
+  ],
+  "flags": [
+    "official-only-notifications",
+    "attempts-table",
+    "atomic-claims",
+    "provider-outcomes",
+    "reopening-reset"
+  ]
+}

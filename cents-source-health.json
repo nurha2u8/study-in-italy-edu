@@ -1,0 +1,70 @@
+{
+  "checkedAtUTC": "2026-12-07T10:07:29.637Z",
+  "mode": "read-only HTTP GET; no notification requests",
+  "sources": [
+    {
+      "name": "official",
+      "url": "https://testcisia.it/calendario.php?tolc=cents&lingua=inglese",
+      "checkedAtUTC": "2026-12-07T10:07:29.637Z",
+      "httpStatus": 200,
+      "recordCount": null,
+      "httpDate": "Mon, 07 Dec 2026 10:07:36 GMT",
+      "lastModified": null,
+      "sourceTimestamp": null,
+      "error": null,
+      "parserError": "No \"exports\" main defined in C:\\Users\\Asus\\Music\\study-in-italy-edu\\node_modules\\@tanstack\\react-start\\package.json",
+      "finalUrl": "https://testcisia.it/calendario.php?tolc=cents&lingua=inglese"
+    },
+    {
+      "name": "mirror",
+      "url": "https://abroadwithshariar.com/wp-json/cst/v1/board",
+      "checkedAtUTC": "2026-12-07T10:07:29.637Z",
+      "httpStatus": 200,
+      "recordCount": null,
+      "httpDate": "Mon, 07 Dec 2026 10:07:36 GMT",
+      "lastModified": null,
+      "sourceTimestamp": null,
+      "error": null,
+      "parserError": "No \"exports\" main defined in C:\\Users\\Asus\\Music\\study-in-italy-edu\\node_modules\\@tanstack\\react-start\\package.json",
+      "finalUrl": "https://abroadwithshariar.com/wp-json/cst/v1/board"
+    }
+  ],
+  "localConfiguration": {
+    "scannedFiles": [
+      ".env"
+    ],
+    "names": [
+      {
+        "name": "WABA_ID",
+        "localValuePresent": false
+      },
+      {
+        "name": "WHATSAPP_TOKEN",
+        "localValuePresent": false
+      },
+      {
+        "name": "WHATSAPP_CONFIRM_TEMPLATE",
+        "localValuePresent": false
+      },
+      {
+        "name": "WHATSAPP_CONFIRM_TEMPLATE_LANG",
+        "localValuePresent": false
+      },
+      {
+        "name": "WHATSAPP_ALERT_TEMPLATE",
+        "localValuePresent": false
+      },
+      {
+        "name": "WHATSAPP_ALERT_TEMPLATE_LANG",
+        "localValuePresent": false
+      }
+    ],
+    "DB": {
+      "name": "DB",
+      "localBindingDeclared": false,
+      "deployedBinding": "unchecked"
+    },
+    "deployedCredentials": "unchecked"
+  },
+  "parserModuleError": "No \"exports\" main defined in C:\\Users\\Asus\\Music\\study-in-italy-edu\\node_modules\\@tanstack\\react-start\\package.json"
+}

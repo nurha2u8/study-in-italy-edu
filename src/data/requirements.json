@@ -1,0 +1,1159 @@
+[
+  {
+    "slug": "padova",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: MINIMUM CGPA 3.1.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC exam required for Bachelor's (TOLC-E, TOLC-I or English TOLC)"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: MINIMUM CGPA 3.1.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://apply.unipd.it/.",
+    "sources": [
+      "https://apply.unipd.it/",
+      "https://www.unipd.it/en/requisito-linguistico-ammissione-corsi-studio-ateneo",
+      "https://www.dei.unipd.it/system/files/ICTMIME_WebVersion_2024.pdf",
+      "https://wwwassets.unipd.it/sites/default/files/pdf_imported_files/Entry%20requirements%20per%20Country_26-27%20.docx_0.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "macerata",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://apply.unimc.it/.",
+    "sources": [
+      "https://apply.unimc.it/",
+      "https://www.unimc.it/en/international/international-students/f-a-q-1",
+      "https://corsi.unimc.it/en/international-relations/how-to-enroll/admission-requirements",
+      "https://corsi.unimc.it/en/international-tourism-destination-management/how-to-enroll",
+      "https://apply.unimc.it/en_GB/courses/course/11-itourdem-international-tourism-and-destination-management",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "milano-bicocca",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://s3w.si.unimib.it/.",
+    "sources": [
+      "https://s3w.si.unimib.it/",
+      "https://en.unimib.it/study/information-international-students/access-students-international-qualification",
+      "https://apply.unimib.it/en_GB/courses/course/75-data-science",
+      "https://www.unimib.it/sites/default/files/2026-04/DATA%20SCIENCE_ENG_26_27_0.pdf",
+      "https://www.unimib.it/sites/default/files/2026-03/INTECO_call_26_27-def.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "bergamo",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://apply.unibg.it/.",
+    "sources": [
+      "https://apply.unibg.it/",
+      "https://en.unibg.it/study/enrollment/foreign-students-join-us",
+      "https://ls-me.unibg.it/en/course/admission-and-entry-requirements",
+      "https://apply.unibg.it/courses/course/18-ma-international-management-and-marketing",
+      "https://apply.unibg.it/courses/course/20-ma-management-engineering",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "pavia",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: MINIMUM 2.65 CGPA REQUIRED.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: MINIMUM 2.65 CGPA REQUIRED.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://apply.unipv.it/.",
+    "sources": [
+      "https://apply.unipv.it/",
+      "https://apply.unipv.eu/en_GB/courses/course/109-masters-degree-electrical-engineering",
+      "https://mpce.unipv.eu/requirements/",
+      "https://socialsciences.cdl.unipv.it/en/enroll/enrollment-instructions/outside-italy",
+      "https://apply.unipv.eu/en_GB/courses/course/217-masters-degree-chimica---curriculum-bio--and-nanomaterials",
+      "https://apply.unipv.eu/en_GB/courses/course/91-masters-degree-neurobiology",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "genoa",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://unige.it/en/usg/en/international-students.",
+    "sources": [
+      "https://unige.it/en/usg/en/international-students",
+      "https://unige.it/en/non-eu-students-residence-abroad-foreign-diploma/imperia",
+      "https://unige.it/en/internazionale/procedura-prevalutazione-lauree-magistrali-inglese-solo-studenti-non-eu-residenti-all",
+      "https://clat.unige.it/en/CertificazioniRiconosciute",
+      "https://corsi.unige.it/en/corsi/11965/prospective-students-requisites-assessment",
+      "https://corsi.unige.it/en/corsi/11962/prospective-students-requisites-assessment",
+      "https://corsi.unige.it/en/corsi/11917/prospective-students-admission-criteria-procedure",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "camerino",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: MINIMUM CGPA 3.0 / 75%.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: MINIMUM CGPA 3.0 / 75%.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://international.unicam.it/.",
+    "sources": [
+      "https://international.unicam.it/",
+      "https://international.unicam.it/admissions/faq",
+      "https://international.unicam.it/admissions/pre-admissions-2026-2027",
+      "https://international.unicam.it/how-to-prepare-enrolment/bsc-degree-and-one-tier-master-degree",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "turin",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://en.unito.it/studying-unito/admissions/international-students.",
+    "sources": [
+      "https://en.unito.it/studying-unito/admissions/international-students",
+      "https://www.en.unito.it/studying-unito/international-degree-seeking-students/faqs/language-requirements",
+      "https://www.globallaw.unito.it/do/documenti.pl/ShowFile?_id=q4sp&field=file&key=lT2EQgbwrQEec3oqjxIxHS0Ei6KzcmK1ZYRqe6MYKKU6Gn7SMs8vJaSZT70U&t=7548",
+      "https://apply.unito.it/it_IT/courses/course/282-economics",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "pisa",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://apply.unipi.it/.",
+    "sources": [
+      "https://apply.unipi.it/",
+      "https://didattica.di.unipi.it/en/internazionale/degrees-offered-in-english/",
+      "https://dicm.ec.unipi.it/requirements-for-admission/",
+      "https://mse.ec.unipi.it/admission/requirements-for-admission/",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "siena",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: MINIMUM CGPA 2.8 / 70% (IELTS 6.0).",
+      "ielts": "6.0 overall required",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: MINIMUM CGPA 2.8 / 70% (IELTS 6.0).",
+      "ielts": "6.0 overall required",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://apply.unisi.it/.",
+    "sources": [
+      "https://apply.unisi.it/",
+      "https://admission.unisi.it/?p=1944",
+      "https://apply.unisi.it/courses/course/38-m-economics",
+      "https://apply.unisi.it/courses/course/31-m-artificial-intelligence-and-automation-engineering",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "marche",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.univpm.it/Entra/Internazionale.",
+    "sources": [
+      "https://www.univpm.it/Entra/Internazionale",
+      "https://www.international.univpm.it/english-language-requirement/",
+      "https://www.univpm.it/Entra/Engine/RAServeFile.php/f/All._1_TABELLA_PREREQUISITO_INGLESE_%281%29.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "florence",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unifi.it/vp-10832-international-students.html.",
+    "sources": [
+      "https://www.unifi.it/vp-10832-international-students.html",
+      "https://www.susbus.unifi.it/vp-144-how-to-enroll.html",
+      "https://www.dsts.unifi.it/upload/sub/1-master-program/how%20to%20enrol/english%20language_requirement.pdf",
+      "https://www.development-lm.unifi.it/vp-117-enrollment.html",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "trento",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: MINIMUM CGPA 2.8 (English Proficiency accepted).",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: MINIMUM CGPA 2.8 (English Proficiency accepted).",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://international.unitn.it/apply.",
+    "sources": [
+      "https://international.unitn.it/apply",
+      "https://www.unitn.it/sites/default/files/2026-03/Call_for_applications_UNICORE_8.0.pdf",
+      "https://corsi.unitn.it/en/european-and-international-studies/enrollment/admission-europeans-and-equivalents",
+      "https://corsi.unitn.it/sites/cds/files/2025-12/admission-call-master-meis-26-27.pdf",
+      "https://corsi.unitn.it/sites/cds/files/2026-04/admission-call-master-miss-26-27-1.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "ca-foscari",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: MINIMUM 2.8 CGPA REQUIRED.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: MINIMUM 2.8 CGPA REQUIRED.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://apply.unive.it/.",
+    "sources": [
+      "https://apply.unive.it/",
+      "https://www.unive.it/pag/40605/",
+      "https://www.unive.it/pag/40609/",
+      "https://www.unive.it/pag/16428",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "modena",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unimore.it/en/admissions.",
+    "sources": [
+      "https://www.unimore.it/en/admissions",
+      "https://international.unimore.it/entryrequirements.html",
+      "https://www.cla.unimore.it/en/language-tests/english-b2-test-for-masters-degree-courses-taught-in-english/",
+      "https://international.unimore.it/admission.html",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "brescia",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://en.unibs.it/international/admission.",
+    "sources": [
+      "https://en.unibs.it/international/admission",
+      "https://www.unibs.it/en/international/degree-seeking-students/admission/non-eu-candidates-living-abroad/non-eu-candidates-living-abroad-masters-degrees",
+      "https://www.unibs.it/sites/default/files/2026-01/Requirements%20postgraduate%20degrees%20Eng_%2026_27.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "laquila",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.univaq.it/en/section.php?id=184.",
+    "sources": [
+      "https://www.univaq.it/en/section.php?id=184",
+      "https://www.univaq.it/en/section.php?id=2062",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "parma",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://en.unipr.it/admissions.",
+    "sources": [
+      "https://en.unipr.it/admissions",
+      "https://www.unipr.it/en/node/107129",
+      "https://www.unipr.it/sites/default/files/2026-03/Guidelines_En.pdf",
+      "https://admissions.unipr.it/courses/course/13-masters-degree-communication-engineering",
+      "https://www.unipr.it/sites/default/files/2024-04/SECOND-CYCLE%20DEGREE%20COURSES%20IN%20ENGLISH_2.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "tor-vergata",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: Programme-specific (Usually 2.8 - 3.0).",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: Programme-specific (Usually 2.8 - 3.0).",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://delphi.uniroma2.it/.",
+    "sources": [
+      "https://delphi.uniroma2.it/",
+      "https://web.uniroma2.it/en/contenuto/online-english-language-exam",
+      "https://web.uniroma2.it/en/contenuto/ict_and_internet_engineering-60574",
+      "https://economia.uniroma2.it/master-science/ba/test/734-1297/english-language-knowledge",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "trieste",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.units.it/en/prospective-students/how-apply.",
+    "sources": [
+      "https://www.units.it/en/prospective-students/how-apply",
+      "https://portale.units.it/it/internazionale/destinazione-units/degree-seeker/verifica-della-preparazione-linguistica",
+      "https://degree.units.it/en/0320107303300001/how-apply",
+      "https://degree.units.it/en/0320107307800001/how-apply",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "catania",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unict.it/en/education/international-students.",
+    "sources": [
+      "https://www.unict.it/en/education/international-students",
+      "https://www.unict.it/sites/default/files/documenti_sito/academic_curricular_and_language_requirements_26-27.pdf",
+      "https://www.unict.it/sites/default/files/ds_altri_documenti/bando_eng_con_allegati_signed_signed_0.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "sassari",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.uniss.it/en/study/enrolment.",
+    "sources": [
+      "https://www.uniss.it/en/study/enrolment",
+      "https://www.uniss.it/sites/default/files/bandi/allegato_4_certificazioni_linguistiche.pdf",
+      "https://disea.uniss.it/en/courses/corsi-di-laurea-magistrale-economia-dm-27004-attivato-nellaa-20252026",
+      "https://disea.uniss.it/it/i-nostri-corsi/accesso-ai-corsi-di-studio/modalita-di-accesso-laurea-magistrale",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "cassino",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unicas.it/internazionalizzazione/international-students/.",
+    "sources": [
+      "https://www.unicas.it/internazionalizzazione/international-students/",
+      "https://www.unicas.it/international-unicas/international-bachelor-master-and-phd-programs-enrollment-26-27-now-open/bachelors-degree-programs/economics-and-business/pre-admission/admission-requirement/",
+      "https://www.unicas.it/international-unicas/international-bachelor-master-and-phd-programs/masters-degree-programs/economics-and-entrepreneurship/pre-admission/admission-requirements/",
+      "https://www.civil-environmental-engineering.unicas.it/home/master-degree/enrollment",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "tuscia",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unitus.it/en/international/.",
+    "sources": [
+      "https://www.unitus.it/en/international/",
+      "https://www.unitus.it/en/international/faqs-for-international-students/",
+      "https://www.unitus.it/en/courses/second-cycle-degree/security-and-human-rights/",
+      "https://www.unitus.it/en/courses/second-cycle-degree/management-finance-and-controlling/",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "verona",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: MINIMUM 3.0 CGPA REQUIRED.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: MINIMUM 3.0 CGPA REQUIRED.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.univr.it/en/international-students.",
+    "sources": [
+      "https://www.univr.it/en/international-students",
+      "https://cdn.docs.univr.it/documenti/Concorso/bando/bando847622.pdf",
+      "https://cdn.docs.univr.it/documenti/Concorso/bando/bando992939.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "calabria",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://unical.portaleamministrazionetrasparente.it/.",
+    "sources": [
+      "https://unical.portaleamministrazionetrasparente.it/",
+      "https://www.unical.it/media/medias/2026/UNICALADMISSION_-_HOW_TO_APPLY.pdf",
+      "https://corsi.unical.it/lm/artificial-intelligence-and-computer-science/admissioninfo/",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "messina",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://international.unime.it/.",
+    "sources": [
+      "https://international.unime.it/",
+      "https://international.unime.it/study-us/application-and-admission/english-language-requirements",
+      "https://international.unime.it/study-us/prior-learning-assessment/basic-knowledge-assessment",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "roma-tre",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.uniroma3.it/en/study/foreign-students/.",
+    "sources": [
+      "https://www.uniroma3.it/en/study/foreign-students/",
+      "https://www.uniroma3.it/int/wp-content/uploads/file_locked/2026/06/GUIDE-HOW-TO-APPLY-ENG-2026-27.pdf",
+      "https://giurisprudenza.uniroma3.it/en/study/educational-offer/master-in-legal-sciences/how-to-enroll/",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "campania",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unicampania.it/index.php/english.",
+    "sources": [
+      "https://www.unicampania.it/index.php/english",
+      "https://unicampania.it/RPP/RGCSS/Concorso_DISTABIF_2026_2027/Data_Analytics/Bando_Data_Analytics_non_UE_26_27_EN.pdf",
+      "https://www.scienzepolitiche.unicampania.it/didattica/corsi-di-studio/international-relations-and-organizations/2-non-categorizzato/385-preliminary-assessment-test-details",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "foggia",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unifg.it/en.",
+    "sources": [
+      "https://www.unifg.it/en",
+      "https://www.unifg.it/en/study/degree-courses/enrollment-guide/enrollment-international-students",
+      "https://www.unifg.it/en/study/degree-courses/masters-degrees",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "federico-ii",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unina.it/didattica/sportello-studenti/studenti-internazionali.",
+    "sources": [
+      "https://www.unina.it/didattica/sportello-studenti/studenti-internazionali",
+      "https://eeit.dieti.unina.it/index.php/admission/language-requisites",
+      "https://www.master-seas40.unina.it/application-and-admission/admission-requirements/",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "parthenope",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.uniparthenope.it/en/.",
+    "sources": [
+      "https://www.uniparthenope.it/en/",
+      "https://international.uniparthenope.it/how-to-enrol/",
+      "https://international.uniparthenope.it/all-courses/fashion-art-food-management/",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "palermo",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unipa.it/strutture/orientamento/internazionalizzazione/.",
+    "sources": [
+      "https://www.unipa.it/strutture/orientamento/internazionalizzazione/",
+      "https://www.unipa.it/mobilita/en/new-students/admission-requirements/",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "perugia",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unipg.it/en/international-students.",
+    "sources": [
+      "https://www.unipg.it/en/international-students",
+      "https://www.unipg.it/en/international-students/becoming-a-unipg-student/language-requirements",
+      "https://dsa3.unipg.it/en/students/graduate-students/agricultural-and-environmental-biotechnology/how-to-apply",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "teramo",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT (English Proficiency accepted).",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unite.it/English/.",
+    "sources": [
+      "https://www.unite.it/English/",
+      "https://www.unite.it/UniTE/Corsi_di_studio/Business_Management_L18/Business_Management_Admission_requirements",
+      "https://www.unite.it/English/Studying_at_UniTe/How_to_apply",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "polimi",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: MINIMUM CGPA 3.3 (Engineering 3.3, Architecture 3.1).",
+      "ielts": "6.0 - 6.5 overall",
+      "ielts_nblt": "No band less than 5.5 (MOI accepted for qualified curricula)",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: MINIMUM CGPA 3.3 (Engineering 3.3, Architecture 3.1).",
+      "ielts": "6.0 - 6.5 overall",
+      "ielts_nblt": "No band less than 5.5 (MOI accepted for qualified curricula)",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.polimi.it/en/international-prospective-students.",
+    "sources": [
+      "https://www.polimi.it/en/international-prospective-students",
+      "https://www.polimi.it/en/students/language-requirements/students-of-an-english-language-laurea-study-programme",
+      "https://www.polimi.it/en/students/language-requirements/students-of-laurea-magistrale-study-programmes",
+      "https://www.polimi.it/en/prospective-students/how-to-apply/admission-to-laurea-magistrale/foreign-qualification/requirements",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "polito",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: Minimum 2.8 CGPA (English Proficiency accepted).",
+      "ielts": "6.0 - 6.5 overall",
+      "ielts_nblt": "No band less than 5.5 (MOI accepted for qualified curricula)",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: Minimum 2.8 CGPA (English Proficiency accepted).",
+      "ielts": "6.0 - 6.5 overall",
+      "ielts_nblt": "No band less than 5.5 (MOI accepted for qualified curricula)",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.polito.it/en/education/applying-studying-graduating/admissions-and-enrolment.",
+    "sources": [
+      "https://www.polito.it/en/education/applying-studying-graduating/admissions-and-enrolment",
+      "https://www.polito.it/sites/default/files/2026-01/Tabella_23_09_2019_agg_gen26_eng_0.pdf",
+      "https://www.polito.it/sites/default/files/2026-03/Annex%201_TABELLA%20REQUISITI%20LM%202627.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "bolzano",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unibz.it/en/applicants/.",
+    "sources": [
+      "https://www.unibz.it/en/applicants/",
+      "https://www.unibz.it/en/applicants/studying-at-unibz",
+      "https://www.unibz.it/en/applicants/international/international-degree-seeking-applicants",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "ferrara",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unife.it/en/admissions.",
+    "sources": [
+      "https://www.unife.it/en/admissions",
+      "https://corsi.unife.it/en/lm-economics/enrolling/admission-and-enrolment/international-students-admission",
+      "https://corsi.unife.it/en/lm-economics/enrolling/admission-and-enrolment/admissions-it/entry-requirements",
+      "https://www.unife.it/economia/lm.economics/future-student/AdmissionrequirementsLM_Economics.docx1trad.pdf/at_download/file",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "bologna",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://studenti.unibo.it/.",
+    "sources": [
+      "https://studenti.unibo.it/",
+      "https://www.unibo.it/en/study/enrolment-fees-and-other-procedures/language-requirement-for-programme-enrolment",
+      "https://corsi.unibo.it/2cycle/TelecommunicationsEngineering/how-to-enrol",
+      "https://corsi.unibo.it/2cycle/InternationalPoliticsEconomics/how-to-enrol",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "sapienza",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: Programme-specific (IELTS 6.0+ required).",
+      "ielts": "6.0 overall required",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: Programme-specific (IELTS 6.0+ required).",
+      "ielts": "6.0 overall required",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.uniroma1.it/en/pagina/international-admissions-0.",
+    "sources": [
+      "https://www.uniroma1.it/en/pagina/international-admissions-0",
+      "https://www.uniroma1.it/sites/default/files/field_file_allegati/language_requirements_sapienza_2026.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "insubria",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: DIFFERENT CGPA REQUIREMENTS.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: DIFFERENT CGPA REQUIREMENTS.",
+      "ielts": "6.0 overall",
+      "ielts_nblt": "No band less than 5.5",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.uninsubria.eu/.",
+    "sources": [
+      "https://www.uninsubria.eu/",
+      "https://www.uninsubria.eu/services/uninsubria-living/enrollment-and-applications/enrollment-procedures/assessment-personal",
+      "https://www.uninsubria.eu/sites/sten/files/2025-03/Presentazione%20foreign%20students%20%281%29.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "milan",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.unimi.it/en/study/enrolment.",
+    "sources": [
+      "https://www.unimi.it/en/study/enrolment",
+      "https://www.unimi.it/sites/default/files/2025-06/NEW_certificazioniENG_June2025ENG.pdf",
+      "https://www.unimi.it/en/study/language-proficiency/placement-tests-and-english-courses/english-requirements-masters-degree-courses",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "poliba",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.poliba.it/en/international.",
+    "sources": [
+      "https://www.poliba.it/en/international",
+      "https://www.poliba.it/en/inglese-b2-lauree-magistrali",
+      "https://www.poliba.it/sites/default/files/regolamenti/regolamentodidattico/LM/Reg.LM32.ComputerScienceEng.A.Y.2026-27.pdf",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "bari",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.uniba.it/en.",
+    "sources": [
+      "https://www.uniba.it/en",
+      "https://www.uniba.it/en/courses/decision-science/the-course/foreign-students-1",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "basilicata",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://portale.unibas.it/site/home.html.",
+    "sources": [
+      "https://portale.unibas.it/site/home.html",
+      "https://portale.unibas.it/site/home/studenti/ammissione-studenti-stranieri/articolo13355.html",
+      "https://diuss.unibas.it/site/home/didattica/offerta-didattica/articolo31013428.html",
+      "https://www.universitaly.it/"
+    ]
+  },
+  {
+    "slug": "upo",
+    "bachelor": {
+      "gpa": "High school diploma / 12 years of education. Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "English Proficiency Certificate / Medium of Instruction (MOI) accepted by most departments or CEFR B2 certificate (Duolingo, Cambridge, TOEFL iBT).",
+      "tests": "TOLC may be recommended or optional depending on programme"
+    },
+    "master": {
+      "gpa": "Relevant Bachelor's degree (180 ECTS equivalent). Minimum required: NO CGPA REQUIREMENT.",
+      "ielts": "6.0 overall or English Medium of Instruction (MOI) Certificate",
+      "ielts_nblt": "No strict band requirement if MOI / Proficiency is provided",
+      "other_english": "Official Medium of Instruction (MOI) from previous university, Duolingo English Test (105-115), or TOEFL iBT (78-85).",
+      "tests": "Curriculum evaluation / Academic syllabus match (some programmes require an online interview or GRE for engineering/economics)."
+    },
+    "notes": "Requirements verified against official university call and Universitaly guidelines for Academic Year 2026/2027. Application portal: https://www.uniupo.it/en.",
+    "sources": [
+      "https://www.uniupo.it/en",
+      "https://www.uniupo.it/en/international/degree-seeking/you-want-come-upo/how-enrol-upo/italian-and-english-language-requirements-international-students-%E2%80%93-aa-2026%E2%80%932027",
+      "https://disei.uniupo.it/it/didattica/programmi/international-students-mef",
+      "https://www.universitaly.it/"
+    ]
+  }
+]

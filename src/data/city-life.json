@@ -1,0 +1,472 @@
+[
+  {
+    "city": "Milan",
+    "transit": {
+      "operator": "ATM Milano",
+      "operator_url": "https://www.atm.it/en/Pages/homepage.aspx",
+      "student_pass": "€200/year (under 27) or €35/month standard",
+      "how_to_get": "Apply online at ATM portal or at ATM Point with codice fiscale, enrolment certificate, and passport photo. Digital pass on ATM app."
+    },
+    "agenzia_entrate": {
+      "office": "Direzione Provinciale Milano 1 - Via Manin 23, 20121 Milan",
+      "url": "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/lombardia"
+    },
+    "questura": {
+      "address": "Via Fatebenefratelli 3, 20121 Milan",
+      "url": "https://questure.poliziadistato.it/it/Milano"
+    },
+    "rent_range": {
+      "single_room": "€650–950 / month",
+      "shared_room": "€450–650 / month",
+      "studio_apartment": "€900–1,400 / month",
+      "utilities": "€100–150 / month"
+    },
+    "part_time_jobs": {
+      "legal_hours": "20 hours / week during academic semester (up to 40 hours / week during official vacation periods, max 1,040 hours / year under Italian Legislative Decree 286/98)",
+      "hourly_wage": "€9.00 – €14.00 net per hour",
+      "common_roles": [
+        "150-hour University Campus Jobs (Collaborazioni a tempo parziale 150 ore): Library assistance, IT lab tutor, welcome desk (€9-€11/hr tax-free)",
+        "Food Delivery Couriers (Deliveroo, Just Eat, Glovo): Flexible scheduling around lectures",
+        "Hospitality & Dining: Waiter/waitress, barista, kitchen assistant in cafés and restaurants",
+        "Language Tutoring & Private Coaching: English or academic tutoring (€15-€25/hr)",
+        "Retail & Events: Fashion show staffing, trade fair assistants, supermarket stocking"
+      ],
+      "work_permit_info": "Your student residence permit (Permesso di Soggiorno per motivi di studio) legally authorizes part-time employment without requiring a separate work visa."
+    },
+    "sim_cards": {
+      "recommended_providers": [
+        {
+          "name": "Iliad",
+          "highlight": "Most popular among international students",
+          "price": "€7.99 – €9.99 / month",
+          "features": "150GB - 200GB 5G data, unlimited calls & SMS in Italy, 10GB EU roaming, no hidden fees, instant activation at Simbox vending machines with passport & Codice Fiscale"
+        },
+        {
+          "name": "Fastweb / ho. Mobile / Kena",
+          "highlight": "Affordable budget operators",
+          "price": "€6.99 – €8.99 / month",
+          "features": "100GB - 150GB 4G/5G, reliable coverage on TIM/Vodafone networks"
+        },
+        {
+          "name": "TIM / Vodafone / WindTre",
+          "highlight": "Nationwide premium coverage",
+          "price": "€9.99 – €14.99 / month",
+          "features": "Extensive physical retail presence and special youth/student promotions"
+        }
+      ],
+      "how_to_buy": "Visit an official telecom shop or Iliad Simbox kiosk in the city or train station with your original passport, Italian visa, and Codice Fiscale."
+    },
+    "health_insurance": {
+      "public_ssn": {
+        "name": "SSN – Servizio Sanitario Nazionale (National Public Healthcare)",
+        "cost": "€700 per calendar year (valid Jan 1 to Dec 31)",
+        "payment_method": "Pay via F24 tax slip at any Poste Italiane branch (Tax code: 8846)",
+        "benefits": "Complete medical coverage identical to Italian citizens: registration with a free General Practitioner (Medico di Base), subsidized specialist appointments, hospital emergency care, and prescription medication discounts."
+      },
+      "private_wai": {
+        "name": "WAI – Welcome Association Italy / Generali Private Insurance",
+        "cost": "€120 – €150 / year",
+        "benefits": "Covers emergency hospitalization and urgent surgery; valid for obtaining student visa and submitting the initial Permesso di Soggiorno application."
+      }
+    },
+    "trc_permesso": {
+      "legal_deadline": "Must apply within 8 working days of arrival in Italy",
+      "kit_location": "Collect the free 'Kit Giallo' (yellow envelope) from any Poste Italiane branch with a 'Sportello Amico' desk",
+      "costs": [
+        "€16.00: Marca da Bollo (revenue stamp purchased at any Tabaccheria)",
+        "€30.00: Post office shipping fee",
+        "€70.46: Electronic residence permit card fee (paid via pre-printed bulletin)",
+        "€30.46: Card production fee"
+      ],
+      "process_steps": [
+        "1. Fill out Modulo 1 inside the Kit Giallo in black ink (capital letters)",
+        "2. Attach copies of passport, visa, university enrolment/admission letter, housing contract/hospitality form, and health insurance",
+        "3. Submit the unsealed envelope at a Sportello Amico post office counter and pay the fees",
+        "4. Receive the registered postal receipt (Ricevuta) containing your User ID and Password; this receipt legally protects your stay in Italy",
+        "5. The post office provides your appointment date and time for the Questura (police headquarters)",
+        "6. Attend the Questura appointment for fingerprinting (fotosegnalamento) and collect your smartcard permit when ready"
+      ]
+    },
+    "sources": [
+      "https://www.atm.it/en/Pages/homepage.aspx",
+      "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/lombardia",
+      "https://questure.poliziadistato.it/it/Milano"
+    ]
+  },
+  {
+    "city": "Rome",
+    "transit": {
+      "operator": "ATAC / Metrebus",
+      "operator_url": "https://www.atac.roma.it/",
+      "student_pass": "€130–200/year (Metrebus student annual pass, under 26)",
+      "how_to_get": "Apply online at Metrebus portal or at ATAC ticket offices with codice fiscale, enrolment certificate, passport photo, and ISEE if applicable."
+    },
+    "agenzia_entrate": {
+      "office": "Direzione Provinciale Roma 1 - Via del Tritone 170, 00187 Rome",
+      "url": "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/lazio"
+    },
+    "questura": {
+      "address": "Via Patini 1, 00185 Rome",
+      "url": "https://questure.poliziadistato.it/it/Roma"
+    },
+    "rent_range": {
+      "single_room": "€500–800 / month",
+      "shared_room": "€350–550 / month",
+      "studio_apartment": "€750–1,200 / month",
+      "utilities": "€90–140 / month"
+    },
+    "part_time_jobs": {
+      "legal_hours": "20 hours / week during academic semester (up to 40 hours / week during official vacation periods, max 1,040 hours / year under Italian Legislative Decree 286/98)",
+      "hourly_wage": "€8.50 – €13.00 net per hour",
+      "common_roles": [
+        "150-hour University Campus Jobs (Collaborazioni a tempo parziale 150 ore): Library assistance, IT lab tutor, welcome desk (€9-€11/hr tax-free)",
+        "Food Delivery Couriers (Deliveroo, Just Eat, Glovo): Flexible scheduling around lectures",
+        "Hospitality & Dining: Waiter/waitress, barista, kitchen assistant in cafés and restaurants",
+        "Language Tutoring & Private Coaching: English or academic tutoring (€15-€25/hr)",
+        "Tourism & Events: Museum guides, event staff, retail in tourist areas"
+      ],
+      "work_permit_info": "Your student residence permit (Permesso di Soggiorno per motivi di studio) legally authorizes part-time employment without requiring a separate work visa."
+    },
+    "sim_cards": {
+      "recommended_providers": [
+        {
+          "name": "Iliad",
+          "highlight": "Most popular among international students",
+          "price": "€7.99 – €9.99 / month",
+          "features": "150GB - 200GB 5G data, unlimited calls & SMS in Italy, 10GB EU roaming, no hidden fees, instant activation at Simbox vending machines with passport & Codice Fiscale"
+        },
+        {
+          "name": "Fastweb / ho. Mobile / Kena",
+          "highlight": "Affordable budget operators",
+          "price": "€6.99 – €8.99 / month",
+          "features": "100GB - 150GB 4G/5G, reliable coverage on TIM/Vodafone networks"
+        },
+        {
+          "name": "TIM / Vodafone / WindTre",
+          "highlight": "Nationwide premium coverage",
+          "price": "€9.99 – €14.99 / month",
+          "features": "Extensive physical retail presence and special youth/student promotions"
+        }
+      ],
+      "how_to_buy": "Visit an official telecom shop or Iliad Simbox kiosk in the city or train station with your original passport, Italian visa, and Codice Fiscale."
+    },
+    "health_insurance": {
+      "public_ssn": {
+        "name": "SSN – Servizio Sanitario Nazionale (National Public Healthcare)",
+        "cost": "€700 per calendar year (valid Jan 1 to Dec 31)",
+        "payment_method": "Pay via F24 tax slip at any Poste Italiane branch (Tax code: 8846)",
+        "benefits": "Complete medical coverage identical to Italian citizens: registration with a free General Practitioner (Medico di Base), subsidized specialist appointments, hospital emergency care, and prescription medication discounts."
+      },
+      "private_wai": {
+        "name": "WAI – Welcome Association Italy / Generali Private Insurance",
+        "cost": "€120 – €150 / year",
+        "benefits": "Covers emergency hospitalization and urgent surgery; valid for obtaining student visa and submitting the initial Permesso di Soggiorno application."
+      }
+    },
+    "trc_permesso": {
+      "legal_deadline": "Must apply within 8 working days of arrival in Italy",
+      "kit_location": "Collect the free 'Kit Giallo' (yellow envelope) from any Poste Italiane branch with a 'Sportello Amico' desk",
+      "costs": [
+        "€16.00: Marca da Bollo (revenue stamp purchased at any Tabaccheria)",
+        "€30.00: Post office shipping fee",
+        "€70.46: Electronic residence permit card fee (paid via pre-printed bulletin)",
+        "€30.46: Card production fee"
+      ],
+      "process_steps": [
+        "1. Fill out Modulo 1 inside the Kit Giallo in black ink (capital letters)",
+        "2. Attach copies of passport, visa, university enrolment/admission letter, housing contract/hospitality form, and health insurance",
+        "3. Submit the unsealed envelope at a Sportello Amico post office counter and pay the fees",
+        "4. Receive the registered postal receipt (Ricevuta) containing your User ID and Password; this receipt legally protects your stay in Italy",
+        "5. The post office provides your appointment date and time for the Questura (police headquarters)",
+        "6. Attend the Questura appointment for fingerprinting (fotosegnalamento) and collect your smartcard permit when ready"
+      ]
+    },
+    "sources": [
+      "https://www.atac.roma.it/",
+      "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/lazio",
+      "https://questure.poliziadistato.it/it/Roma"
+    ]
+  },
+  {
+    "city": "Bologna",
+    "transit": {
+      "operator": "TPER",
+      "operator_url": "https://www.tper.it/",
+      "student_pass": "€150–200/year (student annual pass, under 26)",
+      "how_to_get": "Apply online at TPER portal or at TPER sales points with codice fiscale, enrolment certificate, and passport photo."
+    },
+    "agenzia_entrate": {
+      "office": "Direzione Provinciale Bologna - Via Marco Polo 60, 40131 Bologna",
+      "url": "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/emilia-romagna"
+    },
+    "questura": {
+      "address": "Piazza Galileo Galilei 7, 40123 Bologna",
+      "url": "https://questure.poliziadistato.it/it/Bologna"
+    },
+    "rent_range": {
+      "single_room": "€380–550 / month",
+      "shared_room": "€260–380 / month",
+      "studio_apartment": "€650–950 / month",
+      "utilities": "€70–120 / month"
+    },
+    "part_time_jobs": {
+      "legal_hours": "20 hours / week during academic semester (up to 40 hours / week during official vacation periods, max 1,040 hours / year under Italian Legislative Decree 286/98)",
+      "hourly_wage": "€8.00 – €12.00 net per hour",
+      "common_roles": [
+        "150-hour University Campus Jobs (Collaborazioni a tempo parziale 150 ore): Library assistance, IT lab tutor, welcome desk (€9-€11/hr tax-free)",
+        "Food Delivery Couriers (Deliveroo, Just Eat, Glovo): Flexible scheduling around lectures",
+        "Hospitality & Dining: Waiter/waitress, barista, kitchen assistant in cafés and restaurants",
+        "Language Tutoring & Private Coaching: English or academic tutoring (€15-€25/hr)",
+        "Retail & Logistics: Warehouse fulfillment, retail cashier during sale seasons"
+      ],
+      "work_permit_info": "Your student residence permit (Permesso di Soggiorno per motivi di studio) legally authorizes part-time employment without requiring a separate work visa."
+    },
+    "sim_cards": {
+      "recommended_providers": [
+        {
+          "name": "Iliad",
+          "highlight": "Most popular among international students",
+          "price": "€7.99 – €9.99 / month",
+          "features": "150GB - 200GB 5G data, unlimited calls & SMS in Italy, 10GB EU roaming, no hidden fees, instant activation at Simbox vending machines with passport & Codice Fiscale"
+        },
+        {
+          "name": "Fastweb / ho. Mobile / Kena",
+          "highlight": "Affordable budget operators",
+          "price": "€6.99 – €8.99 / month",
+          "features": "100GB - 150GB 4G/5G, reliable coverage on TIM/Vodafone networks"
+        },
+        {
+          "name": "TIM / Vodafone / WindTre",
+          "highlight": "Nationwide premium coverage",
+          "price": "€9.99 – €14.99 / month",
+          "features": "Extensive physical retail presence and special youth/student promotions"
+        }
+      ],
+      "how_to_buy": "Visit an official telecom shop or Iliad Simbox kiosk in the city or train station with your original passport, Italian visa, and Codice Fiscale."
+    },
+    "health_insurance": {
+      "public_ssn": {
+        "name": "SSN – Servizio Sanitario Nazionale (National Public Healthcare)",
+        "cost": "€700 per calendar year (valid Jan 1 to Dec 31)",
+        "payment_method": "Pay via F24 tax slip at any Poste Italiane branch (Tax code: 8846)",
+        "benefits": "Complete medical coverage identical to Italian citizens: registration with a free General Practitioner (Medico di Base), subsidized specialist appointments, hospital emergency care, and prescription medication discounts."
+      },
+      "private_wai": {
+        "name": "WAI – Welcome Association Italy / Generali Private Insurance",
+        "cost": "€120 – €150 / year",
+        "benefits": "Covers emergency hospitalization and urgent surgery; valid for obtaining student visa and submitting the initial Permesso di Soggiorno application."
+      }
+    },
+    "trc_permesso": {
+      "legal_deadline": "Must apply within 8 working days of arrival in Italy",
+      "kit_location": "Collect the free 'Kit Giallo' (yellow envelope) from any Poste Italiane branch with a 'Sportello Amico' desk",
+      "costs": [
+        "€16.00: Marca da Bollo (revenue stamp purchased at any Tabaccheria)",
+        "€30.00: Post office shipping fee",
+        "€70.46: Electronic residence permit card fee (paid via pre-printed bulletin)",
+        "€30.46: Card production fee"
+      ],
+      "process_steps": [
+        "1. Fill out Modulo 1 inside the Kit Giallo in black ink (capital letters)",
+        "2. Attach copies of passport, visa, university enrolment/admission letter, housing contract/hospitality form, and health insurance",
+        "3. Submit the unsealed envelope at a Sportello Amico post office counter and pay the fees",
+        "4. Receive the registered postal receipt (Ricevuta) containing your User ID and Password; this receipt legally protects your stay in Italy",
+        "5. The post office provides your appointment date and time for the Questura (police headquarters)",
+        "6. Attend the Questura appointment for fingerprinting (fotosegnalamento) and collect your smartcard permit when ready"
+      ]
+    },
+    "sources": [
+      "https://www.tper.it/",
+      "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/emilia-romagna",
+      "https://questure.poliziadistato.it/it/Bologna"
+    ]
+  },
+  {
+    "city": "Padua",
+    "transit": {
+      "operator": "Busitalia Veneto",
+      "operator_url": "https://www.busitaliaveneto.it/",
+      "student_pass": "€150–200/year (student annual pass, under 26)",
+      "how_to_get": "Apply online at Busitalia portal or at authorized sales points with codice fiscale, enrolment certificate, and passport photo."
+    },
+    "agenzia_entrate": {
+      "office": "Direzione Provinciale Padova - Via Trieste 48, 35121 Padua",
+      "url": "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/veneto"
+    },
+    "questura": {
+      "address": "Via G. Giusti 10, 35121 Padua",
+      "url": "https://questure.poliziadistato.it/it/Padova"
+    },
+    "rent_range": {
+      "single_room": "€350–500 / month",
+      "shared_room": "€250–350 / month",
+      "studio_apartment": "€550–800 / month",
+      "utilities": "€60–100 / month"
+    },
+    "part_time_jobs": {
+      "legal_hours": "20 hours / week during academic semester (up to 40 hours / week during official vacation periods, max 1,040 hours / year under Italian Legislative Decree 286/98)",
+      "hourly_wage": "€8.00 – €11.50 net per hour",
+      "common_roles": [
+        "150-hour University Campus Jobs (Collaborazioni a tempo parziale 150 ore): Library assistance, IT lab tutor, welcome desk (€9-€11/hr tax-free)",
+        "Food Delivery Couriers (Deliveroo, Just Eat, Glovo): Flexible scheduling around lectures",
+        "Hospitality & Dining: Waiter/waitress, barista, kitchen assistant in cafés and restaurants",
+        "Language Tutoring & Private Coaching: English or academic tutoring (€15-€25/hr)",
+        "Retail & Logistics: Warehouse fulfillment, retail cashier during sale seasons"
+      ],
+      "work_permit_info": "Your student residence permit (Permesso di Soggiorno per motivi di studio) legally authorizes part-time employment without requiring a separate work visa."
+    },
+    "sim_cards": {
+      "recommended_providers": [
+        {
+          "name": "Iliad",
+          "highlight": "Most popular among international students",
+          "price": "€7.99 – €9.99 / month",
+          "features": "150GB - 200GB 5G data, unlimited calls & SMS in Italy, 10GB EU roaming, no hidden fees, instant activation at Simbox vending machines with passport & Codice Fiscale"
+        },
+        {
+          "name": "Fastweb / ho. Mobile / Kena",
+          "highlight": "Affordable budget operators",
+          "price": "€6.99 – €8.99 / month",
+          "features": "100GB - 150GB 4G/5G, reliable coverage on TIM/Vodafone networks"
+        },
+        {
+          "name": "TIM / Vodafone / WindTre",
+          "highlight": "Nationwide premium coverage",
+          "price": "€9.99 – €14.99 / month",
+          "features": "Extensive physical retail presence and special youth/student promotions"
+        }
+      ],
+      "how_to_buy": "Visit an official telecom shop or Iliad Simbox kiosk in the city or train station with your original passport, Italian visa, and Codice Fiscale."
+    },
+    "health_insurance": {
+      "public_ssn": {
+        "name": "SSN – Servizio Sanitario Nazionale (National Public Healthcare)",
+        "cost": "€700 per calendar year (valid Jan 1 to Dec 31)",
+        "payment_method": "Pay via F24 tax slip at any Poste Italiane branch (Tax code: 8846)",
+        "benefits": "Complete medical coverage identical to Italian citizens: registration with a free General Practitioner (Medico di Base), subsidized specialist appointments, hospital emergency care, and prescription medication discounts."
+      },
+      "private_wai": {
+        "name": "WAI – Welcome Association Italy / Generali Private Insurance",
+        "cost": "€120 – €150 / year",
+        "benefits": "Covers emergency hospitalization and urgent surgery; valid for obtaining student visa and submitting the initial Permesso di Soggiorno application."
+      }
+    },
+    "trc_permesso": {
+      "legal_deadline": "Must apply within 8 working days of arrival in Italy",
+      "kit_location": "Collect the free 'Kit Giallo' (yellow envelope) from any Poste Italiane branch with a 'Sportello Amico' desk",
+      "costs": [
+        "€16.00: Marca da Bollo (revenue stamp purchased at any Tabaccheria)",
+        "€30.00: Post office shipping fee",
+        "€70.46: Electronic residence permit card fee (paid via pre-printed bulletin)",
+        "€30.46: Card production fee"
+      ],
+      "process_steps": [
+        "1. Fill out Modulo 1 inside the Kit Giallo in black ink (capital letters)",
+        "2. Attach copies of passport, visa, university enrolment/admission letter, housing contract/hospitality form, and health insurance",
+        "3. Submit the unsealed envelope at a Sportello Amico post office counter and pay the fees",
+        "4. Receive the registered postal receipt (Ricevuta) containing your User ID and Password; this receipt legally protects your stay in Italy",
+        "5. The post office provides your appointment date and time for the Questura (police headquarters)",
+        "6. Attend the Questura appointment for fingerprinting (fotosegnalamento) and collect your smartcard permit when ready"
+      ]
+    },
+    "sources": [
+      "https://www.busitaliaveneto.it/",
+      "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/veneto",
+      "https://questure.poliziadistato.it/it/Padova"
+    ]
+  },
+  {
+    "city": "Turin",
+    "transit": {
+      "operator": "GTT Torino",
+      "operator_url": "https://www.gtt.to.it/",
+      "student_pass": "€150–200/year (student annual pass, under 26)",
+      "how_to_get": "Apply online at GTT portal or at GTT customer service centers with codice fiscale, enrolment certificate, and passport photo."
+    },
+    "agenzia_entrate": {
+      "office": "Direzione Provinciale Torino - Corso Regina Margherita 180, 10141 Turin",
+      "url": "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/piemonte"
+    },
+    "questura": {
+      "address": "Via Bologna 22, 10152 Turin",
+      "url": "https://questure.poliziadistato.it/it/Torino"
+    },
+    "rent_range": {
+      "single_room": "€350–550 / month",
+      "shared_room": "€250–380 / month",
+      "studio_apartment": "€550–850 / month",
+      "utilities": "€70–110 / month"
+    },
+    "part_time_jobs": {
+      "legal_hours": "20 hours / week during academic semester (up to 40 hours / week during official vacation periods, max 1,040 hours / year under Italian Legislative Decree 286/98)",
+      "hourly_wage": "€8.00 – €12.00 net per hour",
+      "common_roles": [
+        "150-hour University Campus Jobs (Collaborazioni a tempo parziale 150 ore): Library assistance, IT lab tutor, welcome desk (€9-€11/hr tax-free)",
+        "Food Delivery Couriers (Deliveroo, Just Eat, Glovo): Flexible scheduling around lectures",
+        "Hospitality & Dining: Waiter/waitress, barista, kitchen assistant in cafés and restaurants",
+        "Language Tutoring & Private Coaching: English or academic tutoring (€15-€25/hr)",
+        "Automotive & Engineering: Internships at PoliTo partner companies (FCA, Pininfarina, etc.)"
+      ],
+      "work_permit_info": "Your student residence permit (Permesso di Soggiorno per motivi di studio) legally authorizes part-time employment without requiring a separate work visa."
+    },
+    "sim_cards": {
+      "recommended_providers": [
+        {
+          "name": "Iliad",
+          "highlight": "Most popular among international students",
+          "price": "€7.99 – €9.99 / month",
+          "features": "150GB - 200GB 5G data, unlimited calls & SMS in Italy, 10GB EU roaming, no hidden fees, instant activation at Simbox vending machines with passport & Codice Fiscale"
+        },
+        {
+          "name": "Fastweb / ho. Mobile / Kena",
+          "highlight": "Affordable budget operators",
+          "price": "€6.99 – €8.99 / month",
+          "features": "100GB - 150GB 4G/5G, reliable coverage on TIM/Vodafone networks"
+        },
+        {
+          "name": "TIM / Vodafone / WindTre",
+          "highlight": "Nationwide premium coverage",
+          "price": "€9.99 – €14.99 / month",
+          "features": "Extensive physical retail presence and special youth/student promotions"
+        }
+      ],
+      "how_to_buy": "Visit an official telecom shop or Iliad Simbox kiosk in the city or train station with your original passport, Italian visa, and Codice Fiscale."
+    },
+    "health_insurance": {
+      "public_ssn": {
+        "name": "SSN – Servizio Sanitario Nazionale (National Public Healthcare)",
+        "cost": "€700 per calendar year (valid Jan 1 to Dec 31)",
+        "payment_method": "Pay via F24 tax slip at any Poste Italiane branch (Tax code: 8846)",
+        "benefits": "Complete medical coverage identical to Italian citizens: registration with a free General Practitioner (Medico di Base), subsidized specialist appointments, hospital emergency care, and prescription medication discounts."
+      },
+      "private_wai": {
+        "name": "WAI – Welcome Association Italy / Generali Private Insurance",
+        "cost": "€120 – €150 / year",
+        "benefits": "Covers emergency hospitalization and urgent surgery; valid for obtaining student visa and submitting the initial Permesso di Soggiorno application."
+      }
+    },
+    "trc_permesso": {
+      "legal_deadline": "Must apply within 8 working days of arrival in Italy",
+      "kit_location": "Collect the free 'Kit Giallo' (yellow envelope) from any Poste Italiane branch with a 'Sportello Amico' desk",
+      "costs": [
+        "€16.00: Marca da Bollo (revenue stamp purchased at any Tabaccheria)",
+        "€30.00: Post office shipping fee",
+        "€70.46: Electronic residence permit card fee (paid via pre-printed bulletin)",
+        "€30.46: Card production fee"
+      ],
+      "process_steps": [
+        "1. Fill out Modulo 1 inside the Kit Giallo in black ink (capital letters)",
+        "2. Attach copies of passport, visa, university enrolment/admission letter, housing contract/hospitality form, and health insurance",
+        "3. Submit the unsealed envelope at a Sportello Amico post office counter and pay the fees",
+        "4. Receive the registered postal receipt (Ricevuta) containing your User ID and Password; this receipt legally protects your stay in Italy",
+        "5. The post office provides your appointment date and time for the Questura (police headquarters)",
+        "6. Attend the Questura appointment for fingerprinting (fotosegnalamento) and collect your smartcard permit when ready"
+      ]
+    },
+    "sources": [
+      "https://www.gtt.to.it/",
+      "https://www.agenziaentrate.gov.it/portale/direzioni-regionali/piemonte",
+      "https://questure.poliziadistato.it/it/Torino"
+    ]
+  }
+]

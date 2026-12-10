@@ -1,0 +1,155 @@
+/** Shared deadline rules. Date-only calls use the university's Europe/Rome day. */
+export type CallStatus = "open" | "soon" | "upcoming" | "tba" | "closed";
+export type DeadlineCategory = "closing_soon" | "open" | "opening_soon" | "tba" | "closed";
+export type DeadlineStatus = "open" | "closing_soon" | "upcoming" | "closed" | "rolling" | "tba";
+export type UnifiedStatus = DeadlineCategory | "upcoming" | "rolling";
+export interface StatusSummary { official: CallStatus; deadline: DeadlineStatus; unified: UnifiedStatus; }
+export interface CallRow {
+  id: string; num?: number; university_slug: string; university_name?: string;
+  call_name: string; level: string; open_date: string | null; close_date: string | null;
+  open_date_str?: string | null; deadline_str?: string | null; fee: string | null;
+  portal_url: string | null; tutorial_url?: string | null; status?: string | null;
+  days_left?: number | null; notes: string | null; verified?: boolean;
+  source_url?: string | null; checked_on?: string | null; certificate?: string | null;
+  hidden?: boolean;
+}
+export const CLOSING_SOON_DAYS = 15;
+export const SOON_DAYS = 30;
+const DAY_MS = 86_400_000;
+export const DEADLINE_CATEGORIES: readonly DeadlineCategory[] = ["closing_soon", "open", "opening_soon", "tba", "closed"];
+export const DEADLINE_CATEGORY_LABEL: Record<DeadlineCategory, string> = {
+  closing_soon: "Closing Soon", open: "Opened", opening_soon: "Opening Soon", tba: "TBA", closed: "Ended",
+};
+export const STATUS_LABEL: Record<CallStatus, string> = {
+  open: "Open", soon: "Opening soon", upcoming: "Upcoming", tba: "Dates TBA", closed: "Closed",
+};
+export function decodeHtmlEntities(str: string | null | undefined): string {
+  return (str || "").replace(/&#038;/g, "&").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'").replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+}
+function validDay(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+function calendarDay(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const part = (type: string) => parts.find(p => p.type === type)?.value || "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+/** Return an actual instant; never create a shifted Date to represent local time. */
+export function dhakaNow(ms: number = Date.now()): Date { return new Date(ms); }
+/** Date-only opening is Rome midnight; closing includes the entire Rome day, including DST. */
+export function deadlineInstant(value: string | null | undefined, edge: "open" | "close" = "close"): number | null {
+  if (!value) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    if (!validDay(value)) return null;
+    const nextDay = new Date(`${value}T00:00:00Z`).getTime() + (edge === "close" ? DAY_MS : 0);
+    let guess = nextDay;
+    const formatter = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+    for (let i = 0; i < 3; i++) {
+      const p = formatter.formatToParts(new Date(guess));
+      const n = (type: string) => Number(p.find(part => part.type === type)?.value);
+      const wall = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
+      guess += nextDay - wall;
+    }
+    return guess - (edge === "close" ? 1 : 0);
+  }
+  // A timestamp must declare its offset. Reject impossible days and browser-dependent formats.
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !validDay(value.slice(0, 10))) return null;
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? time : null;
+}
+export function daysLeft(close: string | null, now: Date = dhakaNow()): number | null {
+  const instant = deadlineInstant(close);
+  if (instant === null || !close || !Number.isFinite(now.getTime())) return null;
+  const targetDay = close.length === 10 ? close : calendarDay(new Date(instant), "Asia/Dhaka");
+  const result = Math.round((Date.parse(`${targetDay}T00:00:00Z`) - Date.parse(`${calendarDay(now, "Asia/Dhaka")}T00:00:00Z`)) / DAY_MS);
+  // A Rome date may still be active after midnight in Dhaka.
+  return instant >= now.getTime() ? Math.max(0, result) : result;
+}
+export function classifyDeadline(c: Partial<CallRow>, now: Date = dhakaNow()): DeadlineCategory {
+  if (!Number.isFinite(now.getTime()) || c.verified === false) return "tba";
+  const open = deadlineInstant(c.open_date, "open"), close = deadlineInstant(c.close_date, "close");
+  if ((c.open_date && open === null) || (c.close_date && close === null) || (open !== null && close !== null && open > close)) return "tba";
+  const status = String(c.status || "").trim().toLowerCase().replace(/[ _-]+/g, " ");
+  if (status === "closed" || status === "ended") return "closed";
+  if (close !== null && close < now.getTime()) return "closed";
+  if (open !== null && open > now.getTime()) return "opening_soon";
+  if (close !== null) {
+    const days = daysLeft(c.close_date || null, now);
+    return days !== null && days <= CLOSING_SOON_DAYS ? "closing_soon" : "open";
+  }
+  // An opening date alone does not prove applications remain open indefinitely.
+  if (["open", "opened", "active", "rolling"].includes(status)) return "open";
+  return "tba";
+}
+export function callStatus(c: Partial<CallRow>, now: Date = dhakaNow()): CallStatus {
+  const status = classifyDeadline(c, now);
+  if (status === "closing_soon" || status === "open") return "open";
+  if (status === "opening_soon") {
+    const open = deadlineInstant(c.open_date, "open");
+    return open !== null && open - now.getTime() <= SOON_DAYS * DAY_MS ? "soon" : "upcoming";
+  }
+  return status === "closed" ? "closed" : "tba";
+}
+export function deadlineStatus(openDate: string | null | undefined, closeDate: string | null | undefined, now: Date = dhakaNow()): DeadlineStatus {
+  const status = classifyDeadline({ open_date: openDate || null, close_date: closeDate || null }, now);
+  return status === "opening_soon" ? "upcoming" : status;
+}
+export interface CallStatusDetail extends StatusSummary {
+  unified: DeadlineCategory; daysToDeadline: number | null; isClosingSoon: boolean;
+}
+export function getCallStatusDetail(c: Partial<CallRow>, now: Date = dhakaNow()): CallStatusDetail {
+  const unified = classifyDeadline(c, now);
+  return { official: callStatus(c, now), deadline: unified === "opening_soon" ? "upcoming" : unified,
+    unified, daysToDeadline: daysLeft(c.close_date || null, now), isClosingSoon: unified === "closing_soon" };
+}
+export function isClosingSoon(c: Partial<CallRow>, days: number = CLOSING_SOON_DAYS, now: Date = dhakaNow()): boolean {
+  const status = classifyDeadline(c, now), left = daysLeft(c.close_date || null, now);
+  return (status === "open" || status === "closing_soon") && left !== null && left >= 0 && left <= days;
+}
+export function sortCalls<T extends CallRow>(calls: T[], now: Date = dhakaNow()): T[] {
+  return [...calls].sort((a, b) => {
+    const sa = classifyDeadline(a, now), sb = classifyDeadline(b, now);
+    const rank = DEADLINE_CATEGORIES.indexOf(sa) - DEADLINE_CATEGORIES.indexOf(sb);
+    if (rank) return rank;
+    const dateA = deadlineInstant(sa === "opening_soon" ? a.open_date : a.close_date, sa === "opening_soon" ? "open" : "close");
+    const dateB = deadlineInstant(sb === "opening_soon" ? b.open_date : b.close_date, sb === "opening_soon" ? "open" : "close");
+    if (dateA !== dateB) return sa === "closed" ? (dateB ?? 0) - (dateA ?? 0) : (dateA ?? Infinity) - (dateB ?? Infinity);
+    if (a.num != null && b.num != null && a.num !== b.num) return a.num - b.num;
+    return a.call_name.localeCompare(b.call_name) || a.id.localeCompare(b.id);
+  });
+}
+export function parseFee(fee: unknown): { isFree: boolean; numFee: number; label: string } {
+  const value = String(fee ?? "").trim(), lower = value.toLowerCase();
+  const isFree = /^(?:no fee|free|0|€\s*0(?:[.,]00)?|0(?:[.,]00)?\s*€)$/.test(lower);
+  if (isFree) return { isFree: true, numFee: 0, label: "Free Application (€0)" };
+  const match = value.replace(/,/g, ".").match(/\d+(?:\.\d+)?/);
+  const numFee = match ? Number(match[0]) : Number.NaN;
+  return { isFree: false, numFee, label: match ? `€${numFee}` : value || "Fee not published" };
+}
+export function getLiveUniversityFee(uniSlug: string, fallbackFee: unknown, calls: CallRow[], now: Date = dhakaNow()): { isFree: boolean; numFee: number; label: string; isLive: boolean } {
+  const rows = calls.filter(c => c.university_slug === uniSlug && c.fee != null && String(c.fee).trim() !== "");
+  if (!rows.length) return { ...parseFee(fallbackFee), isLive: false };
+  const sorted = sortCalls(rows, now), active = sorted.filter(c => ["open", "soon", "upcoming"].includes(callStatus(c, now)));
+  const pool = active.length ? active : [sorted[0]!], parsed = pool.map(c => parseFee(c.fee));
+  const numbers = [...new Set(parsed.map(p => p.numFee).filter(Number.isFinite))].sort((a, b) => a - b);
+  if (numbers.length > 1) return { isFree: false, numFee: numbers[0]!, label: `€${numbers[0]}–€${numbers[numbers.length - 1]}`, isLive: true };
+  return { ...parsed[0]!, isLive: true };
+}
+export function formatDeadlineDate(value: string | null | undefined): string {
+  const instant = deadlineInstant(value);
+  if (instant === null || !value) return "Date not published";
+  return new Intl.DateTimeFormat("en-GB", { timeZone: value.length === 10 ? "Europe/Rome" : "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" }).format(new Date(instant));
+}
+export function callAnchorId(id: string): string {
+  return `call-${id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+}
+
+export function deadlineCountdown(value: string | null | undefined, now: Date = dhakaNow(), edge: "open" | "close" = "close") {
+  const instant = deadlineInstant(value, edge);
+  const remaining = instant === null ? 0 : Math.max(0, instant - now.getTime());
+  return { days: Math.floor(remaining / DAY_MS), hours: Math.floor(remaining % DAY_MS / 3_600_000), minutes: Math.floor(remaining % 3_600_000 / 60_000), seconds: Math.floor(remaining % 60_000 / 1000), expired: instant !== null && instant <= now.getTime(), available: instant !== null };
+}

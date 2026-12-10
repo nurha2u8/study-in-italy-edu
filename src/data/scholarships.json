@@ -1,0 +1,212 @@
+[
+  {
+    "id": "schol-1",
+    "agency": "ESU",
+    "region": "Veneto",
+    "university_slugs": ["ca-foscari", "padova", "verona"],
+    "portal_url": "https://www.esu.pd.it/en/news/category/scholarships-and-calls-en/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-31",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-2",
+    "agency": "ER.GO",
+    "region": "Emilia-Romagna",
+    "university_slugs": ["bologna", "ferrara", "modena", "parma"],
+    "portal_url": "https://www.er-go.it/",
+    "open_date": "2027-06-20",
+    "close_date": "2027-08-20",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-3",
+    "agency": "EDiSU Pavia",
+    "region": "Lombardy",
+    "university_slugs": ["pavia", "milano-bicocca", "bergamo", "brescia", "insubria", "milan"],
+    "portal_url": "https://www.edisu.pv.it/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-31",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-4",
+    "agency": "DSU PoliMi",
+    "region": "Lombardy",
+    "university_slugs": ["polimi"],
+    "portal_url": "https://www.polimi.it/en/campus-e-servizi/student-accommodation",
+    "open_date": "2027-05-29",
+    "close_date": "2027-06-07",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-5",
+    "agency": "Adisu Puglia",
+    "region": "Apulia",
+    "university_slugs": ["poliba", "bari", "foggia"],
+    "portal_url": "https://www.adisupuglia.it/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-19",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-6",
+    "agency": "EDISU Piemonte",
+    "region": "Piedmont",
+    "university_slugs": ["turin", "polito", "upo"],
+    "portal_url": "https://www.edisu.piemonte.it/",
+    "open_date": "2027-06-25",
+    "close_date": "2027-08-31",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-7",
+    "agency": "DiSCo Lazio",
+    "region": "Lazio",
+    "university_slugs": ["sapienza", "tor-vergata", "roma-tre", "cassino", "tuscia"],
+    "portal_url": "https://laziodisco.it/",
+    "open_date": "2027-06-10",
+    "close_date": "2027-07-22",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-8",
+    "agency": "ERDIS Marche",
+    "region": "Marche",
+    "university_slugs": ["marche", "macerata", "camerino"],
+    "portal_url": "https://erdis.it/",
+    "open_date": "2027-06-25",
+    "close_date": "2027-08-26",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-9",
+    "agency": "ADISU RC",
+    "region": "Campania",
+    "university_slugs": ["campania", "federico-ii", "parthenope"],
+    "portal_url": "https://www.adisurcampania.it/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-30",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-10",
+    "agency": "ERSU Catania",
+    "region": "Sicily",
+    "university_slugs": ["catania", "messina", "palermo"],
+    "portal_url": "https://www.ersucatania.it/",
+    "open_date": "2027-06-26",
+    "close_date": "2027-08-10",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-11",
+    "agency": "DSU Toscana",
+    "region": "Tuscany",
+    "university_slugs": ["pisa", "siena", "florence"],
+    "portal_url": "https://www.dsu.toscana.it/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-05",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-12",
+    "agency": "ALiSEO",
+    "region": "Liguria",
+    "university_slugs": ["genoa"],
+    "portal_url": "https://www.aliseo.liguria.it/",
+    "open_date": "2027-06-11",
+    "close_date": "2027-07-31",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-13",
+    "agency": "ADSU",
+    "region": "Abruzzo",
+    "university_slugs": ["laquila", "teramo"],
+    "portal_url": "https://adsuaq.org/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-30",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-14",
+    "agency": "ERSU Palermo",
+    "region": "Sicily",
+    "university_slugs": ["palermo"],
+    "portal_url": "https://www.ersupalermo.it/",
+    "open_date": "2027-06-05",
+    "close_date": "2027-07-22",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-15",
+    "agency": "Opera Universitaria",
+    "region": "Trentino-Alto Adige",
+    "university_slugs": ["trento", "bolzano"],
+    "portal_url": "https://www.operauni.tn.it/en/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-31",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-16",
+    "agency": "ARDIS",
+    "region": "Friuli-Venezia Giulia",
+    "university_slugs": ["trieste"],
+    "portal_url": "https://www.ardis.fvg.it/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-27",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-17",
+    "agency": "Adisu Umbria",
+    "region": "Umbria",
+    "university_slugs": ["perugia"],
+    "portal_url": "https://www.adisu.umbria.it/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-30",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-18",
+    "agency": "ERSU Cagliari",
+    "region": "Sardinia",
+    "university_slugs": ["sassari"],
+    "portal_url": "https://ersusassari.it/it/",
+    "open_date": "2027-06-26",
+    "close_date": "2027-08-10",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-19",
+    "agency": "ERSU Messina",
+    "region": "Sicily",
+    "university_slugs": ["messina"],
+    "portal_url": "https://www.ersumessina.it/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-10",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-20",
+    "agency": "DSU Calabria",
+    "region": "Calabria",
+    "university_slugs": ["calabria"],
+    "portal_url": "https://www.unical.it/",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-30",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  },
+  {
+    "id": "schol-21",
+    "agency": "DSU Basilicata",
+    "region": "Basilicata",
+    "university_slugs": ["basilicata"],
+    "portal_url": "https://portale.unibas.it/site/en/home.html",
+    "open_date": "2027-06-15",
+    "close_date": "2027-08-30",
+    "notes": "Required documents: Family Registration Certificate (FRC), Family Income & Property Certificate, Bank Balance (Dec 31) legalized and evaluated for ISEE Parificato (< €25,000). Benefits: 100% tuition waiver + free dorms + free canteen meals + up to €7,171/year cash stipend (out-of-town tier)."
+  }
+]

@@ -1,0 +1,57 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+.output
+.vinxi
+.tanstack/**
+.nitro
+*.local
+
+# Environment variables & secrets (CRITICAL: Never commit to Git)
+.env
+.env.*
+*.env
+!.env.example
+
+# Wrangler / Cloudflare & Agent Skills
+.wrangler/
+.dev.vars
+.dev.vars.*
+.agents/
+.skills/
+.claude/
+
+# Local databases, private keys & credentials
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Test outputs, scratch & nested duplicate workspace
+test-results/
+graphify-out/
+flow-inbox/
+/study-in-italy-edu/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

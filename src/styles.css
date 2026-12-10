@@ -1,0 +1,420 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-olive: var(--olive);
+  --color-olive-foreground: var(--olive-foreground);
+  --color-gold: var(--gold);
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+  --color-status-open: var(--status-open);
+  --color-status-soon: var(--status-soon);
+  --color-status-closed: var(--status-closed);
+}
+
+:root {
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --radius: 0.9rem;
+  --bg-ivory: #FAF9F6;
+  --surface-white: #FFFFFF;
+  --text-slate: #111827;
+  --text-muted-slate: #4B5563;
+  --accent-terracotta: #D96B27;
+  --accent-emerald: #10B981;
+  --accent-gold: #C89B3C;
+  --background: #FAF9F6;
+  --foreground: #111827;
+  --card: #FFFFFF;
+  --card-foreground: #111827;
+  --popover: #FFFFFF;
+  --popover-foreground: #111827;
+  --primary: #D96B27;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F3F0EA;
+  --secondary-foreground: #1F2937;
+  --muted: #F3F2EE;
+  --muted-foreground: #4B5563;
+  --accent: #ECFDF5;
+  --accent-foreground: #065F46;
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+  --border: #E5E7EB;
+  --input: #E5E7EB;
+  --ring: #D96B27;
+  --olive: #10B981;
+  --olive-foreground: #FFFFFF;
+  --gold: #C89B3C;
+  --ink: #111827;
+  --cream: #FAF9F6;
+  --status-open: #10B981;
+  --status-soon: #D97706;
+  --status-closed: #6B7280;
+  --gradient-hero: linear-gradient(100deg, rgba(17, 24, 39, 0.88) 0%, rgba(17, 24, 39, 0.55) 55%, transparent 100%);
+  --shadow-soft: 0 14px 36px -18px rgba(17, 24, 39, 0.16);
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html {
+    overscroll-behavior-y: none;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans, "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display, "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+/* ========================================================
+   ACADEMIC LUXURY DESIGN SYSTEM (Webild-Inspired Glass)
+   ======================================================== */
+.luxury-glass-card {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 249, 246, 0.84) 100%);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+    0 12px 32px -16px rgba(17, 24, 39, 0.12);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+}
+.luxury-glass-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(217, 107, 39, 0.24);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 20px 44px -18px rgba(17, 24, 39, 0.16);
+}
+
+.luxury-nav-pill {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 249, 246, 0.86) 100%);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 10px 30px -14px rgba(17, 24, 39, 0.14);
+}
+
+.luxury-primary-cta {
+  background: linear-gradient(180deg, #e07430 0%, #D96B27 100%);
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.32),
+    0 6px 18px -6px rgba(217, 107, 39, 0.55);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+.luxury-primary-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.38),
+    0 10px 24px -6px rgba(217, 107, 39, 0.65);
+}
+.luxury-primary-cta:active {
+  transform: scale(0.98);
+}
+
+.luxury-secondary-cta {
+  backdrop-filter: blur(8px);
+  background: radial-gradient(circle at 0% 0%, rgba(217, 107, 39, 0.08) 0%, transparent 55%), #FFFFFF;
+  border: 1px solid rgba(17, 24, 39, 0.1);
+  color: #111827;
+  box-shadow: 0 4px 12px -4px rgba(17, 24, 39, 0.08);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.luxury-secondary-cta:hover {
+  transform: translateY(-1px);
+  border-color: rgba(217, 107, 39, 0.3);
+  box-shadow: 0 8px 18px -6px rgba(17, 24, 39, 0.12);
+}
+
+@utility shadow-soft { box-shadow: var(--shadow-soft); }
+@utility bg-hero-gradient { background-image: var(--gradient-hero); }
+
+.prose-guide h2 { font-size: 1.5rem; font-weight: 600; margin: 2rem 0 0.75rem; }
+.prose-guide p, .prose-guide li { line-height: 1.75; color: var(--color-foreground); }
+.prose-guide ol { list-style: decimal; padding-left: 1.4rem; }
+.prose-guide ul { list-style: disc; padding-left: 1.4rem; }
+.prose-guide li { margin: 0.35rem 0; }
+.prose-guide a { color: var(--color-primary); text-decoration: underline; }
+.prose-guide pre { white-space: pre-wrap; background: var(--color-muted); padding: 1rem; border-radius: var(--radius); font-size: 0.9rem; }
+
+/* ========================================================
+   PREMIUM MOTION & CSS ANIMATION SUITE (Top-Level Polish)
+   ======================================================== */
+
+@keyframes float-subtle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes pulse-ring-wa {
+  0% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.65);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 12px rgba(37, 211, 102, 0);
+  }
+  100% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0);
+  }
+}
+
+/* High-performance animation classes */
+.animate-pulse-ring-wa {
+  animation: pulse-ring-wa 2.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+/* Smooth Card Hover Elevation & Glow */
+.card-hover-lift {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.28s ease;
+  will-change: transform, box-shadow;
+}
+
+.card-hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 35px -15px oklch(0.4 0.1 40 / 0.18),
+              0 0 1px 1px oklch(0.56 0.15 38 / 0.15);
+}
+
+/* Button micro-interactions */
+.btn-interactive {
+  transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-interactive:hover {
+  filter: brightness(1.04);
+}
+.btn-interactive:active {
+  transform: scale(0.97);
+}
+
+/* WhatsApp Brand Button Styling */
+.wa-brand-btn {
+  background: linear-gradient(135deg, #25D366 0%, #1da851 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -2px rgba(37, 211, 102, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.wa-brand-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -2px rgba(37, 211, 102, 0.55);
+  filter: brightness(1.05);
+}
+.wa-brand-btn:active {
+  transform: scale(0.97);
+}
+
+/* Facebook Official Brand Button Styling */
+.fb-brand-btn {
+  background: linear-gradient(135deg, #1877F2 0%, #166fe5 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -2px rgba(24, 119, 242, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.fb-brand-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -2px rgba(24, 119, 242, 0.55);
+  filter: brightness(1.05);
+}
+.fb-brand-btn:active {
+  transform: scale(0.97);
+}
+
+/* Phone Call Brand Button Styling */
+.phone-brand-btn {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -2px rgba(5, 150, 105, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.phone-brand-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -2px rgba(5, 150, 105, 0.55);
+  filter: brightness(1.05);
+}
+.phone-brand-btn:active {
+  transform: scale(0.97);
+}
+
+/* Email Official Brand Button Styling */
+.email-brand-btn {
+  background: linear-gradient(135deg, #EA4335 0%, #d93025 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -2px rgba(234, 67, 53, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.email-brand-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -2px rgba(234, 67, 53, 0.55);
+  filter: brightness(1.05);
+}
+.email-brand-btn:active {
+  transform: scale(0.97);
+}
+
+/* Official University Application Portal Button */
+.portal-brand-btn {
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -2px rgba(30, 64, 175, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.portal-brand-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -2px rgba(30, 64, 175, 0.55);
+  filter: brightness(1.05);
+}
+.portal-brand-btn:active {
+  transform: scale(0.97);
+}
+
+/* Card pulse and radar animation */
+@keyframes radar-ping {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.animate-radar {
+  animation: radar-ping 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+/* Mega Dropdown Menu Premium Animations */
+@keyframes mega-menu-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.animate-mega-menu {
+  animation: mega-menu-enter 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-origin: top center;
+}
+
+@keyframes rainbow-border {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-rainbow {
+  background-size: 200% 200%;
+  animation: rainbow-border 4s ease infinite;
+}
+
+/* Page Route Loading Bar Animation */
+@keyframes loading-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-loading-indeterminate {
+  animation: loading-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes page-enter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter-fade 0.2s ease-out;
+}
+
+/* Mobile Drawer Smooth Slide */
+@keyframes drawer-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-drawer-down {
+  animation: drawer-slide-down 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Reduced Motion for Accessibility & Technical SEO */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

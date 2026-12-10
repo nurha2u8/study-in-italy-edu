@@ -1,0 +1,231 @@
+import reqs from "@/data/requirements.json";
+import { ProgrammeRequirements } from "@/components/ProgrammeRequirements";
+import { formatCgpaDisplay, formatEnglishDisplay } from "@/data/universities";
+import { ShieldCheck, Check, BadgeAlert, ExternalLink, GraduationCap, Building2 } from "@/components/Icons";
+
+type Level = {
+  gpa: string | null;
+  ielts: string | null;
+  ielts_nblt?: string | null;
+  other_english: string | null;
+  tests: string | null;
+};
+type Req = {
+  slug: string;
+  bachelor: Level | null;
+  master: Level | null;
+  notes: string | null;
+  sources: string[];
+};
+
+export function Requirements({
+  slug,
+  cgpa,
+  english,
+}: {
+  slug: string;
+  cgpa: string;
+  english: string;
+}) {
+  const r = (reqs as Req[]).find((x) => x.slug === slug);
+
+  return (
+    <section className="mt-12 rounded-3xl border border-border/80 bg-card p-6 shadow-soft sm:p-8">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border/60 pb-4">
+        <div>
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-primary">
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+            <span>Official Academic Standards</span>
+          </div>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Entry Requirements & Language Verification
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-full bg-primary/10 border border-primary/20 px-3 py-1 font-bold text-primary">
+            CGPA: {formatCgpaDisplay(cgpa)}
+          </span>
+          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-bold text-emerald-800">
+            {formatEnglishDisplay(english)}
+          </span>
+        </div>
+      </div>
+
+      <p className="mt-4 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+        Requirements vary strictly between undergraduate and postgraduate levels. Please observe the rules below to avoid application rejection or consular visa denial:
+      </p>
+
+      {/* Two-Column Grid: Bachelor's vs Master's */}
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
+        {/* Bachelor's Column */}
+        <div className="flex flex-col justify-between rounded-2xl border-2 border-sky-200 bg-sky-50/40 p-5 shadow-xs dark:bg-sky-950/20 dark:border-sky-800">
+          <div>
+            <div className="flex items-center justify-between gap-2 border-b border-sky-200/80 pb-3 dark:border-sky-800">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-600 text-white shadow-xs">
+                  <GraduationCap className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="font-extrabold text-base text-sky-950 dark:text-sky-100">
+                    Bachelor's Degree (Undergraduate)
+                  </h3>
+                  <p className="text-[11px] font-semibold text-sky-800 dark:text-sky-300">
+                    Laurea Triennale · 12 Years Schooling Required
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-sky-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-sky-900 uppercase">
+                12-Yr HSC
+              </span>
+            </div>
+
+            <dl className="mt-4 space-y-3 text-xs">
+              <div>
+                <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
+                  Academic Grade Metric
+                </dt>
+                <dd className="mt-0.5 font-bold text-foreground">
+                  High School GPA (from 12-Year SSC + HSC / A-Levels)
+                  <p className="text-[11px] font-normal text-muted-foreground mt-0.5">
+                    <em>Note: Bachelor applicants use high school GPA (out of 5.0 in BD), NOT university CGPA.</em>
+                  </p>
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
+                  English Proof (Strict Embassy Rule)
+                </dt>
+                <dd className="mt-0.5 font-bold text-emerald-700">
+                  {r?.bachelor?.ielts ? `IELTS ${r.bachelor.ielts} Academic Mandatory` : "IELTS Academic Mandatory (Min. 5.5–6.0)"}
+                  <p className="text-[11px] font-semibold text-destructive mt-0.5">
+                    ⚠️ MOI (Medium of Instruction) is NOT accepted for Bachelor's degrees.
+                  </p>
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
+                  IELTS Band Restriction
+                </dt>
+                <dd className="mt-0.5 font-semibold text-foreground">
+                  {r?.bachelor?.ielts_nblt ? `No band less than ${r.bachelor.ielts_nblt}` : "Overall 6.0 recommended for Italian Embassy in Dhaka"}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
+                  Entrance Tests (TOLC / SAT / IMAT)
+                </dt>
+                <dd className="mt-0.5 font-semibold text-foreground">
+                  {r?.bachelor?.tests || "CISIA English TOLC (TOLC-E / TOLC-I / TOLC-F), SAT, or IMAT for Medicine"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="mt-5 rounded-xl bg-sky-100/80 border border-sky-300/60 p-3 text-[11px] text-sky-950 dark:bg-sky-900/40 dark:text-sky-200">
+            <strong>Bachelor Guidance:</strong> Non-EU students must complete 12 years of formal schooling and register on Universitaly.
+          </div>
+        </div>
+
+        {/* Master's Column */}
+        <div className="flex flex-col justify-between rounded-2xl border-2 border-purple-200 bg-purple-50/40 p-5 shadow-xs dark:bg-purple-950/20 dark:border-purple-800">
+          <div>
+            <div className="flex items-center justify-between gap-2 border-b border-purple-200/80 pb-3 dark:border-purple-800">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-600 text-white shadow-xs">
+                  <Building2 className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="font-extrabold text-base text-purple-950 dark:text-purple-100">
+                    Master's Degree (Postgraduate)
+                  </h3>
+                  <p className="text-[11px] font-semibold text-purple-800 dark:text-purple-300">
+                    Laurea Magistrale · 2-Year Program (120 ECTS)
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-purple-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-purple-900 uppercase">
+                BSc / CGPA
+              </span>
+            </div>
+
+            <dl className="mt-4 space-y-3 text-xs">
+              <div>
+                <dt className="text-[11px] font-bold text-purple-900/80 uppercase tracking-wide">
+                  Academic Grade Metric
+                </dt>
+                <dd className="mt-0.5 font-bold text-foreground">
+                  {r?.master?.gpa || "Bachelor's Degree CGPA (Typically Min. 2.80 - 3.20 / 4.00)"}
+                  <p className="text-[11px] font-normal text-muted-foreground mt-0.5">
+                    <em>Evaluated on undergraduate degree transcripts and curriculum credits.</em>
+                  </p>
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[11px] font-bold text-purple-900/80 uppercase tracking-wide">
+                  University Admission English Proof
+                </dt>
+                <dd className="mt-0.5 font-bold text-emerald-700">
+                  {r?.master?.other_english || "English MOI (Medium of Instruction) accepted by most faculties for Offer Letter"}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[11px] font-bold text-purple-900/80 uppercase tracking-wide">
+                  Embassy Visa English Proof (Mandatory)
+                </dt>
+                <dd className="mt-0.5 font-bold text-primary">
+                  {r?.master?.ielts ? `IELTS ${r.master.ielts} (Dhaka Embassy min. 6.0)` : "IELTS Academic 6.0+ strictly mandatory for Embassy in Dhaka"}
+                  <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">
+                    <em>Even if university admitted you with MOI, Dhaka Embassy requires IELTS for visa stamping.</em>
+                  </p>
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[11px] font-bold text-purple-900/80 uppercase tracking-wide">
+                  Curricular Alignment & Syllabus
+                </dt>
+                <dd className="mt-0.5 font-semibold text-foreground">
+                  {r?.master?.tests || "Academic Transcript Curricular Evaluation (Min. 60-80 ECTS in related prerequisite fields)"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="mt-5 rounded-xl bg-purple-100/80 border border-purple-300/60 p-3 text-[11px] text-purple-950 dark:bg-purple-900/40 dark:text-purple-200">
+            <strong>Master Guidance:</strong> Prepare complete degree syllabus, CIMEA Statement of Comparability, and IELTS 6.0 for visa submission.
+          </div>
+        </div>
+      </div>
+
+      {r?.notes && (
+        <div className="mt-4 rounded-2xl bg-muted/50 p-4 text-xs text-foreground/90 leading-relaxed border border-border/60">
+          <p className="font-bold text-foreground">University Specific Notes:</p>
+          <p className="mt-1">{r.notes}</p>
+        </div>
+      )}
+
+      {r?.sources?.length ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Verified Sources:{" "}
+          {r.sources.map((s, i) => (
+            <span key={s}>
+              {i ? ", " : ""}
+              <a href={s} target="_blank" rel="noopener noreferrer" className="underline font-semibold text-primary">
+                {new URL(s).hostname} ↗
+              </a>
+            </span>
+          ))}
+        </p>
+      ) : null}
+
+      <div className="mt-6 border-t border-border/60 pt-6">
+        <ProgrammeRequirements slug={slug} />
+      </div>
+    </section>
+  );
+}
