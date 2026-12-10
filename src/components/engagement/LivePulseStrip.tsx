@@ -88,7 +88,7 @@ export function LivePulseStrip({
         className={`hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all ${pillBase}`}
       >
         <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-        <span>DSU €7,000+ Grant</span>
+        <span>Regional DSU Aid</span>
       </Link>
     </div>
   );

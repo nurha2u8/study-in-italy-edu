@@ -27,6 +27,44 @@ import {
   type SessionItem,
 } from "./cents";
 import { getServerEnv } from "./server-env";
+import { parseSessionCookie, verifySessionToken } from "./portal-api";
+
+async function isSeatAlertsOperatorAuthorized(
+  request: Request,
+  env?: SeatAlertsEnv
+): Promise<boolean> {
+  const cronSecret = readConfigValue(env, "CRON_SECRET");
+  const adminToken = readConfigValue(env, "ADMIN_TOKEN");
+  const authHeader = request.headers.get("authorization") || "";
+  const bearer = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+  const headerSecret =
+    request.headers.get("x-cron-secret")?.trim() ||
+    request.headers.get("x-admin-token")?.trim() ||
+    "";
+  const provided = bearer || headerSecret;
+  if (
+    provided &&
+    ((cronSecret && (await constantTimeEqual(provided, cronSecret))) ||
+      (adminToken && (await constantTimeEqual(provided, adminToken))))
+  ) {
+    return true;
+  }
+
+  const rawCookie = parseSessionCookie(request);
+  if (rawCookie) {
+    const session = await verifySessionToken(
+      rawCookie,
+      env as Record<string, unknown> | undefined
+    );
+    if (session && session.role !== "student") {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 async function constantTimeEqual(a: string, b: string): Promise<boolean> {
   const encoder = new TextEncoder();
@@ -1039,7 +1077,8 @@ function isSessionDateOnOrAfterDhakaToday(
 async function handleHookCheck(
   env: SeatAlertsEnv | undefined,
   corsHeaders: Record<string, string>,
-  requestUrl?: URL
+  requestUrl?: URL,
+  includeDiagnostics = false
 ): Promise<Response> {
   const phoneNumberId = readConfigValue(env, "PHONE_NUMBER_ID");
   const wabaId = readConfigValue(env, "WABA_ID");
@@ -1052,106 +1091,115 @@ async function handleHookCheck(
   const wacrmApiKey = readConfigValue(env, "WACRM_API_KEY");
   const configuredConfirmTemplate = readConfigValue(env, "WHATSAPP_CONFIRM_TEMPLATE") || null;
 
-  // 1 & 2. Meta Phone + WABA Templates (read-only GETs)
   let metaPhoneInfo: Record<string, unknown> | null = null;
   let metaPhoneError: string | null = null;
-  if (phoneNumberId && waToken) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      const r = await fetch(
-        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${phoneNumberId}?fields=verified_name,display_phone_number,quality_rating,account_mode,status`,
-        {
-          headers: { Authorization: `Bearer ${waToken}` },
-          signal: controller.signal,
-        }
-      ).finally(() => clearTimeout(timer));
-      const body = await r.json().catch(() => ({})) as Record<string, unknown>;
-      if (r.ok) {
-        metaPhoneInfo = body;
-      } else {
-        metaPhoneError = JSON.stringify(body).slice(0, 300);
-      }
-    } catch (err) {
-      metaPhoneError = err instanceof Error ? err.message : "Meta phone lookup failed";
-    }
-  } else {
-    metaPhoneError = "PHONE_NUMBER_ID or WHATSAPP_TOKEN missing";
-  }
-
-  const wabaTemplatesRes =
-    wabaId && waToken
-      ? await fetchWabaTemplates(wabaId, waToken, true)
-      : { ok: false, templates: [], error: "WABA_ID or WHATSAPP_TOKEN missing" };
-
-  const approvedTemplates = wabaTemplatesRes.templates.filter((t) => t.status === "APPROVED");
-  const customApprovedTemplates = approvedTemplates.filter((t) => t.name !== DEFAULT_WHATSAPP_TEMPLATE);
-
-  // 3. wp.alii.uk Hook Auth Check (GET /api/v1/me)
+  let wabaTemplatesRes: { ok: boolean; templates: Array<{ name: string; status: string; language?: string; category?: string }>; error?: string } = {
+    ok: false,
+    templates: [],
+  };
+  let approvedTemplates: Array<{ name: string; status: string; language?: string; category?: string }> = [];
+  let customApprovedTemplates: Array<{ name: string; status: string; language?: string; category?: string }> = [];
   let wacrmHookConnected = false;
   let wacrmDetails: Record<string, unknown> | null = null;
   let wacrmError: string | null = null;
-  if (wacrmApiKey) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      const r = await wacrmFetch(env, wacrmApiUrl, "/api/v1/me", {
-        headers: {
-          Authorization: `Bearer ${wacrmApiKey}`,
-          Accept: "application/json",
-        },
-        signal: controller.signal,
-      }).finally(() => clearTimeout(timer));
-      const rawText = await r.text().catch(() => "");
-      const body = (() => {
-        try {
-          return JSON.parse(rawText) as Record<string, unknown>;
-        } catch {
-          return null;
-        }
-      })();
-      if (r.ok && body) {
-        wacrmHookConnected = true;
-        wacrmDetails = body;
-      } else {
-        wacrmError = `HTTP ${r.status}: ${rawText.slice(0, 250)}`;
-      }
-    } catch (err) {
-      wacrmError = err instanceof Error ? err.message : "wp.alii.uk /api/v1/me failed";
-    }
-  } else {
-    wacrmError = "WACRM_API_KEY missing";
-  }
-
-  // 4. Latest 3 D1 delivery logs for seat-alerts
   let recentDeliveryLogs: Array<Record<string, unknown>> = [];
-  if (env?.DB) {
-    try {
-      const stmt = env.DB.prepare(
-        `SELECT phone, sender, msg_type, wa_message_id, body, timestamp
-         FROM messages
-         WHERE sender = 'ai'
-           AND (
-             body LIKE '%Template%'
-             OR body LIKE '%Seat Alert%'
-             OR body LIKE '%CRM %'
-             OR msg_type = 'error'
-           )
-         ORDER BY timestamp DESC
-         LIMIT 3`
-      );
-      if (typeof stmt.all === "function") {
-        const rows = (await stmt.all<Record<string, unknown>>()).results || [];
-        recentDeliveryLogs = rows.map((row) => ({
-          ...row,
-          timestampIso:
-            typeof row["timestamp"] === "number"
-              ? new Date(row["timestamp"] as number).toISOString()
-              : null,
-        }));
+
+  if (includeDiagnostics) {
+    // 1 & 2. Meta Phone + WABA Templates (read-only GETs, operator-only)
+    if (phoneNumberId && waToken) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const r = await fetch(
+          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${phoneNumberId}?fields=verified_name,display_phone_number,quality_rating,account_mode,status`,
+          {
+            headers: { Authorization: `Bearer ${waToken}` },
+            signal: controller.signal,
+          }
+        ).finally(() => clearTimeout(timer));
+        const body = await r.json().catch(() => ({})) as Record<string, unknown>;
+        if (r.ok) {
+          metaPhoneInfo = body;
+        } else {
+          metaPhoneError = JSON.stringify(body).slice(0, 300);
+        }
+      } catch (err) {
+        metaPhoneError = err instanceof Error ? err.message : "Meta phone lookup failed";
       }
-    } catch {
-      // ignore if messages table not yet created
+    } else {
+      metaPhoneError = "PHONE_NUMBER_ID or WHATSAPP_TOKEN missing";
+    }
+
+    wabaTemplatesRes =
+      wabaId && waToken
+        ? await fetchWabaTemplates(wabaId, waToken, true)
+        : { ok: false, templates: [], error: "WABA_ID or WHATSAPP_TOKEN missing" };
+
+    approvedTemplates = wabaTemplatesRes.templates.filter((t) => t.status === "APPROVED");
+    customApprovedTemplates = approvedTemplates.filter((t) => t.name !== DEFAULT_WHATSAPP_TEMPLATE);
+
+    // 3. wp.alii.uk Hook Auth Check (GET /api/v1/me, operator-only)
+    if (wacrmApiKey) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const r = await wacrmFetch(env, wacrmApiUrl, "/api/v1/me", {
+          headers: {
+            Authorization: `Bearer ${wacrmApiKey}`,
+            Accept: "application/json",
+          },
+          signal: controller.signal,
+        }).finally(() => clearTimeout(timer));
+        const rawText = await r.text().catch(() => "");
+        const body = (() => {
+          try {
+            return JSON.parse(rawText) as Record<string, unknown>;
+          } catch {
+            return null;
+          }
+        })();
+        if (r.ok && body) {
+          wacrmHookConnected = true;
+          wacrmDetails = body;
+        } else {
+          wacrmError = `HTTP ${r.status}: ${rawText.slice(0, 250)}`;
+        }
+      } catch (err) {
+        wacrmError = err instanceof Error ? err.message : "wp.alii.uk /api/v1/me failed";
+      }
+    } else {
+      wacrmError = "WACRM_API_KEY missing";
+    }
+
+    // 4. Latest 3 D1 delivery logs for seat-alerts (operator-only)
+    if (env?.DB) {
+      try {
+        const stmt = env.DB.prepare(
+          `SELECT phone, sender, msg_type, wa_message_id, body, timestamp
+           FROM messages
+           WHERE sender = 'ai'
+             AND (
+               body LIKE '%Template%'
+               OR body LIKE '%Seat Alert%'
+               OR body LIKE '%CRM %'
+               OR msg_type = 'error'
+             )
+           ORDER BY timestamp DESC
+           LIMIT 3`
+        );
+        if (typeof stmt.all === "function") {
+          const rows = (await stmt.all<Record<string, unknown>>()).results || [];
+          recentDeliveryLogs = rows.map((row) => ({
+            ...row,
+            timestampIso:
+              typeof row["timestamp"] === "number"
+                ? new Date(row["timestamp"] as number).toISOString()
+                : null,
+          }));
+        }
+      } catch {
+        // ignore if messages table not yet created
+      }
     }
   }
 
@@ -1329,11 +1377,34 @@ async function handleHookCheck(
     };
   }
 
+  if (!includeDiagnostics) {
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        authorized: false,
+        checkedAt: new Date().toISOString(),
+        cents: {
+          ...centsSnapshot,
+          ...(liveFetchError ? { liveFetchError } : {}),
+        },
+      }),
+      {
+        status: 200,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  }
+
   const metaConnected = Boolean(metaPhoneInfo && wabaTemplatesRes.ok);
 
   return new Response(
     JSON.stringify({
       ok: metaConnected && wacrmHookConnected,
+      authorized: true,
       checkedAt: new Date().toISOString(),
       metaConnected,
       wacrmHookConnected,
@@ -1667,7 +1738,8 @@ export async function handleSeatAlertsApiRequest(
         }
       );
     }
-    return handleHookCheck(env, corsHeaders, url);
+    const includeDiagnostics = await isSeatAlertsOperatorAuthorized(request, env);
+    return handleHookCheck(env, corsHeaders, url, includeDiagnostics);
   }
 
   // Protected manual cron trigger: GET or POST /api/seat-alerts/cron
@@ -1681,22 +1753,7 @@ export async function handleSeatAlertsApiRequest(
         }
       );
     }
-    const cronSecret = readConfigValue(env, "CRON_SECRET");
-    const adminToken = readConfigValue(env, "ADMIN_TOKEN");
-    const authHeader = request.headers.get("authorization") || "";
-    const bearer = authHeader.toLowerCase().startsWith("bearer ")
-      ? authHeader.slice(7).trim()
-      : "";
-    const headerSecret =
-      request.headers.get("x-cron-secret")?.trim() ||
-      request.headers.get("x-admin-token")?.trim() ||
-      "";
-    const provided = bearer || headerSecret;
-    const isAuthorized =
-      Boolean(provided) && (
-        (Boolean(cronSecret) && (await constantTimeEqual(provided, cronSecret))) ||
-        (Boolean(adminToken) && (await constantTimeEqual(provided, adminToken)))
-      );
+    const isAuthorized = await isSeatAlertsOperatorAuthorized(request, env);
 
     if (!isAuthorized) {
       return new Response(

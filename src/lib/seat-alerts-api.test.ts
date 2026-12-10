@@ -460,9 +460,13 @@ describe("Seat Alerts Registration & Hook Check API", () => {
         })
       );
 
-    const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", { method: "GET" });
+    const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", {
+      method: "GET",
+      headers: { Authorization: "Bearer test-cron-secret" },
+    });
     const res = await handleSeatAlertsApiRequest(req, {
       DB: db,
+      CRON_SECRET: "test-cron-secret",
       PHONE_NUMBER_ID: "1529512376903567",
       WABA_ID: "1197015016338776",
       WHATSAPP_TOKEN: "mock-token",
@@ -502,9 +506,13 @@ describe("Seat Alerts Registration & Hook Check API", () => {
         )
       );
 
-    const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", { method: "GET" });
+    const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", {
+      method: "GET",
+      headers: { Authorization: "Bearer test-cron-secret" },
+    });
     const res = await handleSeatAlertsApiRequest(req, {
       WACRM: { fetch: wacrmBindingFetch },
+      CRON_SECRET: "test-cron-secret",
       PHONE_NUMBER_ID: "1529512376903567",
       WABA_ID: "1197015016338776",
       WHATSAPP_TOKEN: "mock-token",
@@ -518,11 +526,55 @@ describe("Seat Alerts Registration & Hook Check API", () => {
     expect(wacrmBindingFetch).toHaveBeenCalledTimes(1);
   });
 
+  it("redacts env, meta, wacrm, and recentDeliveryLogs on unauthenticated GET /api/seat-alerts/hook-check", async () => {
+    const { db } = createRecordingMockDb({
+      recentMessages: [
+        {
+          phone: "8801567986095",
+          sender: "ai",
+          msg_type: "text",
+          wa_message_id: "wamid.secret1",
+          body: "[Template: hello_world] delivered",
+          timestamp: 1795792500000,
+        },
+      ],
+    });
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", { method: "GET" });
+    const res = await handleSeatAlertsApiRequest(req, {
+      DB: db,
+      CRON_SECRET: "test-cron-secret",
+      PHONE_NUMBER_ID: "1529512376903567",
+      WABA_ID: "1197015016338776",
+      WHATSAPP_TOKEN: "mock-token",
+      WACRM_API_URL: "https://wp.alii.uk",
+      WACRM_API_KEY: "wacrm_live_testkey",
+    });
+
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as any;
+    expect(data.ok).toBe(true);
+    expect(data.authorized).toBe(false);
+    expect(data.cents).toBeDefined();
+    expect(data.env).toBeUndefined();
+    expect(data.meta).toBeUndefined();
+    expect(data.wacrm).toBeUndefined();
+    expect(data.recentDeliveryLogs).toBeUndefined();
+    expect(data.metaConnected).toBeUndefined();
+    expect(data.wacrmHookConnected).toBeUndefined();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("scheduled seat checker detects newly open CISIA @CASA seats and sends Meta template alerts to normalized subscribers", async () => {
+    const formatFuture = (daysAhead: number) => {
+      const d = new Date(Date.now() + daysAhead * 86_400_000);
+      return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+    };
     const sampleCisiaHtml = `
       <table id="calendario">
         <tr><th>MODALITA</th><th>UNIVERSITA</th><th>REGIONE</th><th>CITTA</th><th>FINE</th><th>POSTI</th><th>STATO</th><th>DATA</th></tr>
-        <tr><td>CENT@CASA</td><td>Sapienza University of Rome</td><td>Lazio</td><td>Roma</td><td>10/12/2026</td><td>42</td><td>POSTI DISPONIBILI</td><td>17/12/2026</td></tr>
+        <tr><td>CENT@CASA</td><td>Sapienza University of Rome</td><td>Lazio</td><td>Roma</td><td>${formatFuture(5)}</td><td>42</td><td>POSTI DISPONIBILI</td><td>${formatFuture(12)}</td></tr>
       </table>
     `;
     const { db, executed } = createRecordingMockDb({
@@ -598,10 +650,14 @@ describe("Seat Alerts Registration & Hook Check API", () => {
   });
 
   it("enforces per-subscriber notified_sessions idempotency and sends eurobangla_followup with body parameter", async () => {
+    const formatFuture = (daysAhead: number) => {
+      const d = new Date(Date.now() + daysAhead * 86_400_000);
+      return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+    };
     const sampleCisiaHtml = `
       <table id="calendario">
         <tr><th>MODALITA</th><th>UNIVERSITA</th><th>REGIONE</th><th>CITTA</th><th>FINE</th><th>POSTI</th><th>STATO</th><th>DATA</th></tr>
-        <tr><td>CENT@CASA</td><td>Sapienza University of Rome</td><td>Lazio</td><td>Roma</td><td>10/12/2026</td><td>15</td><td>POSTI DISPONIBILI</td><td>17/12/2026</td></tr>
+        <tr><td>CENT@CASA</td><td>Sapienza University of Rome</td><td>Lazio</td><td>Roma</td><td>${formatFuture(5)}</td><td>15</td><td>POSTI DISPONIBILI</td><td>${formatFuture(12)}</td></tr>
       </table>
     `;
     const sessionId = parseCisiaAtHomeSessions(sampleCisiaHtml)[0]!.id;
@@ -862,9 +918,13 @@ describe("Seat Alerts Registration & Hook Check API", () => {
         })
       );
 
-    const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", { method: "GET" });
+    const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", {
+      method: "GET",
+      headers: { Authorization: "Bearer test-cron-secret" },
+    });
     const res = await handleSeatAlertsApiRequest(req, {
       DB: db,
+      CRON_SECRET: "test-cron-secret",
       PHONE_NUMBER_ID: "1529512376903567",
       WABA_ID: "1197015016338776",
       WHATSAPP_TOKEN: "mock-token",
@@ -925,9 +985,13 @@ describe("Seat Alerts Registration & Hook Check API", () => {
       )
       .mockResolvedValueOnce(new Response(freshCisiaHtml, { status: 200 }));
 
-    const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", { method: "GET" });
+    const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", {
+      method: "GET",
+      headers: { Authorization: "Bearer test-cron-secret" },
+    });
     const res = await handleSeatAlertsApiRequest(req, {
       DB: db,
+      CRON_SECRET: "test-cron-secret",
       PHONE_NUMBER_ID: "1529512376903567",
       WABA_ID: "1197015016338776",
       WHATSAPP_TOKEN: "mock-token",

@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { BRAND } from "@/data/brand";
 import { getUniversityImage, UNIVERSITY_IMAGES } from "@/data/university-images";
+import { universities } from "@/data/universities";
+import requirementsData from "@/data/requirements.json";
 import { MorePlatformTools } from "@/components/MorePlatformTools";
 import { Ambient3DBackdrop, DepthSection, ScrollReveal, ScrollStaggerGroup, ScrollStaggerItem } from "@/components/motion";
 import { LivePulseStrip } from "@/components/engagement";
@@ -56,22 +58,22 @@ export const Route = createFileRoute("/cents-seat-tracker")({
   component: CentsSeatTracker,
 });
 
-const TARGET_UNIVERSITIES = [
-  { name: "Politecnico di Milano", slug: "polimi", acceptedTests: ["CEnT-S"], minScore: "18.00 / 40.00" },
-  { name: "Università di Bologna", slug: "bologna", acceptedTests: ["CEnT-S"], minScore: "18.50 / 40.00" },
-  { name: "Università degli studi di Padova", slug: "padova", acceptedTests: ["CEnT-S"], minScore: "18.00 / 40.00" },
-  { name: "Sapienza Università di Roma", slug: "sapienza", acceptedTests: ["CEnT-S"], minScore: "18.00 / 40.00" },
-  { name: "Università Ca' Foscari Venezia", slug: "ca-foscari", acceptedTests: ["CEnT-S"], minScore: "16.00 / 40.00" },
-  { name: "Università degli studi di Pavia", slug: "pavia", acceptedTests: ["CEnT-S"], minScore: "17.00 / 40.00" },
-  { name: "Università degli studi di Trento", slug: "trento", acceptedTests: ["CEnT-S"], minScore: "18.00 / 40.00" },
-  { name: "Università di Roma Tor Vergata", slug: "tor-vergata", acceptedTests: ["CEnT-S"], minScore: "17.00 / 40.00" },
-  { name: "Politecnico di Torino", slug: "polito", acceptedTests: ["CEnT-S"], minScore: "60.00 / 100.00" },
-  { name: "Università di Pisa", slug: "pisa", acceptedTests: ["CEnT-S"], minScore: "18.00 / 40.00" },
-  { name: "Università di Milano-Bicocca", slug: "milano-bicocca", acceptedTests: ["CEnT-S"], minScore: "18.00 / 40.00" },
-  { name: "Università degli studi di Genova", slug: "genoa", acceptedTests: ["CEnT-S"], minScore: "18.00 / 40.00" },
-  { name: "Università degli studi di Messina", slug: "messina", acceptedTests: ["CEnT-S"], minScore: "16.00 / 40.00" },
-  { name: "Università degli studi di Trieste", slug: "trieste", acceptedTests: ["CEnT-S"], minScore: "16.00 / 40.00" },
-];
+interface RequirementEntry {
+  slug: string;
+  bachelor?: { tests?: string | null };
+}
+
+const requirementsBySlug = new Map(
+  (requirementsData as RequirementEntry[]).map((r) => [r.slug, r])
+);
+
+const VALIDATOR_UNIVERSITIES = [...universities]
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .map((u) => ({
+    name: u.name,
+    slug: u.slug,
+    testRule: requirementsBySlug.get(u.slug)?.bachelor?.tests || "Check official university call",
+  }));
 
 const TARGET_FIELDS = [
   { id: "cs-ai", name: "Computer Science, AI & Data Science", group: "STEM", requiredTest: "CEnT-S" },
@@ -98,8 +100,10 @@ function CentsSeatTracker() {
   const [officialSessions, setOfficialSessions] = useState<SessionItem[]>(OFFICIAL_SESSIONS);
   const seenIdsRef = useRef<Set<string>>(new Set());
 
-  // Universal Portability Validator interactive states
-  const [validatorTargetUni, setValidatorTargetUni] = useState(TARGET_UNIVERSITIES[0]!.name);
+  // Universal Portability Validator interactive states (all 47 directory universities)
+  const [validatorTargetUni, setValidatorTargetUni] = useState(
+    VALIDATOR_UNIVERSITIES[0]?.name ?? ""
+  );
   const [validatorTargetField, setValidatorTargetField] = useState<string>(TARGET_FIELDS[0]!.id);
 
   // Alert form state & subscriber management
@@ -467,12 +471,8 @@ function CentsSeatTracker() {
     }, 400);
   }
 
-  // Dynamic validator university list
-  const validatorUniversities = useMemo(() => {
-    const map = new Map<string, { name: string; slug: string; acceptedTests: string[]; minScore: string }>();
-    TARGET_UNIVERSITIES.forEach((u) => map.set(u.name, u));
-    return Array.from(map.values());
-  }, []);
+  // Dynamic validator university list (derived from src/data/universities.json)
+  const validatorUniversities = VALIDATOR_UNIVERSITIES;
 
   const currentSelectedField = useMemo(() => {
     return TARGET_FIELDS.find((f) => f.id === validatorTargetField) ?? TARGET_FIELDS[0]!;
@@ -546,7 +546,7 @@ function CentsSeatTracker() {
             </div>
 
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Official statutory fee: <strong>€55.00</strong> (~7,250 BDT) · All registrations close at <strong>2:00 PM (CET)</strong> · 100% Recognized across all Italian public universities
+              Official statutory CISIA fee: <strong>€55.00</strong> · Registrations typically close at <strong>2:00 PM (CET)</strong> · Verify programme call (<em>Bando</em>) before booking
             </p>
           </div>
 
@@ -1043,9 +1043,11 @@ function CentsSeatTracker() {
               </select>
             </div>
 
-            <div className="pt-2 flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>Benchmark Cut-off: <strong>{currentSelectedUni.minScore}</strong></span>
-              <span className="text-primary font-bold">Standard CISIA Reg. 2026/2027</span>
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <span>Directory Coverage: <strong>{validatorUniversities.length} Public Universities</strong></span>
+              <Link to="/universities/$slug" params={{ slug: currentSelectedUni.slug }} className="text-primary font-bold hover:underline">
+                View University Dossier →
+              </Link>
             </div>
           </div>
 
@@ -1074,23 +1076,23 @@ function CentsSeatTracker() {
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span>100% Universally Portable CISIA Certificate</span>
+                  <span>Check Programme Call Requirements</span>
                 </div>
 
                 <h4 className="font-extrabold text-foreground text-sm">
-                  CEnT-S Taken with ANY Host is Accepted at {currentSelectedUni.name}!
+                  Verify Exam Acceptance at {currentSelectedUni.name}
                 </h4>
 
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Under CISIA Article 4, booking a CEnT-S test through <strong>any sponsoring university</strong> (e.g. Ca' Foscari, Trieste, Messina, Sapienza) issues an official national score certificate that {currentSelectedUni.name} is legally mandated to accept for <strong>{currentSelectedField.name}</strong>.
+                  Many CISIA-participating programmes accept CEnT-S scores across sponsoring universities, but each university&apos;s official call (<em>Bando</em>) defines whether CEnT-S, TOLC, or a local entrance test is required for <strong>{currentSelectedField.name}</strong>.
                 </p>
 
                 <div className="rounded-xl bg-muted/40 p-3 text-[11px] space-y-1">
                   <p className="font-semibold text-foreground">
-                    • Minimum Target Score: <strong>{currentSelectedUni.minScore}</strong>
+                    • Recorded Bachelor&apos;s Test Note: <strong>{currentSelectedUni.testRule}</strong>
                   </p>
                   <p className="text-muted-foreground">
-                    • Official CISIA Rule: You do <em>not</em> need to wait for {currentSelectedUni.name} to release seats. Book any open slot across Italy!
+                    • Minimum scores and test dates vary by programme and academic year; always confirm in {currentSelectedUni.name}&apos;s official call before paying the CISIA fee.
                   </p>
                 </div>
               </div>
