@@ -523,7 +523,7 @@ export function Page() {
                     </div>
 
                     <Link
-                      to="/blog/$slug"
+                      to="/universities/$slug"
                       params={{ slug: u.slug }}
                       className="flex flex-1 flex-col justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D96B27]"
                     >
