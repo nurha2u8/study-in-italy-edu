@@ -38,7 +38,7 @@ export async function getAdminAuthContext(
 ): Promise<{ authorized: boolean; role: "admin" | "consultant" | "api_token" | null }> {
   const rawCookie = parseSessionCookie(request);
   if (rawCookie) {
-    const session = await verifySessionToken(rawCookie);
+    const session = await verifySessionToken(rawCookie, env);
     if (session && session.role !== "student") {
       const r = String(session.role || "").toLowerCase();
       return {

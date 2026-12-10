@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { handleAdminCmsApiRequest } from "./admin-api";
+import { isSyncAuthorized } from "./deadlines-api";
 import {
   hashPassword,
   verifyPassword,
@@ -639,7 +640,9 @@ describe("Portal API Endpoints (In-Memory Fallback)", () => {
     );
     expect(updateStudentRes.status).toBe(200);
     const updateData = await updateStudentRes.json() as any;
-    expect(updateData.student.portalPassword).toBe("RotatedAdminPass2026!");
+    expect(updateData.student.portalPassword).toBeUndefined();
+    expect(updateData.student.password).toBeUndefined();
+    expect(updateData.student.passwordConfigured).toBe(true);
     expect(updateData.student.passwordUpdatedAt).toBeTruthy();
 
     // Old password fails; new password succeeds
@@ -1147,5 +1150,297 @@ describe("Task 02 Security Hardening Regressions", () => {
       {}
     );
     expect(delRes.status).toBe(403);
+  });
+});
+
+describe("Task 02.2 Credential Storage & Runtime Env Regressions", () => {
+  it("never persists plaintext passwords in student profile JSON or exposes them in list/detail responses", async () => {
+    resetPortalStateForTest();
+    const persistedRows: Array<{ id: string; password_hash: string; data: string }> = [];
+    const mockDb = {
+      async batch() {
+        return [];
+      },
+      prepare(sql: string) {
+        let boundArgs: unknown[] = [];
+        const stmt = {
+          bind(...args: unknown[]) {
+            boundArgs = args;
+            return stmt;
+          },
+          async first() {
+            if (sql.includes("FROM portal_students")) {
+              const idOrEmail = String(boundArgs[0] ?? "").toLowerCase();
+              const row = persistedRows.find(
+                (r) => r.id.toLowerCase() === idOrEmail || idOrEmail === "noplain@example.com"
+              );
+              return row
+                ? {
+                    ...row,
+                    full_name: "No Plaintext Student",
+                    email: "noplain@example.com",
+                    phone: "+8801700000001",
+                    active: 1,
+                    created_at: "2026-12-10T00:00:00.000Z",
+                    updated_at: "2026-12-10T00:00:00.000Z",
+                  }
+                : null;
+            }
+            return null;
+          },
+          async all() {
+            if (sql.includes("FROM portal_students")) {
+              return {
+                results: persistedRows.map((row) => ({
+                  ...row,
+                  full_name: "No Plaintext Student",
+                  email: "noplain@example.com",
+                  phone: "+8801700000001",
+                  active: 1,
+                  created_at: "2026-12-10T00:00:00.000Z",
+                  updated_at: "2026-12-10T00:00:00.000Z",
+                })),
+              };
+            }
+            return { results: [] };
+          },
+          async run() {
+            if (sql.includes("INSERT INTO portal_students")) {
+              persistedRows.push({
+                id: String(boundArgs[0]),
+                password_hash: String(boundArgs[3]),
+                data: String(boundArgs[7]),
+              });
+            }
+            return { success: true };
+          },
+        };
+        return stmt;
+      },
+    };
+
+    const env = { DB: mockDb, PORTAL_AUTH_SECRET: "task022-secret-12345" };
+    const adminToken = await signSessionToken(
+      {
+        id: "staff-admin-022",
+        email: "admin022@example.com",
+        name: "Admin 022",
+        role: "admin",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+      env
+    );
+
+    // 1. Create student without password -> temporaryPassword returned once, PBKDF2 stored, data JSON clean
+    const createRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/admin/students", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `eb_portal_session=${adminToken}`,
+        },
+        body: JSON.stringify({
+          id: "EB-022-1",
+          name: "No Plaintext Student",
+          email: "noplain@example.com",
+          phone: "+8801700000001",
+        }),
+      }),
+      env,
+      {}
+    );
+    expect(createRes.status).toBe(201);
+    const createdJson = (await createRes.json()) as any;
+    expect(typeof createdJson.temporaryPassword).toBe("string");
+    expect(createdJson.temporaryPassword.length).toBeGreaterThanOrEqual(24);
+    expect(createdJson.student.portalPassword).toBeUndefined();
+    expect(createdJson.student.password).toBeUndefined();
+    expect(createdJson.student.passwordConfigured).toBe(true);
+
+    // Verify stored row in D1 has PBKDF2 hash and zero plaintext password in data JSON
+    expect(persistedRows).toHaveLength(1);
+    expect(persistedRows[0]!.password_hash.startsWith("pbkdf2:100000:")).toBe(true);
+    expect(persistedRows[0]!.data).not.toContain(createdJson.temporaryPassword);
+    expect(persistedRows[0]!.data).not.toContain("portalPassword");
+
+    // 2. Student list response (/api/portal/admin/students & /api/admin/users) omits credentials
+    const listRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/admin/students", {
+        headers: { Cookie: `eb_portal_session=${adminToken}` },
+      }),
+      env,
+      {}
+    );
+    expect(listRes.status).toBe(200);
+    const listJson = (await listRes.json()) as any;
+    expect(listJson.students[0].portalPassword).toBeUndefined();
+    expect(listJson.students[0].password).toBeUndefined();
+    expect(JSON.stringify(listJson)).not.toContain(createdJson.temporaryPassword);
+
+    // 3. Unauthorized caller cannot list or create students
+    const unauthList = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/admin/students"),
+      env,
+      {}
+    );
+    expect(unauthList.status).toBe(403);
+
+    // 4. Student can log in with generated temporaryPassword using stored PBKDF2 hash, and /api/portal/me omits password
+    const loginRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: "EB-022-1",
+          password: createdJson.temporaryPassword,
+        }),
+      }),
+      env,
+      {}
+    );
+    expect(loginRes.status).toBe(200);
+    const studentCookie = (loginRes.headers.get("Set-Cookie") || "").split(";")[0]!;
+
+    const meRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/me", {
+        headers: { Cookie: studentCookie },
+      }),
+      env,
+      {}
+    );
+    expect(meRes.status).toBe(200);
+    const meJson = (await meRes.json()) as any;
+    expect(meJson.data.portalPassword).toBeUndefined();
+    expect(meJson.data.password).toBeUndefined();
+    expect(JSON.stringify(meJson)).not.toContain(createdJson.temporaryPassword);
+
+    // 5. Student profile update cannot inject credential fields
+    const tamperRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/student/update", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: studentCookie,
+        },
+        body: JSON.stringify({
+          portalPassword: "InjectedPassword!",
+          password: "InjectedPassword!",
+          password_hash: "forged",
+          targetYear: "2027/28",
+        }),
+      }),
+      env,
+      {}
+    );
+    expect(tamperRes.status).toBe(200);
+    const tamperJson = (await tamperRes.json()) as any;
+    expect(tamperJson.student.portalPassword).toBeUndefined();
+    expect(tamperJson.student.password).toBeUndefined();
+  });
+
+  it("forwards request runtime env explicitly to portal, admin, and deadlines session verification", async () => {
+    resetPortalStateForTest();
+    const staffDb = {
+      async batch() { return []; },
+      prepare(sql: string) {
+        const stmt = {
+          bind() { return stmt; },
+          async first() {
+            if (sql.includes("FROM portal_staff")) {
+              return {
+                id: "staff-env-1",
+                name: "Env Admin",
+                email: "envadmin@example.com",
+                role: "admin",
+                phone: "+8801700000009",
+                active: 1,
+              };
+            }
+            return null;
+          },
+          async all() { return { results: [] }; },
+          async run() { return { success: true }; },
+        };
+        return stmt;
+      },
+    };
+    const isolatedEnv = {
+      ENVIRONMENT: "production",
+      PORTAL_AUTH_SECRET: "explicit-forwarded-secret-999",
+      DB: staffDb,
+    };
+    const wrongEnv = {
+      ENVIRONMENT: "production",
+      PORTAL_AUTH_SECRET: "different-forwarded-secret-000",
+      DB: staffDb,
+    };
+
+    const adminToken = await signSessionToken(
+      {
+        id: "staff-env-1",
+        email: "envadmin@example.com",
+        name: "Env Admin",
+        role: "admin",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+      isolatedEnv
+    );
+
+    // /api/portal/me with explicit env
+    const meOk = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/me", {
+        headers: { Cookie: `eb_portal_session=${adminToken}` },
+      }),
+      isolatedEnv,
+      {}
+    );
+    expect(meOk.status).toBe(200);
+
+    const meWrong = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/me", {
+        headers: { Cookie: `eb_portal_session=${adminToken}` },
+      }),
+      wrongEnv,
+      {}
+    );
+    expect(meWrong.status).toBe(401);
+
+    // admin-api getAdminAuthContext / handleAdminCmsApiRequest with explicit env
+    // Use an unbound-DB env so we verify auth passes (503 D1 unavailable) vs fails (401)
+    const adminOk = await handleAdminCmsApiRequest(
+      new Request("https://it.alii.uk/api/admin/overview", {
+        headers: { Cookie: `eb_portal_session=${adminToken}` },
+      }),
+      { ENVIRONMENT: "production", PORTAL_AUTH_SECRET: "explicit-forwarded-secret-999" }
+    );
+    expect(adminOk.status).toBe(503);
+
+    const adminWrong = await handleAdminCmsApiRequest(
+      new Request("https://it.alii.uk/api/admin/overview", {
+        headers: { Cookie: `eb_portal_session=${adminToken}` },
+      }),
+      { ENVIRONMENT: "production", PORTAL_AUTH_SECRET: "different-forwarded-secret-000" }
+    );
+    expect(adminWrong.status).toBe(401);
+
+    // deadlines-api isSyncAuthorized with explicit env
+    expect(
+      await isSyncAuthorized(
+        new Request("https://it.alii.uk/api/deadlines/sync", {
+          method: "POST",
+          headers: { Cookie: `eb_portal_session=${adminToken}` },
+        }),
+        isolatedEnv
+      )
+    ).toBe(true);
+    expect(
+      await isSyncAuthorized(
+        new Request("https://it.alii.uk/api/deadlines/sync", {
+          method: "POST",
+          headers: { Cookie: `eb_portal_session=${adminToken}` },
+        }),
+        wrongEnv
+      )
+    ).toBe(false);
   });
 });

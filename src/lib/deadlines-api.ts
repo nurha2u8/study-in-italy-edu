@@ -171,7 +171,8 @@ export async function isSyncAuthorized(request: Request, env: unknown): Promise<
     }
   }
   const cookie = parseSessionCookie(request);
-  const session = cookie ? await verifySessionToken(cookie) : null;
+  const resolvedEnv = env && typeof env === "object" ? (env as Record<string, unknown>) : undefined;
+  const session = cookie ? await verifySessionToken(cookie, resolvedEnv) : null;
   return Boolean(session && session.role !== "student");
 }
 

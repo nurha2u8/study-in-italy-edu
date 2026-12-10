@@ -237,8 +237,7 @@ export interface PaidStudent {
   id: string;
   name: string;
   email: string; // Login ID
-  password: string;
-  portalPassword?: string | undefined;
+  passwordConfigured?: boolean | undefined;
   passwordUpdatedAt?: string | undefined;
   status?: "Active" | "Pending Action" | "Docs Required" | "Visa In-Progress" | "Enrolled" | string | undefined;
   phone: string; // WhatsApp
@@ -442,12 +441,19 @@ export function normalizeStudentRecord(raw: any): PaidStudent {
     ? src.activityLogs
     : (Array.isArray(src.activityLog) ? src.activityLog : []);
 
+  const {
+    password: _droppedPassword,
+    portalPassword: _droppedPortalPassword,
+    password_hash: _droppedPasswordHash,
+    ...safeSrc
+  } = src;
+
   return {
-    ...src,
+    ...safeSrc,
     id: String(src.id || src.studentId || "EB-2026-001"),
     name: String(src.name || src.full_name || src.fullName || "Student"),
     email: String(src.email || ""),
-    password: String(src.password || src.portalPassword || ""),
+    passwordConfigured: Boolean(src.passwordConfigured ?? src.passwordUpdatedAt ?? true),
     phone: String(src.phone || ""),
     status: String(src.status || "Active"),
     degreeLevel: src.degreeLevel === "Bachelor" ? "Bachelor" : "Master",
@@ -487,7 +493,7 @@ const INITIAL_STUDENTS: PaidStudent[] = [
     id: "EB-2026-001",
     name: "Tanvir Ahmed",
     email: "tanvir.student@eurobangla.com",
-    password: "",
+    passwordConfigured: true,
     phone: "+8801712345678",
     degreeLevel: "Master",
     targetYear: "2026/2027",
@@ -669,7 +675,7 @@ const INITIAL_STUDENTS: PaidStudent[] = [
     id: "EB-2026-002",
     name: "Sumaiya Jahan",
     email: "sumaiya.student@eurobangla.com",
-    password: "",
+    passwordConfigured: true,
     phone: "+8801822334455",
     degreeLevel: "Bachelor",
     targetYear: "2026/2027",

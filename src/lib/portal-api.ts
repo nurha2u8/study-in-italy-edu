@@ -893,7 +893,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
     if (!rawCookie) {
       return json({ ok: false, error: "Unauthorized" }, 401);
     }
-    const session = await verifySessionToken(rawCookie);
+    const session = await verifySessionToken(rawCookie, resolvedEnv);
     if (!session) {
       return json({ ok: false, error: "Session expired or invalid" }, 401, {
         "Set-Cookie": clearSessionCookie(),
@@ -1054,10 +1054,10 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
       const passwordHash = await hashPassword(password);
       const now = new Date().toISOString();
 
-      const { id: _i, name: _n, email: _e, phone: _p, password: _pw, ...restData } = studentPayload;
+      const { id: _i, name: _n, email: _e, phone: _p, password: _pw, portalPassword: _pp, ...restData } = studentPayload;
       const dataToPersist = {
         ...restData,
-        portalPassword: password,
+        passwordConfigured: true,
         passwordUpdatedAt: now,
       };
 
@@ -1089,7 +1089,14 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         createdAt: now,
         updatedAt: now,
       });
-      return json({ ok: true, student: normalized }, 201);
+      return json(
+        {
+          ok: true,
+          student: normalized,
+          ...(rawPass ? {} : { temporaryPassword: password }),
+        },
+        201
+      );
     } catch (err: any) {
       return json({ ok: false, error: err?.message || "Failed to create student" }, 400);
     }
@@ -1117,7 +1124,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         ? updatePayload.portalPassword.trim()
         : (typeof updatePayload.password === "string" && updatePayload.password.trim() ? updatePayload.password.trim() : undefined);
 
-      const { id: _i, name: _n, email: _e, phone: _p, password: _pw, ...cleanData } = updatePayload;
+      const { id: _i, name: _n, email: _e, phone: _p, password: _pw, portalPassword: _pp, ...cleanData } = updatePayload;
 
       let finalStudent: any;
       if (db) {
@@ -1137,14 +1144,15 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           return json({ ok: false, error: "Forbidden: Student is not assigned to this consultant" }, 403);
         }
 
-        const shouldUpdatePass = Boolean(candidatePass && candidatePass !== existingData.portalPassword);
+        const shouldUpdatePass = Boolean(candidatePass);
         const passwordHash = shouldUpdatePass && candidatePass ? await hashPassword(candidatePass) : existing.password_hash;
 
+        const { password: _epw, portalPassword: _epp, ...safeExistingData } = existingData || {};
         const mergedData = {
-          ...existingData,
+          ...safeExistingData,
           ...cleanData,
           ...(shouldUpdatePass && candidatePass
-            ? { portalPassword: candidatePass, passwordUpdatedAt: now }
+            ? { passwordConfigured: true, passwordUpdatedAt: now }
             : {}),
         };
         const finalName = fullName || existing.full_name;
@@ -1181,16 +1189,17 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           return json({ ok: false, error: "Forbidden: Student is not assigned to this consultant" }, 403);
         }
 
-        const shouldUpdatePass = Boolean(candidatePass && candidatePass !== existingData.portalPassword);
+        const shouldUpdatePass = Boolean(candidatePass);
         if (shouldUpdatePass && candidatePass) {
           existing.password_hash = await hashPassword(candidatePass);
         }
 
+        const { password: _epw, portalPassword: _epp, ...safeExistingData } = existingData || {};
         const mergedData = {
-          ...existingData,
+          ...safeExistingData,
           ...cleanData,
           ...(shouldUpdatePass && candidatePass
-            ? { portalPassword: candidatePass, passwordUpdatedAt: now }
+            ? { passwordConfigured: true, passwordUpdatedAt: now }
             : {}),
         };
 
@@ -1484,9 +1493,10 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         const existingLogs = Array.isArray(existingData.activityLog) ? existingData.activityLog : (Array.isArray(existingData.activityLogs) ? existingData.activityLogs : []);
         const updatedLogs = [newLog, ...existingLogs];
 
+        const { password: _epw, portalPassword: _epp, ...safeExistingData } = existingData || {};
         const mergedData = {
-          ...existingData,
-          portalPassword: newPassword,
+          ...safeExistingData,
+          passwordConfigured: true,
           passwordUpdatedAt: now,
           activityLog: updatedLogs,
           activityLogs: updatedLogs,
@@ -1526,9 +1536,10 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         const existingLogs = Array.isArray(existingData.activityLog) ? existingData.activityLog : (Array.isArray(existingData.activityLogs) ? existingData.activityLogs : []);
         const updatedLogs = [newLog, ...existingLogs];
 
+        const { password: _epw, portalPassword: _epp, ...safeExistingData } = existingData || {};
         const mergedData = {
-          ...existingData,
-          portalPassword: newPassword,
+          ...safeExistingData,
+          passwordConfigured: true,
           passwordUpdatedAt: now,
           activityLog: updatedLogs,
           activityLogs: updatedLogs,
@@ -1929,7 +1940,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
             assignedConsultantName: payload.assignedConsultantName || "",
             assignedConsultantEmail: payload.assignedConsultantEmail || "",
             assignedConsultantPhone: payload.assignedConsultantPhone || "",
-            portalPassword: password,
+            passwordConfigured: true,
             passwordUpdatedAt: now,
             financials: {
               totalServiceFee: Number(payload.totalServiceFee || 0),
@@ -2012,7 +2023,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
               ...(payload.assignedConsultantName !== undefined ? { assignedConsultantName: payload.assignedConsultantName } : {}),
               ...(payload.assignedConsultantEmail !== undefined ? { assignedConsultantEmail: payload.assignedConsultantEmail } : {}),
               ...(payload.assignedConsultantPhone !== undefined ? { assignedConsultantPhone: payload.assignedConsultantPhone } : {}),
-              ...(hasNewPass ? { portalPassword: String(payload.password), passwordUpdatedAt: now } : {}),
+              ...(hasNewPass ? { passwordConfigured: true, passwordUpdatedAt: now } : {}),
             };
             await db.prepare(
               "UPDATE portal_students SET full_name = ?, phone = ?, active = ?, password_hash = ?, updated_at = ?, data = ? WHERE id = ?"
@@ -2030,7 +2041,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
               ...(payload.assignedConsultantName !== undefined ? { assignedConsultantName: payload.assignedConsultantName } : {}),
               ...(payload.assignedConsultantEmail !== undefined ? { assignedConsultantEmail: payload.assignedConsultantEmail } : {}),
               ...(payload.assignedConsultantPhone !== undefined ? { assignedConsultantPhone: payload.assignedConsultantPhone } : {}),
-              ...(hasNewPass ? { portalPassword: String(payload.password), passwordUpdatedAt: now } : {}),
+              ...(hasNewPass ? { passwordConfigured: true, passwordUpdatedAt: now } : {}),
             };
             memStudents.set(id, {
               ...existing,
@@ -2086,7 +2097,8 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
     if (!studentId) return json({ ok: false, error: "Missing student ID" }, 400);
 
     try {
-      const patch = (await request.json()) as any;
+      const rawPatch = (await request.json()) as any;
+      const { password: _ppw, portalPassword: _ppp, password_hash: _pph, passwordHash: _pph2, ...patch } = rawPatch || {};
       const now = new Date().toISOString();
       if (db) {
         const existing = await db.prepare("SELECT * FROM portal_students WHERE id = ?").bind(studentId).first();
@@ -2096,7 +2108,8 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         if (!isStudentAssignedToSession(existingData, session)) {
           return json({ ok: false, error: "Forbidden: Student is not assigned to this consultant" }, 403);
         }
-        const merged = { ...existingData, ...patch, updatedAt: now };
+        const { password: _epw, portalPassword: _epp, password_hash: _eph, passwordHash: _eph2, ...safeExisting } = existingData || {};
+        const merged = { ...safeExisting, ...patch, updatedAt: now };
         await db.prepare("UPDATE portal_students SET updated_at = ?, data = ? WHERE id = ?")
           .bind(now, JSON.stringify(merged), studentId).run();
         return json({ ok: true, student: normalizeStudentRecord({ ...merged, id: studentId, name: existing.full_name, email: existing.email, phone: existing.phone }) });
@@ -2108,7 +2121,8 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         if (!isStudentAssignedToSession(existingData, session)) {
           return json({ ok: false, error: "Forbidden: Student is not assigned to this consultant" }, 403);
         }
-        const merged = { ...existingData, ...patch, updatedAt: now };
+        const { password: _epw, portalPassword: _epp, password_hash: _eph, passwordHash: _eph2, ...safeExisting } = existingData || {};
+        const merged = { ...safeExisting, ...patch, updatedAt: now };
         memStudents.set(studentId, { ...existing, updated_at: now, data: JSON.stringify(merged) });
         return json({ ok: true, student: normalizeStudentRecord({ ...merged, id: studentId, name: existing.full_name, email: existing.email, phone: existing.phone }) });
       }
