@@ -75,7 +75,6 @@ export const Route = createFileRoute("/universities/$slug")({
           : []),
         { name: "twitter:card", content: "summary_large_image" },
       ],
-      links: [{ rel: "canonical", href: canonical }],
     };
   },
   component: UniversityDossierPage,

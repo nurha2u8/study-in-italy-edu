@@ -12,14 +12,18 @@ import { PageVideoHero } from "@/components/PageVideoHero";
 import { resolveMatchedRoutePath } from "@/lib/page-hero-defaults";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
+import { buildCanonicalUrl } from "@/lib/seo";
 
 interface RouterContext {
   queryClient: QueryClient;
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  head: () => ({
-    meta: [
+  head: ({ matches }) => {
+    const activePathname = matches?.[matches.length - 1]?.pathname ?? "/";
+    const canonicalUrl = buildCanonicalUrl(activePathname);
+    return {
+      meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Study in Italy – Admissions & Scholarships | Euro-Bangla" },
@@ -32,7 +36,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { property: "og:site_name", content: "Euro-Bangla Student Helpline" },
       { property: "og:title", content: "Study in Italy – Admissions & Scholarships | Euro-Bangla" },
       { property: "og:description", content: "Comprehensive guide to 47+ Italian public universities, live admission deadlines, DSU scholarships, CEnT-S tracker, CIMEA and visa." },
-      { property: "og:url", content: "https://it.alii.uk/" },
+      { property: "og:url", content: canonicalUrl },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "https://it.alii.uk/euro-bangla-logo.png" },
       { property: "og:image:secure_url", content: "https://it.alii.uk/euro-bangla-logo.png" },
@@ -54,7 +58,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { name: "theme-color", content: "#111827" },
     ],
     links: [
-      { rel: "canonical", href: "https://it.alii.uk/" },
+      { rel: "canonical", href: canonicalUrl },
       { rel: "stylesheet", href: appCss },
       { rel: "preload", as: "image", href: "/media/home-hero-poster.jpg" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -66,7 +70,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { rel: "manifest", href: "/site.webmanifest" },
       { rel: "stylesheet", href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" },
     ],
-  }),
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { guideBySlug, guides } from "@/data/guides";
 import { BRAND } from "@/data/brand";
 import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
+import { PRODUCTION_ORIGIN } from "@/lib/seo";
 import { ArrowLeft, ListChecks } from "lucide-react";
 import {
   ArrowRight,
@@ -24,9 +25,9 @@ export const Route = createFileRoute("/guides/$slug")({
       ? `${g.title} – Study in Italy Guide`
       : "Guide not found";
     const d = g?.summary ?? "Guide not found.";
-    const canonical = g
-      ? `https://alii.uk/guides/${g.slug}`
-      : "https://alii.uk/guides";
+    const ogUrl = g
+      ? `${PRODUCTION_ORIGIN}/guides/${g.slug}`
+      : `${PRODUCTION_ORIGIN}/guides`;
     return {
       meta: [
         { title: t },
@@ -34,10 +35,9 @@ export const Route = createFileRoute("/guides/$slug")({
         { property: "og:title", content: t },
         { property: "og:description", content: d },
         { property: "og:type", content: "article" },
-        { property: "og:url", content: canonical },
+        { property: "og:url", content: ogUrl },
         { name: "twitter:card", content: "summary_large_image" },
       ],
-      links: [{ rel: "canonical", href: canonical }],
     };
   },
   component: GuideDetailPage,

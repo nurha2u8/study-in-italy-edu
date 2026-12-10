@@ -14,7 +14,6 @@ export const Route = createFileRoute("/terms")({
       { property: "og:title", content: "Terms & Conditions | Euro-Bangla Study in Italy" },
       { property: "og:url", content: "https://it.alii.uk/terms" },
     ],
-    links: [{ rel: "canonical", href: "https://it.alii.uk/terms" }],
   }),
   component: TermsPage,
 });

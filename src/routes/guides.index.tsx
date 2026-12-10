@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { guides, guideCategories, type Guide } from "@/data/guides";
 import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
+import { PRODUCTION_ORIGIN } from "@/lib/seo";
 import {
   ArrowRight,
   BookOpen,
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/guides/")({
         content: `Collection of ${guides.length} step-by-step guides for studying in Italy: university portals, CIMEA DiploMe, Declaration of Value (DOV), Bangladesh student visa dossier, DSU scholarships, and arrival settlement.`,
       },
       { property: "og:title", content: "Study in Italy Step-by-Step Guides" },
-      { property: "og:url", content: "https://alii.uk/guides" },
+      { property: "og:url", content: `${PRODUCTION_ORIGIN}/guides` },
       {
         property: "og:description",
         content:
@@ -32,7 +33,6 @@ export const Route = createFileRoute("/guides/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://alii.uk/guides" }],
   }),
   component: GuidesIndexPage,
 });

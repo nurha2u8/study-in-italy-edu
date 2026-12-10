@@ -14,7 +14,6 @@ export const Route = createFileRoute("/privacy-policy")({
       { property: "og:title", content: "Privacy Policy | Euro-Bangla Study in Italy" },
       { property: "og:url", content: "https://it.alii.uk/privacy-policy" },
     ],
-    links: [{ rel: "canonical", href: "https://it.alii.uk/privacy-policy" }],
   }),
   component: PrivacyPolicyPage,
 });

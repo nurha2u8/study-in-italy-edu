@@ -65,7 +65,6 @@ export const Route = createFileRoute("/blog/$slug")({
         { name: "twitter:image", content: absImg },
         { name: "twitter:card", content: "summary_large_image" },
       ],
-      links: [{ rel: "canonical", href: canonicalUrl }],
     };
   },
   component: Page,
