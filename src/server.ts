@@ -281,10 +281,15 @@ export default {
       return applySecurityHeaders(adminResponse);
     }
 
-    // Edge Route Guard: Protection for /admin and /student routes
-    if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) {
+    // Edge Route Guard: Protection for /admin, /visitors, and /student routes
+    if (
+      url.pathname === "/admin" ||
+      url.pathname.startsWith("/admin/") ||
+      url.pathname === "/visitors" ||
+      url.pathname.startsWith("/visitors/")
+    ) {
       const rawCookie = parseSessionCookie(request);
-      const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+      const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
       if (!session || session.role === "student") {
         return applySecurityHeaders(Response.redirect(new URL("/login", request.url), 302));
       }
@@ -292,7 +297,7 @@ export default {
 
     if (url.pathname === "/student" || url.pathname.startsWith("/student/")) {
       const rawCookie = parseSessionCookie(request);
-      const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+      const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
       if (!session || session.role !== "student") {
         return applySecurityHeaders(Response.redirect(new URL("/login", request.url), 302));
       }
@@ -300,7 +305,7 @@ export default {
 
     if (url.pathname === "/login" || url.pathname === "/login/") {
       const rawCookie = parseSessionCookie(request);
-      const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+      const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
       if (session) {
         const dest = session.role === "student" ? "/student" : "/admin";
         return applySecurityHeaders(Response.redirect(new URL(dest, request.url), 302));

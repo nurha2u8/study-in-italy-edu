@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
   hashPassword,
   verifyPassword,
@@ -8,6 +8,9 @@ import {
   clearSessionCookie,
   parseSessionCookie,
   handlePortalApiRequest,
+  resolveSessionSecret,
+  isDemoSeedingAllowed,
+  resetPortalStateForTest,
 } from "./portal-api";
 
 describe("Portal Authentication & Cryptography", () => {
@@ -69,6 +72,20 @@ describe("Portal Authentication & Cryptography", () => {
 });
 
 describe("Portal API Endpoints (In-Memory Fallback)", () => {
+  beforeAll(() => {
+    resetPortalStateForTest();
+    process.env["ENABLE_DEMO_PORTAL_SEED"] = "true";
+    process.env["DEMO_ADMIN_PASSWORD"] = "Admin@EuroBangla2026";
+    process.env["DEMO_STUDENT_PASSWORD"] = "Student@2026";
+  });
+
+  afterAll(() => {
+    delete process.env["ENABLE_DEMO_PORTAL_SEED"];
+    delete process.env["DEMO_ADMIN_PASSWORD"];
+    delete process.env["DEMO_STUDENT_PASSWORD"];
+    resetPortalStateForTest();
+  });
+
   it("authenticates seeded Super Admin and sets session cookie", async () => {
     const loginReq = new Request("https://it.alii.uk/api/portal/login", {
       method: "POST",
@@ -954,5 +971,181 @@ describe("Portal API Endpoints (In-Memory Fallback)", () => {
     expect(batchedSql.some((s) => s.includes("CREATE TABLE IF NOT EXISTS portal_students"))).toBe(true);
     expect(batchedSql.some((s) => s.includes("CREATE TABLE IF NOT EXISTS portal_rate_limits"))).toBe(true);
     expect(batchedSql.some((s) => s.includes("CREATE TABLE IF NOT EXISTS portal_cms"))).toBe(true);
+  });
+});
+
+describe("Task 02 Security Hardening Regressions", () => {
+  it("fails closed when PORTAL_AUTH_SECRET is missing in production", async () => {
+    const prodEnv = { ENVIRONMENT: "production" };
+    expect(resolveSessionSecret(prodEnv)).toBeNull();
+
+    await expect(
+      signSessionToken(
+        {
+          id: "staff-1",
+          email: "staff@example.com",
+          name: "Staff",
+          role: "admin",
+          exp: Math.floor(Date.now() / 1000) + 3600,
+        },
+        prodEnv
+      )
+    ).rejects.toThrow("PORTAL_AUTH_SECRET is required in production");
+
+    const devToken = await signSessionToken({
+      id: "staff-1",
+      email: "staff@example.com",
+      name: "Staff",
+      role: "admin",
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+    expect(await verifySessionToken(devToken, prodEnv)).toBeNull();
+  });
+
+  it("resolves PORTAL_AUTH_SECRET lazily from request env rather than module load", async () => {
+    const envA = { PORTAL_AUTH_SECRET: "runtime-secret-alpha-12345" };
+    const envB = { PORTAL_AUTH_SECRET: "runtime-secret-beta-67890" };
+
+    const tokenA = await signSessionToken(
+      {
+        id: "user-1",
+        email: "user1@example.com",
+        name: "User 1",
+        role: "student",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+      envA
+    );
+
+    expect(await verifySessionToken(tokenA, envA)).not.toBeNull();
+    expect(await verifySessionToken(tokenA, envB)).toBeNull();
+  });
+
+  it("rejects tokens missing exp or with expired exp", async () => {
+    const noExpToken = await signSessionToken({
+      id: "user-no-exp",
+      email: "noexp@example.com",
+      name: "No Exp",
+      role: "student",
+      exp: 0,
+    });
+    expect(await verifySessionToken(noExpToken)).toBeNull();
+  });
+
+  it("invalidates session cookie on POST /api/portal/logout", async () => {
+    const logoutRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/logout", { method: "POST" }),
+      {},
+      {}
+    );
+    expect(logoutRes.status).toBe(200);
+    const setCookie = logoutRes.headers.get("Set-Cookie") || "";
+    expect(setCookie).toContain("eb_portal_session=;");
+    expect(setCookie).toContain("Max-Age=0");
+    expect(setCookie).toContain("HttpOnly");
+    expect(setCookie).toContain("Secure");
+    expect(setCookie).toContain("SameSite=Strict");
+
+    const meRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/me", {
+        headers: { Cookie: "eb_portal_session=" },
+      }),
+      {},
+      {}
+    );
+    expect(meRes.status).toBe(401);
+  });
+
+  it("disables demo seeding by default and rejects it in production even if flagged", async () => {
+    resetPortalStateForTest();
+    expect(isDemoSeedingAllowed({})).toBe(false);
+    expect(
+      isDemoSeedingAllowed({ ENVIRONMENT: "production", ENABLE_DEMO_PORTAL_SEED: "true" })
+    ).toBe(false);
+
+    const prodSeedRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: "admin@eurobangla.com", password: "TestOnlyPassword#1" }),
+      }),
+      {
+        ENVIRONMENT: "production",
+        PORTAL_AUTH_SECRET: "prod-secret-for-test-only-123",
+        ENABLE_DEMO_PORTAL_SEED: "true",
+        DEMO_ADMIN_PASSWORD: "TestOnlyPassword#1",
+      },
+      {}
+    );
+    expect(prodSeedRes.status).toBe(401);
+
+    resetPortalStateForTest();
+    expect(
+      isDemoSeedingAllowed({
+        ENABLE_DEMO_PORTAL_SEED: "true",
+        DEMO_ADMIN_PASSWORD: "TestOnlyPassword#2",
+      })
+    ).toBe(true);
+  });
+
+  it("enforces consultant assignment on PUT and blocks consultant DELETE on student records", async () => {
+    resetPortalStateForTest();
+    const consultantToken = await signSessionToken({
+      id: "staff-consultant-99",
+      email: "consultant99@example.com",
+      name: "Consultant 99",
+      role: "consultant",
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+    const adminToken = await signSessionToken({
+      id: "staff-admin-99",
+      email: "admin99@example.com",
+      name: "Admin 99",
+      role: "admin",
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+
+    const createRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/admin/students", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `eb_portal_session=${adminToken}`,
+        },
+        body: JSON.stringify({
+          id: "EB-TEST-99",
+          name: "Isolated Student",
+          email: "isolated99@example.com",
+          assignedConsultantId: "other-consultant",
+        }),
+      }),
+      {},
+      {}
+    );
+    expect(createRes.status).toBe(201);
+
+    const putRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/admin/students/EB-TEST-99", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `eb_portal_session=${consultantToken}`,
+        },
+        body: JSON.stringify({ name: "Tampered Name" }),
+      }),
+      {},
+      {}
+    );
+    expect(putRes.status).toBe(403);
+
+    const delRes = await handlePortalApiRequest(
+      new Request("https://it.alii.uk/api/portal/admin/students/EB-TEST-99", {
+        method: "DELETE",
+        headers: { Cookie: `eb_portal_session=${consultantToken}` },
+      }),
+      {},
+      {}
+    );
+    expect(delRes.status).toBe(403);
   });
 });

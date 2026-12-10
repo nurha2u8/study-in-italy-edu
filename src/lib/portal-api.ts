@@ -65,9 +65,67 @@ const memStudents = new Map<string, PortalStudentRecord>();
 const memRateLimits = new Map<string, { attempts: number; lockedUntil: number; lastAttempt: number }>();
 const memCms = new Map<string, string>();
 
-// Secret key for HMAC signing (fallback to stable local key if not in env)
-const SESSION_SECRET = getServerEnv("PORTAL_AUTH_SECRET") || "eb-portal-super-secret-key-2026-auth-session-salt-0428";
+// Local-dev/test-only fallback secret (never used in production)
+const LOCAL_DEV_SESSION_SECRET = "eb-portal-local-dev-only-secret-do-not-use-in-prod";
 export const SESSION_COOKIE_NAME = "eb_portal_session";
+
+function isProductionRuntime(env?: Record<string, unknown>): boolean {
+  const explicitEnv = String(
+    env?.["ENVIRONMENT"] ??
+      env?.["APP_ENV"] ??
+      getServerEnv("ENVIRONMENT") ??
+      getServerEnv("APP_ENV") ??
+      ""
+  )
+    .trim()
+    .toLowerCase();
+  if (explicitEnv === "production" || explicitEnv === "prod") return true;
+
+  const isVitest = typeof process !== "undefined" && process.env?.["VITEST"] === "true";
+  if (isVitest) return false;
+
+  const nodeEnv = typeof process !== "undefined" ? process.env?.["NODE_ENV"] : undefined;
+  if (nodeEnv === "development" || nodeEnv === "test") return false;
+
+  // Cloudflare Workers production or any non-dev/non-test runtime defaults to production
+  return true;
+}
+
+export function resolveSessionSecret(env?: Record<string, unknown>): string | null {
+  const fromEnvObj =
+    env && typeof env["PORTAL_AUTH_SECRET"] === "string"
+      ? env["PORTAL_AUTH_SECRET"].trim()
+      : "";
+  if (fromEnvObj) return fromEnvObj;
+
+  const fromRuntime = getServerEnv("PORTAL_AUTH_SECRET")?.trim();
+  if (fromRuntime) return fromRuntime;
+
+  if (isProductionRuntime(env)) {
+    return null;
+  }
+  return LOCAL_DEV_SESSION_SECRET;
+}
+
+export function isDemoSeedingAllowed(env?: Record<string, unknown>): boolean {
+  if (isProductionRuntime(env)) return false;
+  const flag = String(
+    env?.["ENABLE_DEMO_PORTAL_SEED"] ?? getServerEnv("ENABLE_DEMO_PORTAL_SEED") ?? ""
+  )
+    .trim()
+    .toLowerCase();
+  return flag === "true";
+}
+
+export function resetPortalStateForTest(): void {
+  if (isProductionRuntime()) return;
+  memStaff.clear();
+  memStudents.clear();
+  memRateLimits.clear();
+  memCms.clear();
+  d1Bootstrapped = false;
+  memBootstrapped = false;
+}
 
 // ==========================================
 // Cryptography: Salted SHA-256 & HMAC-SHA256
@@ -175,22 +233,30 @@ export async function verifyPassword(password: string, storedHash: string): Prom
   return false;
 }
 
-async function getHmacKey(): Promise<CryptoKey> {
+async function getHmacKey(env?: Record<string, unknown>): Promise<CryptoKey | null> {
+  const secret = resolveSessionSecret(env);
+  if (!secret) return null;
   const encoder = new TextEncoder();
   return crypto.subtle.importKey(
     "raw",
-    encoder.encode(SESSION_SECRET),
+    encoder.encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"]
   );
 }
 
-export async function signSessionToken(payload: SessionPayload): Promise<string> {
+export async function signSessionToken(
+  payload: SessionPayload,
+  env?: Record<string, unknown>
+): Promise<string> {
   const encoder = new TextEncoder();
   const payloadStr = JSON.stringify(payload);
   const payloadB64 = btoa(payloadStr).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const key = await getHmacKey();
+  const key = await getHmacKey(env);
+  if (!key) {
+    throw new Error("PORTAL_AUTH_SECRET is required in production");
+  }
   const sigBuffer = await crypto.subtle.sign("HMAC", key, encoder.encode(payloadB64));
   const sigBytes = new Uint8Array(sigBuffer);
   let sigBinary = "";
@@ -204,12 +270,16 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
   return `${payloadB64}.${sigB64}`;
 }
 
-export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
+export async function verifySessionToken(
+  token: string,
+  env?: Record<string, unknown>
+): Promise<SessionPayload | null> {
   try {
     const parts = token.split(".");
     if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
     const [payloadB64, sigB64] = parts as [string, string];
-    const key = await getHmacKey();
+    const key = await getHmacKey(env);
+    if (!key) return null;
     const encoder = new TextEncoder();
 
     const normalizedSig = sigB64.replace(/-/g, "+").replace(/_/g, "/");
@@ -230,8 +300,12 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
     const payloadStr = atob(paddedPayload);
     const payload = JSON.parse(payloadStr) as SessionPayload;
 
+    if (!payload || typeof payload.id !== "string" || typeof payload.email !== "string" || typeof payload.role !== "string") {
+      return null;
+    }
+
     const nowSeconds = Math.floor(Date.now() / 1000);
-    if (payload.exp && payload.exp < nowSeconds) {
+    if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp) || payload.exp <= nowSeconds) {
       return null;
     }
     return payload;
@@ -455,101 +529,118 @@ function createDemoStudentData() {
   };
 }
 
-// Pre-seeded Admin and Student Hashes
+// Pre-seeded Admin and Student Hashes (opt-in local dev/test only; never in production)
 let d1Bootstrapped = false;
 let memBootstrapped = false;
-async function ensureBootstrapped(db: any) {
-  if (db) {
-    if (d1Bootstrapped) return;
-    d1Bootstrapped = true;
-  } else {
-    if (memBootstrapped) return;
-    memBootstrapped = true;
-  }
-
-  const defaultAdminPassHash = await hashPassword("Admin@EuroBangla2026", "a1b2c3d4e5f60718");
-  const defaultStudentPassHash = await hashPassword("Student@2026", "f0e1d2c3b4a59687");
+async function ensureBootstrapped(db: any, env?: Record<string, unknown>) {
+  const allowSeed = isDemoSeedingAllowed(env);
+  const demoAdminPass = String(
+    env?.["DEMO_ADMIN_PASSWORD"] ?? getServerEnv("DEMO_ADMIN_PASSWORD") ?? ""
+  ).trim();
+  const demoStudentPass = String(
+    env?.["DEMO_STUDENT_PASSWORD"] ?? getServerEnv("DEMO_STUDENT_PASSWORD") ?? ""
+  ).trim();
 
   if (db) {
+    if (!d1Bootstrapped) {
+      d1Bootstrapped = true;
+      try {
+        // Ensure tables exist (use db.batch + db.prepare instead of db.exec, which breaks on multi-line statements in D1)
+        await db.batch([
+          db.prepare(`CREATE TABLE IF NOT EXISTS portal_staff (
+            id TEXT PRIMARY KEY,
+            name TEXT,
+            email TEXT UNIQUE,
+            password_hash TEXT,
+            role TEXT,
+            phone TEXT,
+            active INTEGER DEFAULT 1,
+            created_at TEXT
+          )`),
+          db.prepare(`CREATE TABLE IF NOT EXISTS portal_students (
+            id TEXT PRIMARY KEY,
+            full_name TEXT,
+            email TEXT UNIQUE,
+            password_hash TEXT,
+            phone TEXT,
+            active INTEGER DEFAULT 1,
+            created_at TEXT,
+            updated_at TEXT,
+            data JSON
+          )`),
+          db.prepare(`CREATE TABLE IF NOT EXISTS portal_rate_limits (
+            ip TEXT PRIMARY KEY,
+            attempts INTEGER DEFAULT 0,
+            locked_until TEXT,
+            last_attempt TEXT
+          )`),
+          db.prepare(`CREATE TABLE IF NOT EXISTS portal_cms (
+            key TEXT PRIMARY KEY,
+            value_json TEXT NOT NULL,
+            updated_at TEXT
+          )`),
+        ]);
+      } catch (err) {
+        console.error("[D1 Bootstrap Error]", err);
+      }
+    }
+
+    if (!allowSeed) return;
+
     try {
-      // Ensure tables exist (use db.batch + db.prepare instead of db.exec, which breaks on multi-line statements in D1)
-      await db.batch([
-        db.prepare(`CREATE TABLE IF NOT EXISTS portal_staff (
-          id TEXT PRIMARY KEY,
-          name TEXT,
-          email TEXT UNIQUE,
-          password_hash TEXT,
-          role TEXT,
-          phone TEXT,
-          active INTEGER DEFAULT 1,
-          created_at TEXT
-        )`),
-        db.prepare(`CREATE TABLE IF NOT EXISTS portal_students (
-          id TEXT PRIMARY KEY,
-          full_name TEXT,
-          email TEXT UNIQUE,
-          password_hash TEXT,
-          phone TEXT,
-          active INTEGER DEFAULT 1,
-          created_at TEXT,
-          updated_at TEXT,
-          data JSON
-        )`),
-        db.prepare(`CREATE TABLE IF NOT EXISTS portal_rate_limits (
-          ip TEXT PRIMARY KEY,
-          attempts INTEGER DEFAULT 0,
-          locked_until TEXT,
-          last_attempt TEXT
-        )`),
-        db.prepare(`CREATE TABLE IF NOT EXISTS portal_cms (
-          key TEXT PRIMARY KEY,
-          value_json TEXT NOT NULL,
-          updated_at TEXT
-        )`),
-      ]);
-
-      // Seed Super Admin if missing
-      const adminExists = await db.prepare("SELECT id FROM portal_staff WHERE email = ?").bind("admin@eurobangla.com").first();
-      if (!adminExists) {
-        await db.prepare(`
-          INSERT INTO portal_staff (id, name, email, password_hash, role, phone, active, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, 1, ?)
-        `).bind(
-          "staff-super-admin-1",
-          "Euro-Bangla Super Admin",
-          "admin@eurobangla.com",
-          defaultAdminPassHash,
-          "admin",
-          "+8801700000000",
-          new Date().toISOString()
-        ).run();
+      if (demoAdminPass) {
+        const adminExists = await db.prepare("SELECT id FROM portal_staff WHERE email = ?").bind("admin@eurobangla.com").first();
+        if (!adminExists) {
+          const defaultAdminPassHash = await hashPassword(demoAdminPass, "a1b2c3d4e5f60718");
+          await db.prepare(`
+            INSERT INTO portal_staff (id, name, email, password_hash, role, phone, active, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+          `).bind(
+            "staff-super-admin-1",
+            "Euro-Bangla Super Admin",
+            "admin@eurobangla.com",
+            defaultAdminPassHash,
+            "admin",
+            "+8801700000000",
+            new Date().toISOString()
+          ).run();
+        }
       }
 
-      // Seed Student EB-2026-001 if missing
-      const studentExists = await db.prepare("SELECT id FROM portal_students WHERE id = ?").bind("EB-2026-001").first();
-      if (!studentExists) {
-        const demoStudentData = createDemoStudentData();
+      if (demoStudentPass) {
+        const studentExists = await db.prepare("SELECT id FROM portal_students WHERE id = ?").bind("EB-2026-001").first();
+        if (!studentExists) {
+          const defaultStudentPassHash = await hashPassword(demoStudentPass, "f0e1d2c3b4a59687");
+          const demoStudentData = createDemoStudentData();
 
-        await db.prepare(`
-          INSERT INTO portal_students (id, full_name, email, password_hash, phone, active, created_at, updated_at, data)
-          VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)
-        `).bind(
-          "EB-2026-001",
-          "Tanvir Ahmed",
-          "tanvir.student@eurobangla.com",
-          defaultStudentPassHash,
-          "+8801712345678",
-          new Date().toISOString(),
-          new Date().toISOString(),
-          JSON.stringify(demoStudentData)
-        ).run();
+          await db.prepare(`
+            INSERT INTO portal_students (id, full_name, email, password_hash, phone, active, created_at, updated_at, data)
+            VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)
+          `).bind(
+            "EB-2026-001",
+            "Tanvir Ahmed",
+            "tanvir.student@eurobangla.com",
+            defaultStudentPassHash,
+            "+8801712345678",
+            new Date().toISOString(),
+            new Date().toISOString(),
+            JSON.stringify(demoStudentData)
+          ).run();
+        }
       }
     } catch (err) {
-      console.error("[D1 Bootstrap Error]", err);
+      console.error("[D1 Demo Seed Error]", err);
     }
   } else {
-    // In-memory seed
-    if (!memStaff.has("admin@eurobangla.com")) {
+    if (!allowSeed) {
+      memBootstrapped = true;
+      return;
+    }
+    if (memBootstrapped && (memStaff.has("admin@eurobangla.com") || !demoAdminPass)) return;
+    memBootstrapped = true;
+
+    if (demoAdminPass && !memStaff.has("admin@eurobangla.com")) {
+      const defaultAdminPassHash = await hashPassword(demoAdminPass, "a1b2c3d4e5f60718");
       memStaff.set("admin@eurobangla.com", {
         id: "staff-super-admin-1",
         name: "Euro-Bangla Super Admin",
@@ -562,7 +653,8 @@ async function ensureBootstrapped(db: any) {
       });
     }
 
-    if (!memStudents.has("EB-2026-001")) {
+    if (demoStudentPass && !memStudents.has("EB-2026-001")) {
+      const defaultStudentPassHash = await hashPassword(demoStudentPass, "f0e1d2c3b4a59687");
       memStudents.set("EB-2026-001", {
         id: "EB-2026-001",
         full_name: "Tanvir Ahmed",
@@ -670,8 +762,9 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "");
   const db = getDb(env, request);
+  const resolvedEnv = env && typeof env === "object" ? (env as Record<string, unknown>) : undefined;
 
-  await ensureBootstrapped(db);
+  await ensureBootstrapped(db, resolvedEnv);
 
   // Common JSON Response helper
   const json = (data: unknown, status = 200, headers?: Record<string, string>) => {
@@ -727,7 +820,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
             name: staffUser.name,
             role: sessionRole,
             exp,
-          });
+          }, resolvedEnv);
 
           return json(
             { ok: true, role: sessionRole, staffRole: staffUser.role, redirectTo: "/admin" },
@@ -770,7 +863,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
             name: studentUser.full_name,
             role: "student",
             exp,
-          });
+          }, resolvedEnv);
 
           return json(
             { ok: true, role: "student", redirectTo: "/student" },
@@ -786,7 +879,10 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
       // Neither staff nor student
       await recordFailedAttempt(ip, db);
       return json({ ok: false, error: "Invalid credentials" }, 401);
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.message.includes("PORTAL_AUTH_SECRET")) {
+        return json({ ok: false, error: "Authentication service misconfigured" }, 503);
+      }
       return json({ ok: false, error: "Invalid request format" }, 400);
     }
   }
@@ -887,7 +983,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   // 4. GET /api/portal/admin/students
   if (path === "/api/portal/admin/students" && request.method === "GET") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student") {
       return json({ ok: false, error: "Forbidden: Staff access required" }, 403);
     }
@@ -942,7 +1038,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
       // 5. POST /api/portal/admin/students
   if (path === "/api/portal/admin/students" && request.method === "POST") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student") {
       return json({ ok: false, error: "Forbidden: Staff access required" }, 403);
     }
@@ -953,7 +1049,8 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
       const fullName = (studentPayload.name || studentPayload.full_name || "").trim();
       const email = (studentPayload.email || "").trim().toLowerCase();
       const phone = (studentPayload.phone || "").trim();
-      const password = String(studentPayload.portalPassword || studentPayload.password || "Student@2026");
+      const rawPass = String(studentPayload.portalPassword || studentPayload.password || "").trim();
+      const password = rawPass || bytesToHex(crypto.getRandomValues(new Uint8Array(12)));
       const passwordHash = await hashPassword(password);
       const now = new Date().toISOString();
 
@@ -1002,7 +1099,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   const studentPutMatch = path.match(/^\/api\/portal\/admin\/students\/([^/]+)$/);
   if (studentPutMatch && request.method === "PUT") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student") {
       return json({ ok: false, error: "Forbidden: Staff access required" }, 403);
     }
@@ -1034,6 +1131,10 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           existingData = typeof existing.data === "string" ? JSON.parse(existing.data) : existing.data;
         } catch {
           existingData = {};
+        }
+
+        if (isConsultantRole(session.role) && !isStudentAssignedToSession(existingData, session)) {
+          return json({ ok: false, error: "Forbidden: Student is not assigned to this consultant" }, 403);
         }
 
         const shouldUpdatePass = Boolean(candidatePass && candidatePass !== existingData.portalPassword);
@@ -1076,6 +1177,10 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           existingData = {};
         }
 
+        if (isConsultantRole(session.role) && !isStudentAssignedToSession(existingData, session)) {
+          return json({ ok: false, error: "Forbidden: Student is not assigned to this consultant" }, 403);
+        }
+
         const shouldUpdatePass = Boolean(candidatePass && candidatePass !== existingData.portalPassword);
         if (shouldUpdatePass && candidatePass) {
           existing.password_hash = await hashPassword(candidatePass);
@@ -1116,9 +1221,9 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   const studentDeleteMatch = path.match(/^\/api\/portal\/admin\/students\/([^/]+)$/);
   if (studentDeleteMatch && request.method === "DELETE") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
-    if (!session || session.role === "student") {
-      return json({ ok: false, error: "Forbidden: Staff access required" }, 403);
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
+    if (!session || session.role === "student" || isConsultantRole(session.role)) {
+      return json({ ok: false, error: "Forbidden: Super Admin access required" }, 403);
     }
 
     const rawId = studentDeleteMatch[1];
@@ -1136,7 +1241,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   // 8. POST /api/portal/student/update (Self-update with D1 persistence & fee protection)
   if (path === "/api/portal/student/update" && request.method === "POST") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role !== "student") {
       return json({ ok: false, error: "Forbidden: Student access required" }, 403);
     }
@@ -1331,7 +1436,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   // 9. POST /api/portal/student/change-password (Self-service with D1 record sync)
   if (path === "/api/portal/student/change-password" && request.method === "POST") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role !== "student") {
       return json({ ok: false, error: "Forbidden: Student access required" }, 403);
     }
@@ -1453,7 +1558,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   // 11. PUT /api/portal/admin/cms (Admin-only CMS publish endpoint)
   if (path === "/api/portal/admin/cms" && request.method === "PUT") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student" || isConsultantRole(session.role)) {
       return json({ ok: false, error: "Forbidden: Super Admin access required" }, 403);
     }
@@ -1470,7 +1575,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   // 12. GET /api/portal/admin/staff (List all D1 staff/co-admin accounts)
   if (path === "/api/portal/admin/staff" && request.method === "GET") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student" || isConsultantRole(session.role)) {
       return json({ ok: false, error: "Forbidden: Admin access required" }, 403);
     }
@@ -1489,7 +1594,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   // 13. POST /api/portal/admin/staff (Create new staff/co-admin in D1)
   if (path === "/api/portal/admin/staff" && request.method === "POST") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student" || isConsultantRole(session.role)) {
       return json({ ok: false, error: "Forbidden: Admin access required" }, 403);
     }
@@ -1552,7 +1657,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   const staffPutMatch = path.match(/^\/api\/portal\/admin\/staff\/([^/]+)$/);
   if (staffPutMatch && request.method === "PUT") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student") {
       return json({ ok: false, error: "Forbidden: Staff access required" }, 403);
     }
@@ -1674,7 +1779,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   const staffDeleteMatch = path.match(/^\/api\/portal\/admin\/staff\/([^/]+)$/);
   if (staffDeleteMatch && request.method === "DELETE") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student") {
       return json({ ok: false, error: "Forbidden: Staff access required" }, 403);
     }
@@ -1723,7 +1828,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   // 16. /api/admin/users (Unified Admin-only CRUD for Students & Consultants)
   if (path === "/api/admin/users") {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student" || isConsultantRole(session.role)) {
       return json({ ok: false, error: "Forbidden: Super Admin access required" }, 403);
     }
@@ -1972,7 +2077,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
   const studentPortalPatchMatch = path.match(/^\/api\/admin\/students\/([^/]+)\/portal$/);
   if (studentPortalPatchMatch && (request.method === "PUT" || request.method === "PATCH")) {
     const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie) : null;
+    const session = rawCookie ? await verifySessionToken(rawCookie, resolvedEnv) : null;
     if (!session || session.role === "student") {
       return json({ ok: false, error: "Forbidden: Staff access required" }, 403);
     }
