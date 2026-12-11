@@ -1,6 +1,9 @@
 name: Supabase PostgreSQL Acceptance
 
 on:
+  push:
+    branches:
+      - recovery/task-12-supabase-ci-acceptance
   pull_request:
     paths:
       - "supabase/**"
