@@ -123,7 +123,7 @@ The later Autonomous Spec-Driven Execution Policy authorizes local code, migrati
 - [x] T018 Author new unapplied v2 migration, SQL behavioral/permission harness and offline PostgreSQL runner; locally validate fencing, crash cap, snapshots, cycle replay, quarantine, deletion and purge. This does not complete T011 or fresh T001 evidence.
 - [x] T019 Implement exclusive v2 dispatcher and private UUID mapping, immediate outcome persistence/fail-closed behavior, hashed private registration key, admin cycle metadata and separate quarantine review/authorization handlers (T006..T010 local portions).
 - [x] T020 Add provider-independent bounded retention invocation to existing cron code without changing cron expressions or deploying; add native loopback-only concurrency harness. Native execution remains BLOCKED.
-- [ ] T021 Finish final commands, bundle scan, preservation checks, exact staged review and acceptance report. Source portions of T013..T016 implemented; native/staging acceptance remains unverified.
+- [x] T021 Finish final commands, bundle scan, preservation checks, exact staged review and acceptance report. Source portions of T013..T016 implemented; native/staging acceptance remains unverified.
 
 T001 fresh catalog, T002 credentials, T003 deployed binding proof, T011 staging application and the actual DB portions of T005/T012..T016 remain BLOCKED/NOT VERIFIED. Original checkboxes remain unchecked where full acceptance includes these gates; local implementation is not a claim of applied database support.
 
