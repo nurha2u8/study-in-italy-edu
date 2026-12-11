@@ -16,6 +16,11 @@ import {
   DEFAULT_DOCUMENT_CHECKLIST,
   DEFAULT_VISA_CHECKLIST,
 } from "./student-store";
+import {
+  decryptCredentialsForOwner,
+  encryptCredentialsForStorage,
+  maskCredentialsForList,
+} from "./portal-credentials-crypto";
 import { DEFAULT_CMS_CONFIG, normalizeCmsConfig, type CmsConfig } from "./cms-store";
 import { bySlug } from "../data/universities";
 
@@ -315,6 +320,14 @@ export function isDemoSeedingAllowed(env?: Record<string, unknown>): boolean {
     .trim()
     .toLowerCase();
   return flag === "true";
+}
+
+export function isInMemoryTestAdapterAllowed(env?: Record<string, unknown>): boolean {
+  const isVitest = typeof process !== "undefined" && process.env?.["VITEST"] === "true";
+  if (!isVitest) return false;
+  const forceMissing = env?.["__FORCE_MISSING_DB_503"];
+  if (forceMissing === true || forceMissing === "true") return false;
+  return true;
 }
 
 export function resetPortalStateForTest(): void {
@@ -832,6 +845,9 @@ async function ensureBootstrapped(db: any, env?: Record<string, unknown>) {
       console.error("[D1 Demo Seed Error]", err);
     }
   } else {
+    if (!isInMemoryTestAdapterAllowed(env)) {
+      return;
+    }
     if (!allowSeed) {
       memBootstrapped = true;
       return;
@@ -978,6 +994,13 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
     });
   };
 
+  if (!db && !isInMemoryTestAdapterAllowed(resolvedEnv) && path !== "/api/portal/logout" && path !== "/api/auth/logout") {
+    return json(
+      { ok: false, error: "Student portal database is temporarily unavailable." },
+      503
+    );
+  }
+
   // 1. POST /api/portal/login or /api/auth/login
   if ((path === "/api/portal/login" || path === "/api/auth/login") && request.method === "POST") {
     const ip = getClientIp(request);
@@ -1103,7 +1126,11 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
     if (session.role === "student") {
       let student: PortalStudentRecord | null = null;
       if (db) {
-        student = await db.prepare("SELECT * FROM portal_students WHERE id = ?").bind(session.id).first();
+        try {
+          student = await db.prepare("SELECT * FROM portal_students WHERE id = ?").bind(session.id).first();
+        } catch {
+          return json({ ok: false, error: "Student portal database read failed." }, 503);
+        }
       } else {
         student = memStudents.get(session.id) || null;
       }
@@ -1121,8 +1148,15 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         parsedData = {};
       }
 
+      const decryptedCreds = await decryptCredentialsForOwner(
+        parsedData?.universityCredentials,
+        student.id,
+        resolvedEnv
+      );
+
       const normalized = normalizeStudentRecord({
         ...parsedData,
+        universityCredentials: decryptedCreds,
         id: student.id,
         name: student.full_name,
         email: student.email,
@@ -1200,6 +1234,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         }
         return normalizeStudentRecord({
           ...details,
+          universityCredentials: maskCredentialsForList(details?.universityCredentials),
           id: row.id,
           name: row.full_name,
           email: row.email,
@@ -1218,6 +1253,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         }
         return normalizeStudentRecord({
           ...details,
+          universityCredentials: maskCredentialsForList(details?.universityCredentials),
           id: s.id,
           name: s.full_name,
           email: s.email,
@@ -1255,6 +1291,18 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
       const now = new Date().toISOString();
 
       const { id: _i, name: _n, email: _e, phone: _p, password: _pw, portalPassword: _pp, ...restData } = studentPayload;
+      if (Array.isArray(restData.universityCredentials)) {
+        const enc = await encryptCredentialsForStorage(
+          restData.universityCredentials,
+          id,
+          [],
+          resolvedEnv
+        );
+        if (!enc.ok) {
+          return json({ ok: false, error: enc.error }, 503);
+        }
+        restData.universityCredentials = enc.credentials;
+      }
       const dataToPersist = sanitizeStudentProfileData({
         ...restData,
         passwordConfigured: true,
@@ -1346,6 +1394,19 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
 
         const shouldUpdatePass = Boolean(candidatePass);
         const passwordHash = shouldUpdatePass && candidatePass ? await hashPassword(candidatePass) : existing.password_hash;
+
+        if (Array.isArray(cleanData.universityCredentials)) {
+          const enc = await encryptCredentialsForStorage(
+            cleanData.universityCredentials,
+            studentId,
+            Array.isArray(existingData.universityCredentials) ? existingData.universityCredentials : [],
+            resolvedEnv
+          );
+          if (!enc.ok) {
+            return json({ ok: false, error: enc.error }, 503);
+          }
+          cleanData.universityCredentials = enc.credentials;
+        }
 
         const mergedData = sanitizeStudentProfileData({
           ...existingData,
@@ -1498,6 +1559,19 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           return json({ ok: false, error: validated.error }, 400);
         }
 
+        if (Array.isArray(validated.allowedUpdates["universityCredentials"])) {
+          const enc = await encryptCredentialsForStorage(
+            validated.allowedUpdates["universityCredentials"] as Array<Record<string, unknown>>,
+            studentId,
+            Array.isArray(existingData.universityCredentials) ? existingData.universityCredentials : [],
+            resolvedEnv
+          );
+          if (!enc.ok) {
+            return json({ ok: false, error: enc.error }, 503);
+          }
+          validated.allowedUpdates["universityCredentials"] = enc.credentials;
+        }
+
         const merged = sanitizeStudentProfileData({
           ...existingData,
           ...validated.allowedUpdates,
@@ -1507,14 +1581,25 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         const finalPhone = updateData.phone || existing.phone;
         const finalName = updateData.name || existing.full_name;
 
-        await db.prepare(`
-          UPDATE portal_students
-          SET full_name = ?, phone = ?, updated_at = ?, data = ?
-          WHERE id = ?
-        `).bind(finalName, finalPhone, now, JSON.stringify(merged), studentId).run();
+        try {
+          await db.prepare(`
+            UPDATE portal_students
+            SET full_name = ?, phone = ?, updated_at = ?, data = ?
+            WHERE id = ?
+          `).bind(finalName, finalPhone, now, JSON.stringify(merged), studentId).run();
+        } catch {
+          return json({ ok: false, error: "Student portal database write failed." }, 503);
+        }
+
+        const decryptedCreds = await decryptCredentialsForOwner(
+          merged["universityCredentials"],
+          studentId,
+          resolvedEnv
+        );
 
         const student = normalizeStudentRecord({
           ...merged,
+          universityCredentials: decryptedCreds,
           id: studentId,
           name: finalName,
           email: existing.email,
@@ -1561,6 +1646,19 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           return json({ ok: false, error: validated.error }, 400);
         }
 
+        if (Array.isArray(validated.allowedUpdates["universityCredentials"])) {
+          const enc = await encryptCredentialsForStorage(
+            validated.allowedUpdates["universityCredentials"] as Array<Record<string, unknown>>,
+            studentId,
+            Array.isArray(existingData.universityCredentials) ? existingData.universityCredentials : [],
+            resolvedEnv
+          );
+          if (!enc.ok) {
+            return json({ ok: false, error: enc.error }, 503);
+          }
+          validated.allowedUpdates["universityCredentials"] = enc.credentials;
+        }
+
         const merged = sanitizeStudentProfileData({
           ...existingData,
           ...validated.allowedUpdates,
@@ -1572,8 +1670,15 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
         if (updateData.name) existing.full_name = updateData.name;
         existing.data = JSON.stringify(merged);
 
+        const decryptedCreds = await decryptCredentialsForOwner(
+          merged["universityCredentials"],
+          studentId,
+          resolvedEnv
+        );
+
         const student = normalizeStudentRecord({
           ...merged,
+          universityCredentials: decryptedCreds,
           id: studentId,
           name: existing.full_name,
           email: existing.email,
@@ -2002,6 +2107,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           }
           return normalizeStudentRecord({
             ...details,
+            universityCredentials: maskCredentialsForList(details?.universityCredentials),
             id: row.id,
             name: row.full_name,
             email: row.email,
@@ -2019,6 +2125,7 @@ export async function handlePortalApiRequest(request: Request, env: unknown, _ct
           try { details = JSON.parse(row.data); } catch { details = {}; }
           return normalizeStudentRecord({
             ...details,
+            universityCredentials: maskCredentialsForList(details?.universityCredentials),
             id: row.id,
             name: row.full_name,
             email: row.email,

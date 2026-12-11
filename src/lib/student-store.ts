@@ -829,43 +829,38 @@ const STORAGE_KEY_COADMINS = "eb_co_admins_v1";
 const STORAGE_KEY_STUDENT_SESSION = "eb_student_session";
 const STORAGE_KEY_STAFF_SESSION = "eb_staff_session";
 
-// Safe browser localStorage access
-function safeGetItem(key: string): string | null {
-  if (typeof window === "undefined") return null;
+// In-memory session cache (never persisted to localStorage to prevent PII leakage)
+let memSessionStudents: PaidStudent[] | null = null;
+let memSessionCoAdmins: CoAdminUser[] | null = null;
+
+function scrubLegacyPiiStorage(): void {
+  if (typeof window === "undefined") return;
   try {
-    return localStorage.getItem(key);
+    localStorage.removeItem(STORAGE_KEY_STUDENTS);
+    localStorage.removeItem(STORAGE_KEY_COADMINS);
   } catch {
-    return null;
+    // Ignore storage errors
   }
 }
 
-function safeSetItem(key: string, value: string): void {
+function notifyStoreUpdated(): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(key, value);
     window.dispatchEvent(new Event("eb_store_updated"));
-  } catch (err) {
-    console.error("Storage error:", err);
+  } catch {
+    // Ignore dispatch errors
   }
 }
 
 // Data store API
 export const StudentStore = {
-  // Students
+  // Students (authoritative D1 via API, in-memory session cache only — never localStorage)
   getStudents(): PaidStudent[] {
-    const raw = safeGetItem(STORAGE_KEY_STUDENTS);
-    if (!raw) {
-      if (typeof window !== "undefined") {
-        safeSetItem(STORAGE_KEY_STUDENTS, JSON.stringify(INITIAL_STUDENTS));
-      }
-      return INITIAL_STUDENTS.map(normalizeStudentRecord);
+    scrubLegacyPiiStorage();
+    if (!memSessionStudents) {
+      memSessionStudents = INITIAL_STUDENTS.map(normalizeStudentRecord);
     }
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.map(normalizeStudentRecord) : INITIAL_STUDENTS.map(normalizeStudentRecord);
-    } catch {
-      return INITIAL_STUDENTS.map(normalizeStudentRecord);
-    }
+    return memSessionStudents;
   },
 
   getStudentById(id: string): PaidStudent | undefined {
@@ -873,28 +868,32 @@ export const StudentStore = {
   },
 
   async syncWithServer(): Promise<void> {
+    scrubLegacyPiiStorage();
     try {
-      const res = await fetch("/api/portal/admin/students");
+      const res = await fetch("/api/portal/admin/students", { credentials: "include" });
       if (res.ok) {
-        const data = await res.json() as { ok: boolean; students?: PaidStudent[] };
-        if (data.ok && Array.isArray(data.students) && data.students.length > 0) {
-          safeSetItem(STORAGE_KEY_STUDENTS, JSON.stringify(data.students.map(normalizeStudentRecord)));
+        const data = (await res.json()) as { ok: boolean; students?: PaidStudent[] };
+        if (data.ok && Array.isArray(data.students)) {
+          memSessionStudents = data.students.map(normalizeStudentRecord);
+          notifyStoreUpdated();
         }
       }
     } catch {
-      // Fallback to cached state
+      // Retain active in-memory session state
     }
   },
 
   saveStudent(student: PaidStudent): void {
+    scrubLegacyPiiStorage();
     const normalized = normalizeStudentRecord(student);
-    const students = this.getStudents();
+    const students = [...this.getStudents()];
     const idx = students.findIndex((s) => s.id === normalized.id);
     normalized.updatedAt = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
     if (idx >= 0) {
       students[idx] = normalized;
       fetch(`/api/portal/admin/students/${encodeURIComponent(normalized.id)}`, {
         method: "PUT",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(normalized),
       }).catch(() => {});
@@ -902,11 +901,13 @@ export const StudentStore = {
       students.unshift(normalized);
       fetch("/api/portal/admin/students", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(normalized),
       }).catch(() => {});
     }
-    safeSetItem(STORAGE_KEY_STUDENTS, JSON.stringify(students));
+    memSessionStudents = students;
+    notifyStoreUpdated();
   },
 
   async saveStudentSelf(student: PaidStudent): Promise<{ ok: boolean; student?: PaidStudent; error?: string }> {
@@ -929,42 +930,38 @@ export const StudentStore = {
   },
 
   deleteStudent(id: string): void {
-    const students = this.getStudents().filter((s) => s.id !== id);
+    scrubLegacyPiiStorage();
+    memSessionStudents = this.getStudents().filter((s) => s.id !== id);
     fetch(`/api/portal/admin/students/${encodeURIComponent(id)}`, {
       method: "DELETE",
+      credentials: "include",
     }).catch(() => {});
-    safeSetItem(STORAGE_KEY_STUDENTS, JSON.stringify(students));
+    notifyStoreUpdated();
   },
 
-  // Co-Admins (D1-backed via /api/portal/admin/staff with localStorage reactive cache)
+  // Co-Admins (D1-backed via /api/portal/admin/staff, in-memory session cache only)
   getCoAdmins(): CoAdminUser[] {
-    const raw = safeGetItem(STORAGE_KEY_COADMINS);
-    if (!raw) {
-      if (typeof window !== "undefined") {
-        safeSetItem(STORAGE_KEY_COADMINS, JSON.stringify(INITIAL_CO_ADMINS));
-      }
-      return INITIAL_CO_ADMINS;
+    scrubLegacyPiiStorage();
+    if (!memSessionCoAdmins) {
+      memSessionCoAdmins = INITIAL_CO_ADMINS;
     }
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as CoAdminUser[]) : INITIAL_CO_ADMINS;
-    } catch {
-      return INITIAL_CO_ADMINS;
-    }
+    return memSessionCoAdmins;
   },
 
   async syncStaffFromServer(): Promise<CoAdminUser[]> {
+    scrubLegacyPiiStorage();
     try {
       const res = await fetch("/api/portal/admin/staff", { credentials: "include" });
       if (res.ok) {
         const data = (await res.json()) as { ok: boolean; staff?: CoAdminUser[] };
         if (data.ok && Array.isArray(data.staff)) {
-          safeSetItem(STORAGE_KEY_COADMINS, JSON.stringify(data.staff));
+          memSessionCoAdmins = data.staff;
+          notifyStoreUpdated();
           return data.staff;
         }
       }
     } catch {
-      // Fallback to cached state
+      // Retain active in-memory session state
     }
     return this.getCoAdmins();
   },

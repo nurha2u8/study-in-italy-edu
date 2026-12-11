@@ -47,4 +47,31 @@ describe("StudentStore data integrity", () => {
     expect(result.ok).toBe(false);
     expect(setItemSpy).not.toHaveBeenCalled();
   });
+
+  it("never writes full student datasets to localStorage in Admin StudentStore and scrubs legacy cache keys", () => {
+    const setItemSpy = vi.fn();
+    const removeItemSpy = vi.fn();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: vi.fn(() => null), setItem: setItemSpy, removeItem: removeItemSpy },
+      dispatchEvent: vi.fn(),
+    });
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => null),
+      setItem: setItemSpy,
+      removeItem: removeItemSpy,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ ok: true, students: [] }), { status: 200 }))
+    );
+
+    const list = StudentStore.getStudents();
+    expect(Array.isArray(list)).toBe(true);
+    StudentStore.saveStudent(
+      normalizeStudentRecord({ id: "EB-ADM-1", name: "Synthetic Admin Student", email: "adm@example.test" })
+    );
+
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(removeItemSpy).toHaveBeenCalledWith("eb_paid_students_v1");
+  });
 });
