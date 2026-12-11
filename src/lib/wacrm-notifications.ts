@@ -88,11 +88,14 @@ export function resolveWacrmStaffNotificationConfig(
   }
 
   const templateName = readServerConfigValue(env, "WACRM_STAFF_DOC_TEMPLATE");
-  if (!templateName) {
+  if (!/^[a-z0-9_]{1,512}$/.test(templateName)) {
     return { ok: false, reason: "template_not_configured" };
   }
 
   const templateLang = readServerConfigValue(env, "WACRM_STAFF_DOC_TEMPLATE_LANG") || "en";
+  if (!/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(templateLang)) {
+    return { ok: false, reason: "template_not_configured" };
+  }
   const baseUrl = (
     readServerConfigValue(env, "WACRM_API_URL") ||
     readServerConfigValue(env, "WACRM_BASE_URL") ||
@@ -178,13 +181,18 @@ export async function sendStaffDocumentAlertViaWacrm(params: {
 
     let messageId: string | null = null;
     try {
-      const parsed = JSON.parse(text) as { data?: { whatsapp_message_id?: string } };
+      const parsed = JSON.parse(text) as { error?: unknown; success?: boolean; ok?: boolean; data?: { whatsapp_message_id?: string } };
+      if (parsed.error || parsed.success === false || parsed.ok === false) {
+        const classified = classifyWacrmError(res.status, text);
+        return { ok: false, permanent: classified.permanent, errorCode: classified.code };
+      }
       if (typeof parsed?.data?.whatsapp_message_id === "string" && parsed.data.whatsapp_message_id.trim()) {
         messageId = parsed.data.whatsapp_message_id.trim();
       }
     } catch {
-      // Non-JSON 200 body still counts as accepted by WACRM
+      return { ok: false, permanent: false, errorCode: "wacrm_invalid_response" };
     }
+    if (!messageId) return { ok: false, permanent: false, errorCode: "wacrm_missing_message_id" };
     return { ok: true, messageId };
   } catch (err) {
     const isTimeout = err instanceof Error && err.name === "AbortError";

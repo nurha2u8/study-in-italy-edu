@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { signSessionToken } from "./portal-api";
 import { handleStudentDocumentsApiRequest } from "./student-documents-api";
 import {
+  resolveWacrmStaffNotificationConfig,
+  sendStaffDocumentAlertViaWacrm,
   computeOutboxBackoffIso,
   dispatchNotificationOutbox,
   handleNotificationOutboxAdminRequest,
@@ -486,5 +488,26 @@ describe("Task 12F.3 WACRM Staff Document Notification Outbox", () => {
       env,
     );
     expect(admRetry?.status).toBe(200);
+  });
+});
+
+
+describe("notification acceptance response validation", () => {
+  it.each(["not json", "{}", '{"ok":false}', '{"error":{"message":"synthetic private detail"}}'])("rejects ambiguous or failed HTTP success: %s", async (body) => {
+    const resolved = resolveWacrmStaffNotificationConfig(makeBaseEnv());
+    if (!resolved.ok) throw new Error("invalid fixture");
+    const result = await sendStaffDocumentAlertViaWacrm({
+      env: { WACRM: { fetch: async () => new Response(body, { status: 200 }) } },
+      config: resolved.config,
+      staffPhone: resolved.config.staffPhones[0]!,
+    });
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(result)).not.toContain("synthetic private detail");
+  });
+  it.each([
+    { WACRM_STAFF_DOC_TEMPLATE: "invalid name" },
+    { WACRM_STAFF_DOC_TEMPLATE_LANG: "../../bad" },
+  ])("rejects malformed template configuration", (config) => {
+    expect(resolveWacrmStaffNotificationConfig(makeBaseEnv(config))).toEqual({ ok: false, reason: "template_not_configured" });
   });
 });
