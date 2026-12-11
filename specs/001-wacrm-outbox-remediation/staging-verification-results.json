@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-12",
+  "project_ref": "ajzjvsdeqhzbrjmlzexm",
+  "migration": "20261212000001",
+  "migration_sha256": "3462582834c674fec8b27327403270b28e37ed8eb008ca98e1d38cc4c6b5ddaf",
+  "backfill": {
+    "status": "PASS",
+    "synthetic_legacy_events": 2
+  },
+  "rollback_sql_suite": "PASS",
+  "effective_role_execution": "PASS",
+  "concurrency": {
+    "status": "PASS",
+    "project_ref": "ajzjvsdeqhzbrjmlzexm",
+    "checks": [
+      "concurrent idempotent registration",
+      "held claim excluded by SKIP LOCKED",
+      "expired lease fenced from newer owner",
+      "competing requeue advances one cycle without resetting lifetime",
+      "settlement racing committed deletion rejected",
+      "concurrent retention purge exactly once and repeat-safe"
+    ]
+  },
+  "post_cleanup_counts": {
+    "documents": 0,
+    "history": 0,
+    "migrations": 6,
+    "outbox": 0,
+    "recipients": 0,
+    "registration_keys": 0,
+    "registry": 0,
+    "requeue_requests": 0,
+    "staff": 0,
+    "students": 0
+  },
+  "no_live_provider_requests": true,
+  "no_deployments": true,
+  "remaining": [
+    "Configured Worker binding identity/contract not verified",
+    "Operational recipient UUID/phone secret mapping not provisioned",
+    "D1 and Supabase active-admin parity not verified",
+    "Deployed periodic retention scheduling not verified"
+  ],
+  "local_checks": {
+    "typescript": "PASS",
+    "lint": {
+      "status": "PASS",
+      "errors": 0,
+      "existing_warnings": 7
+    },
+    "tests": {
+      "status": "PASS",
+      "files": 40,
+      "tests": 398
+    },
+    "build": "PASS",
+    "client_scan": {
+      "files": 81,
+      "pattern_matches": 0
+    },
+    "harness_syntax": "PASS",
+    "external_review": "NOT VERIFIED"
+  }
+}

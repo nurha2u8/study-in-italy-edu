@@ -20,3 +20,8 @@ Private permanent random recipient UUIDs with server-only phone mapping; atomic 
 
 ## Remaining evidence gates
 Credential rotation unconfirmed; no staging access. Fresh related schema/default/column/sequence ACL/history reconciliation, true two-session races, registry provisioning/secret mapping, D1/Supabase admin parity, exact migration review and deployed binding identity remain blocked/unverified. PGlite validates SQL and local semantics only; Vitest mocks cannot establish live endpoint behavior. See execution.md.
+
+## Verified staging execution update — 2026-12-12
+Owner confirmed rotation of both exposed credentials. Existing authenticated Supabase management CLI independently verified ajzjvsdeqhzbrjmlzexm and exact before-schema/history; reviewed forward migration 20261212000001 applied only there. Six applied statement arrays match source. Actual staging SQL suite, effective-role checks, synthetic legacy backfill and independent-session registration/claim/requeue/deletion/purge races PASS. Final fixture counts zero. See staging-acceptance.md and staging-verification-results.json. Earlier rotation/application blockers are historical and now closed.
+
+Remaining operational release gates: actual configured Worker binding/source contract, reviewed recipient UUID/secret phone mapping, deployed admin identity parity and periodic cleanup scheduling. These remain NOT VERIFIED/unprovisioned; no deployment or live provider call authorized. Database expiry RPC is proven, actual scheduled execution is not. Empty recipient registry blocks registration pending reviewed setup and matching application cutover. No production change.
