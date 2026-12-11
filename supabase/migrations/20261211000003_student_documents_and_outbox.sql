@@ -69,6 +69,10 @@ CREATE INDEX IF NOT EXISTS idx_notification_outbox_student
 ALTER TABLE public.student_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notification_outbox ENABLE ROW LEVEL SECURITY;
 
+REVOKE ALL ON public.student_documents FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.notification_outbox FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.student_documents, public.notification_outbox TO service_role;
+
 -- Atomic registration of document metadata + staff notification outbox entry
 CREATE OR REPLACE FUNCTION public.register_student_document_with_outbox(
   p_student_id TEXT,

@@ -210,6 +210,30 @@ ALTER TABLE public.site_daily_stats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_daily_visitors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_page_daily_stats ENABLE ROW LEVEL SECURITY;
 
+-- Revoke Supabase default public-schema table grants on private tables
+REVOKE ALL ON public.portal_staff FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.portal_students FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.portal_rate_limits FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.deadline_overrides FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.deadline_sync_logs FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.seat_alert_subscribers FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.seat_alert_attempts FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.cents_sessions_cache FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.site_daily_stats FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.site_daily_visitors FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.site_page_daily_stats FROM PUBLIC, anon, authenticated;
+
+GRANT ALL ON public.portal_staff, public.portal_students, public.portal_rate_limits,
+  public.deadline_overrides, public.deadline_sync_logs, public.seat_alert_subscribers,
+  public.seat_alert_attempts, public.cents_sessions_cache, public.site_daily_stats,
+  public.site_daily_visitors, public.site_page_daily_stats TO service_role;
+
+-- Public read-only tables: revoke direct write privileges from anon/authenticated
+REVOKE INSERT, UPDATE, DELETE ON public.portal_cms, public.site_settings, public.page_configs,
+  public.university_overrides, public.blog_posts, public.university_deadlines FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.portal_cms, public.site_settings, public.page_configs,
+  public.university_overrides, public.blog_posts, public.university_deadlines TO service_role;
+
 DROP POLICY IF EXISTS public_read_portal_cms ON public.portal_cms;
 CREATE POLICY public_read_portal_cms ON public.portal_cms FOR SELECT TO anon, authenticated USING (true);
 

@@ -32,11 +32,11 @@ VALUES ('EB-PGTAP-1', 'Synthetic Student', 'pgtap1@example.test', true, '{}'::js
 -- Reject invalid category & unknown student
 SELECT throws_ok(
   $$SELECT * FROM public.register_student_document_with_outbox('EB-PGTAP-1','invalid_cat','drv-1','f.pdf','application/pdf',100,'sha1','idem-1')$$,
-  NULL, NULL, 'rejects invalid document_category'
+  'P0001', NULL, 'rejects invalid document_category'
 );
 SELECT throws_ok(
   $$SELECT * FROM public.register_student_document_with_outbox('EB-UNKNOWN','identity','drv-1','f.pdf','application/pdf',100,'sha1','idem-1')$$,
-  NULL, NULL, 'rejects unknown student_id'
+  'P0001', NULL, 'rejects unknown student_id'
 );
 
 -- Register document + outbox atomically
