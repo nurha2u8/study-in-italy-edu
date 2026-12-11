@@ -7,7 +7,7 @@ import { handleDeadlinesApiRequest } from "./lib/deadlines-api";
 import { handleSeatAlertsApiRequest, syncCisiaSeatsAndNotify, type SeatAlertsEnv } from "./lib/seat-alerts-api";
 import { handlePortalApiRequest, parseSessionCookie, verifySessionToken } from "./lib/portal-api";
 import { handleStudentDocumentsApiRequest } from "./lib/student-documents-api";
-import { dispatchNotificationOutbox, handleNotificationOutboxAdminRequest } from "./lib/wacrm-notifications";
+import { dispatchNotificationOutbox, handleNotificationOutboxAdminRequest, purgeNotificationHistory } from "./lib/wacrm-notifications";
 import { handleAnalyticsApiRequest } from "./lib/analytics-api";
 import { handleReadinessLeadRequest } from "./lib/readiness-api";
 import { handleAdminCmsApiRequest } from "./lib/admin-api";
@@ -373,13 +373,17 @@ async scheduled(controller: unknown, env: unknown, ctx: any) {
 
     // Fifteen-minute cron: CISIA seat synchronization and gated outbox notification dispatch
     if ((controller as { cron?: string })?.cron === DEADLINES_SYNC_CRON_15MIN) {
+      // Retention must run even if seat synchronization or notification delivery is unavailable.
+      const retention = purgeNotificationHistory(resolvedEnv).then((ok) => {
+        if (!ok) console.error("[outbox-retention] Cleanup unavailable");
+      });
       const syncCisia = syncCisiaSeatsAndNotify(resolvedEnv as SeatAlertsEnv).then(async () => {
         if (resolvedEnv["OUTBOX_DISPATCH_ENABLED"] === "true") {
           await dispatchNotificationOutbox(resolvedEnv);
         }
       });
-      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(syncCisia);
-      else await syncCisia;
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(Promise.all([syncCisia, retention]));
+      else await Promise.all([syncCisia, retention]);
       return;
     }
 

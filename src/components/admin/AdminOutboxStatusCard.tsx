@@ -4,7 +4,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 interface OutboxEventSummary {
   id: string;
   event_type: string;
-  delivery_status: "pending" | "processing" | "sent" | "failed" | "dead_letter";
+  delivery_status:
+    "pending" | "processing" | "sent" | "failed" | "dead_letter" | "quarantined" | "cancelled";
+  retry_cycle: number;
+  cycle_attempt_count: number;
+  accepted_count: number;
+  required_count: number;
   attempt_count: number;
   error_code: string | null;
   created_at: string;
@@ -23,6 +28,8 @@ interface OutboxStatusResponse {
     sent: number;
     failed: number;
     dead_letter: number;
+    quarantined: number;
+    cancelled: number;
   };
   events: OutboxEventSummary[];
 }
@@ -56,7 +63,12 @@ export function AdminOutboxStatusCard({
       const res = await fetch("/api/portal/admin/notifications/outbox/dispatch", {
         method: "POST",
       });
-      const json = (await res.json()) as { ok?: boolean; sent?: number; skipped?: boolean; reason?: string };
+      const json = (await res.json()) as {
+        ok?: boolean;
+        sent?: number;
+        skipped?: boolean;
+        reason?: string;
+      };
       if (json.skipped) {
         onNotify("err", `Outbox dispatch skipped: ${json.reason ?? "not configured"}`);
       } else {
@@ -70,12 +82,22 @@ export function AdminOutboxStatusCard({
     }
   };
 
-  const handleRetry = async (id: string) => {
+  const handleRetry = async (event: OutboxEventSummary) => {
+    const id = event.id;
     setBusyId(id);
     try {
-      const res = await fetch(`/api/portal/admin/notifications/outbox/${encodeURIComponent(id)}/retry`, {
-        method: "POST",
-      });
+      const res = await fetch(
+        `/api/portal/admin/notifications/outbox/${encodeURIComponent(id)}/retry`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reasonCode: "transient_recovery",
+            expectedCycle: event.retry_cycle,
+            requestId: crypto.randomUUID(),
+          }),
+        },
+      );
       if (res.ok) {
         onNotify("ok", "Outbox event queued for retry.");
         await queryClient.invalidateQueries({ queryKey: ["admin-notification-outbox"] });
@@ -97,7 +119,8 @@ export function AdminOutboxStatusCard({
             Staff WhatsApp Document Alerts (Outbox)
           </h3>
           <p className="text-xs text-slate-500">
-            Generic staff alerts via WACRM for uploaded student documents. No document files or PII are sent.
+            Generic staff alerts via WACRM for uploaded student documents. No document files or PII
+            are sent.
           </p>
         </div>
         {!isConsultant && (
@@ -125,6 +148,11 @@ export function AdminOutboxStatusCard({
               WACRM staff delivery blocked: {data.configStatus ?? "configuration incomplete"}
             </p>
           )}
+          <p className="mt-3 text-xs text-slate-500">
+            Accepted means provider acceptance, not confirmed WhatsApp delivery. Quarantined:{" "}
+            {data.counts.quarantined}; cancelled: {data.counts.cancelled}. Retry records a transient
+            recovery reason and starts a new five-attempt cycle.
+          </p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
             <div className="rounded-xl bg-slate-50 p-2.5 text-xs">
               <div className="text-slate-500">Pending</div>
@@ -135,7 +163,7 @@ export function AdminOutboxStatusCard({
               <div className="text-base font-bold text-slate-900">{data.counts.processing}</div>
             </div>
             <div className="rounded-xl bg-emerald-50 p-2.5 text-xs">
-              <div className="text-emerald-700">Sent</div>
+              <div className="text-emerald-700">Accepted</div>
               <div className="text-base font-bold text-emerald-900">{data.counts.sent}</div>
             </div>
             <div className="rounded-xl bg-amber-50 p-2.5 text-xs">
@@ -157,23 +185,27 @@ export function AdminOutboxStatusCard({
                 >
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-slate-700">{ev.delivery_status}</span>
-                    <span className="text-slate-500">attempts: {ev.attempt_count}</span>
+                    <span className="text-slate-500">
+                      attempts: {ev.attempt_count}; cycle {ev.retry_cycle} ({ev.cycle_attempt_count}
+                      /5); accepted {ev.accepted_count}/{ev.required_count}
+                    </span>
                     {ev.error_code && (
                       <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-[11px] text-rose-700">
                         {ev.error_code}
                       </span>
                     )}
                   </div>
-                  {!isConsultant && (ev.delivery_status === "failed" || ev.delivery_status === "dead_letter") && (
-                    <button
-                      type="button"
-                      disabled={busyId === ev.id}
-                      onClick={() => handleRetry(ev.id)}
-                      className="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      {busyId === ev.id ? "Queuing..." : "Retry"}
-                    </button>
-                  )}
+                  {!isConsultant &&
+                    (ev.delivery_status === "failed" || ev.delivery_status === "dead_letter") && (
+                      <button
+                        type="button"
+                        disabled={busyId === ev.id}
+                        onClick={() => handleRetry(ev)}
+                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        {busyId === ev.id ? "Queuing..." : "Retry"}
+                      </button>
+                    )}
                 </div>
               ))}
             </div>

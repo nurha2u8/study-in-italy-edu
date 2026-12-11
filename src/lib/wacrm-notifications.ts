@@ -1,9 +1,5 @@
 import { parseSessionCookie, verifySessionToken } from "./portal-api";
-import {
-  normalizeSeatAlertPhone,
-  wacrmFetch,
-  type SeatAlertsEnv,
-} from "./seat-alerts-api";
+import { normalizeSeatAlertPhone, wacrmFetch, type SeatAlertsEnv } from "./seat-alerts-api";
 import { getServerEnv } from "./server-env";
 import { createSupabaseServerClient, SupabaseConfigError } from "./supabase-server";
 
@@ -18,12 +14,14 @@ export type OutboxConfigBlockReason =
   | "wacrm_not_configured"
   | "staff_recipient_not_configured"
   | "template_not_configured"
-  | "supabase_not_configured";
+  | "supabase_not_configured"
+  | "wacrm_binding_unverified";
 
 export interface WacrmStaffNotificationConfig {
   apiKey: string;
   baseUrl: string;
   staffPhones: string[];
+  recipientPhones: Record<string, string>;
   templateName: string;
   templateLang: string;
 }
@@ -39,10 +37,7 @@ export interface OutboxDispatchSummary {
   settlementFailed: number;
 }
 
-function readServerConfigValue(
-  env: Record<string, unknown> | undefined,
-  key: string,
-): string {
+function readServerConfigValue(env: Record<string, unknown> | undefined, key: string): string {
   const fromEnv = env && typeof env[key] === "string" ? (env[key] as string) : undefined;
   return (fromEnv ?? getServerEnv(key) ?? "").trim();
 }
@@ -71,22 +66,25 @@ export function resolveWacrmStaffNotificationConfig(
     return { ok: false, reason: "wacrm_not_configured" };
   }
 
-  const rawPhones = readServerConfigValue(env, "WACRM_STAFF_PHONES");
-  const staffPhones: string[] = [];
-  if (rawPhones) {
-    for (const part of rawPhones.split(",")) {
-      const trimmed = part.trim();
-      if (!trimmed) continue;
-      const normalized = normalizeSeatAlertPhone(trimmed);
-      if (!normalized.ok) return { ok: false, reason: "staff_recipient_not_configured" };
-      if (!staffPhones.includes(normalized.phone)) {
-        staffPhones.push(normalized.phone);
-      }
+  // No phone-derived IDs and no fallback to positional phone lists.
+  const recipientPhones: Record<string, string> = {};
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  try {
+    const parsed: unknown = JSON.parse(readServerConfigValue(env, "WACRM_STAFF_RECIPIENTS"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+    const entries = Object.entries(parsed);
+    if (!entries.length || entries.length > 20) throw new Error();
+    for (const [id, phone] of entries) {
+      if (!uuid.test(id) || typeof phone !== "string") throw new Error();
+      const normalized = normalizeSeatAlertPhone(phone);
+      if (!normalized.ok || Object.values(recipientPhones).includes(normalized.phone))
+        throw new Error();
+      recipientPhones[id] = normalized.phone;
     }
-  }
-  if (staffPhones.length === 0) {
+  } catch {
     return { ok: false, reason: "staff_recipient_not_configured" };
   }
+  const staffPhones = Object.values(recipientPhones);
 
   const templateName = readServerConfigValue(env, "WACRM_STAFF_DOC_TEMPLATE");
   if (!/^[a-z0-9_]{1,512}$/.test(templateName)) {
@@ -109,6 +107,7 @@ export function resolveWacrmStaffNotificationConfig(
       apiKey,
       baseUrl,
       staffPhones,
+      recipientPhones,
       templateName,
       templateLang,
     },
@@ -124,7 +123,11 @@ function classifyWacrmError(
     lower.includes("132001") ||
     lower.includes("132012") ||
     lower.includes("131058") ||
-    lower.includes("template") && (lower.includes("not found") || lower.includes("unapproved") || lower.includes("paused") || lower.includes("rejected"))
+    (lower.includes("template") &&
+      (lower.includes("not found") ||
+        lower.includes("unapproved") ||
+        lower.includes("paused") ||
+        lower.includes("rejected")))
   ) {
     return { permanent: true, code: `wacrm_template_rejected_${httpStatus}` };
   }
@@ -145,8 +148,7 @@ export async function sendStaffDocumentAlertViaWacrm(params: {
   config: WacrmStaffNotificationConfig;
   staffPhone: string;
 }): Promise<
-  | { ok: true; messageId: string | null }
-  | { ok: false; permanent: boolean; errorCode: string }
+  { ok: true; messageId: string | null } | { ok: false; permanent: boolean; errorCode: string }
 > {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), WACRM_SEND_TIMEOUT_MS);
@@ -182,15 +184,27 @@ export async function sendStaffDocumentAlertViaWacrm(params: {
 
     let messageId: string | null = null;
     try {
-      const parsed = JSON.parse(text) as { error?: unknown; success?: boolean; ok?: boolean; data?: { whatsapp_message_id?: string } };
+      const parsed = JSON.parse(text) as {
+        error?: unknown;
+        success?: boolean;
+        ok?: boolean;
+        data?: { whatsapp_message_id?: string };
+      };
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
         return { ok: false, permanent: false, errorCode: "wacrm_invalid_response" };
       }
       if (parsed.error || parsed.success === false || parsed.ok === false) {
         const classified = classifyWacrmError(res.status, text);
-        return { ok: false, permanent: true, errorCode: classified.permanent ? classified.code : "wacrm_provider_rejected" };
+        return {
+          ok: false,
+          permanent: true,
+          errorCode: classified.permanent ? classified.code : "wacrm_provider_rejected",
+        };
       }
-      if (typeof parsed?.data?.whatsapp_message_id === "string" && parsed.data.whatsapp_message_id.trim()) {
+      if (
+        typeof parsed?.data?.whatsapp_message_id === "string" &&
+        parsed.data.whatsapp_message_id.trim()
+      ) {
         messageId = parsed.data.whatsapp_message_id.trim();
       }
     } catch {
@@ -216,180 +230,204 @@ export function computeOutboxBackoffIso(attemptCount: number, nowMs = Date.now()
   return new Date(nowMs + delaySeconds * 1000).toISOString();
 }
 
-function isValidOutboxRow(row: unknown): row is {
+interface ClaimedNotification {
   id: string;
-  event_type: string;
-  idempotency_key: string;
+  event_type: typeof EXPECTED_DOCUMENT_OUTBOX_EVENT;
+  notification_payload: { kind: typeof EXPECTED_DOCUMENT_OUTBOX_EVENT };
+  lease_token: string;
+  lease_expires_at: string;
   attempt_count: number;
-} {
-  if (!row || typeof row !== "object") return false;
-  const r = row as Record<string, unknown>;
+  retry_cycle: number;
+  cycle_attempt_count: number;
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function isValidOutboxRow(value: unknown): value is ClaimedNotification {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const r = value as Record<string, unknown>;
+  const allowed = [
+    "id",
+    "event_type",
+    "notification_payload",
+    "lease_token",
+    "lease_expires_at",
+    "attempt_count",
+    "retry_cycle",
+    "cycle_attempt_count",
+  ];
+  const payload = r["notification_payload"];
   return (
+    Object.keys(r).every((key) => allowed.includes(key)) &&
     typeof r["id"] === "string" &&
-    r["id"].trim().length > 0 &&
-    typeof r["event_type"] === "string" &&
-    typeof r["idempotency_key"] === "string" &&
-    r["idempotency_key"].trim().length > 0 &&
-    typeof r["attempt_count"] === "number"
+    UUID.test(r["id"]) &&
+    r["event_type"] === EXPECTED_DOCUMENT_OUTBOX_EVENT &&
+    typeof r["lease_token"] === "string" &&
+    UUID.test(r["lease_token"]) &&
+    typeof r["lease_expires_at"] === "string" &&
+    Date.parse(r["lease_expires_at"]) > Date.now() &&
+    Number.isSafeInteger(r["attempt_count"]) &&
+    Number(r["attempt_count"]) > 0 &&
+    Number.isSafeInteger(r["retry_cycle"]) &&
+    Number(r["retry_cycle"]) >= 0 &&
+    Number.isInteger(r["cycle_attempt_count"]) &&
+    Number(r["cycle_attempt_count"]) >= 1 &&
+    Number(r["cycle_attempt_count"]) <= MAX_OUTBOX_ATTEMPTS &&
+    !!payload &&
+    typeof payload === "object" &&
+    !Array.isArray(payload) &&
+    Object.keys(payload).length === 1 &&
+    (payload as Record<string, unknown>)["kind"] === EXPECTED_DOCUMENT_OUTBOX_EVENT
   );
+}
+
+// Local contract types are maintained separately from the generated schema snapshot.
+// RPC names/arguments match the unapplied v2 migration. Missing RPCs fail closed, never v1 fallback.
+type RpcClient = {
+  rpc: (
+    name: string,
+    args?: Record<string, unknown>,
+  ) => PromiseLike<{ data: unknown; error: unknown }>;
+};
+function v2Client(client: ReturnType<typeof createSupabaseServerClient>): RpcClient {
+  return client as unknown as RpcClient;
 }
 
 export async function dispatchNotificationOutbox(
   env?: Record<string, unknown>,
   options?: { limit?: number },
 ): Promise<OutboxDispatchSummary> {
-  const cfgResult = resolveWacrmStaffNotificationConfig(env);
-  if (!cfgResult.ok) {
-    return {
-      ok: false,
-      skipped: true,
-      reason: cfgResult.reason,
-      claimed: 0,
-      sent: 0,
-      failed: 0,
-      deadLettered: 0,
-      settlementFailed: 0,
-    };
+  const summary: OutboxDispatchSummary = {
+    ok: false,
+    skipped: true,
+    claimed: 0,
+    sent: 0,
+    failed: 0,
+    deadLettered: 0,
+    settlementFailed: 0,
+  };
+  const cfg = resolveWacrmStaffNotificationConfig(env);
+  if (!cfg.ok) return { ...summary, reason: cfg.reason };
+  // Must be set only after independent endpoint/auth/response evidence is reviewed.
+  // This task does not provision the marker or enable real delivery.
+  if (
+    readServerConfigValue(env, "WACRM_OUTBOX_CONTRACT") !== "messages-v1-reviewed" ||
+    !env?.["WACRM"] ||
+    typeof (env["WACRM"] as { fetch?: unknown }).fetch !== "function"
+  ) {
+    return { ...summary, reason: "wacrm_binding_unverified" };
   }
-
-  let supabase: ReturnType<typeof createSupabaseServerClient>;
+  let client: RpcClient;
   try {
-    supabase = createSupabaseServerClient(env);
+    client = v2Client(createSupabaseServerClient(env));
   } catch (err) {
-    if (err instanceof SupabaseConfigError) {
-      return {
-        ok: false,
-        skipped: true,
-        reason: "supabase_not_configured",
-        claimed: 0,
-        sent: 0,
-        failed: 0,
-        deadLettered: 0,
-        settlementFailed: 0,
-      };
-    }
+    if (err instanceof SupabaseConfigError)
+      return { ...summary, reason: "supabase_not_configured" };
     throw err;
   }
-
-  const requestedLimit = options?.limit ?? DEFAULT_OUTBOX_BATCH_LIMIT;
-  const boundedLimit = Math.max(1, Math.min(requestedLimit, MAX_OUTBOX_BATCH_LIMIT));
-
-  const { data: claimedRows, error: claimError } = await supabase.rpc(
-    "claim_notification_outbox",
-    { p_limit: boundedLimit },
-  );
-
-  if (claimError) {
-    console.error("[outbox-dispatcher] claim_notification_outbox failed");
-    return {
-      ok: false,
-      skipped: false,
-      reason: "claim_failed",
-      claimed: 0,
-      sent: 0,
-      failed: 0,
-      deadLettered: 0,
-      settlementFailed: 0,
-    };
-  }
-
-  const rows = Array.isArray(claimedRows) ? claimedRows : [];
-  let sent = 0;
-  let failed = 0;
-  let deadLettered = 0;
-  let settlementFailed = 0;
-
-  for (const rawRow of rows) {
-    if (!isValidOutboxRow(rawRow) || rawRow.event_type !== EXPECTED_DOCUMENT_OUTBOX_EVENT) {
-      const rowId =
-        rawRow && typeof (rawRow as Record<string, unknown>)["id"] === "string"
-          ? ((rawRow as Record<string, unknown>)["id"] as string)
-          : "";
-      if (rowId) {
-        const { error: settleErr } = await supabase.rpc("settle_notification_outbox", {
-          p_outbox_id: rowId,
-          p_status: "dead_letter",
-          p_error_code: "unexpected_event_or_malformed_payload",
-        });
-        if (settleErr) settlementFailed++;
-      }
-      deadLettered++;
+  const requested = options?.limit ?? DEFAULT_OUTBOX_BATCH_LIMIT;
+  const limit = Number.isFinite(requested)
+    ? Math.max(1, Math.min(Math.trunc(requested), MAX_OUTBOX_BATCH_LIMIT))
+    : DEFAULT_OUTBOX_BATCH_LIMIT;
+  const claim = await client.rpc("claim_notification_outbox_v2", { p_limit: limit });
+  if (claim.error || !Array.isArray(claim.data))
+    return { ...summary, skipped: false, reason: "claim_failed" };
+  summary.skipped = false;
+  summary.claimed = claim.data.length;
+  for (const row of claim.data) {
+    if (!isValidOutboxRow(row)) {
+      summary.settlementFailed++;
       continue;
     }
-
-    const messageIds: string[] = [];
-    let anySuccess = false;
-    let lastErrorCode = "wacrm_send_failed";
-    let allPermanent = true;
-
-    for (const staffPhone of cfgResult.config.staffPhones) {
-      const sendRes = await sendStaffDocumentAlertViaWacrm({
+    const lease = { p_outbox_id: row.id, p_lease_token: row.lease_token };
+    const snapshot = await client.rpc("read_notification_recipients_v2", lease);
+    if (
+      snapshot.error ||
+      !Array.isArray(snapshot.data) ||
+      !snapshot.data.length ||
+      snapshot.data.length > 20
+    ) {
+      summary.settlementFailed++;
+      continue;
+    }
+    const recipients: { recipient_id: string; state: string }[] = [];
+    const seen = new Set<string>();
+    let invalid = false;
+    for (const value of snapshot.data) {
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        invalid = true;
+        break;
+      }
+      const r = value as Record<string, unknown>;
+      if (
+        Object.keys(r).some((key) => !["recipient_id", "state"].includes(key)) ||
+        typeof r["recipient_id"] !== "string" ||
+        !UUID.test(r["recipient_id"]) ||
+        seen.has(r["recipient_id"]) ||
+        typeof r["state"] !== "string" ||
+        !["pending", "accepted", "transient_failure", "permanent_failure"].includes(r["state"])
+      ) {
+        invalid = true;
+        break;
+      }
+      seen.add(r["recipient_id"]);
+      if (
+        ["pending", "transient_failure"].includes(r["state"]) &&
+        !cfg.config.recipientPhones[r["recipient_id"]]
+      ) {
+        invalid = true;
+        break;
+      }
+      recipients.push({ recipient_id: r["recipient_id"], state: r["state"] });
+    }
+    if (invalid) {
+      summary.settlementFailed++;
+      continue;
+    }
+    let lost = false;
+    for (const recipient of recipients) {
+      if (!["pending", "transient_failure"].includes(recipient.state)) continue;
+      if (Date.parse(row.lease_expires_at) <= Date.now() + WACRM_SEND_TIMEOUT_MS) {
+        lost = true;
+        break;
+      }
+      const args = { ...lease, p_recipient_id: recipient.recipient_id };
+      const authorized = await client.rpc("authorize_notification_recipient_v2", args);
+      if (authorized.error || authorized.data !== true) {
+        lost = true;
+        break;
+      }
+      const outcome = await sendStaffDocumentAlertViaWacrm({
         env: env as SeatAlertsEnv,
-        config: cfgResult.config,
-        staffPhone,
+        config: cfg.config,
+        staffPhone: cfg.config.recipientPhones[recipient.recipient_id]!,
       });
-      if (sendRes.ok) {
-        anySuccess = true;
-        if (sendRes.messageId) messageIds.push(sendRes.messageId);
-      } else {
-        lastErrorCode = sendRes.errorCode;
-        if (!sendRes.permanent) {
-          allPermanent = false;
-        }
+      const recorded = await client.rpc("record_notification_recipient_outcome_v2", {
+        ...args,
+        p_outcome: outcome.ok
+          ? "accepted"
+          : outcome.permanent
+            ? "permanent_failure"
+            : "transient_failure",
+        p_error_code: outcome.ok ? null : outcome.errorCode,
+      });
+      // Stop immediately after uncertain persistence; do not continue sending remaining recipients.
+      if (recorded.error || recorded.data !== true) {
+        lost = true;
+        break;
       }
     }
-
-    if (anySuccess && messageIds.length === cfgResult.config.staffPhones.length) {
-      const { data: settled, error: settleErr } = await supabase.rpc(
-        "settle_notification_outbox",
-        {
-          p_outbox_id: rawRow.id,
-          p_status: "sent",
-          p_provider_message_id: messageIds.length > 0 ? messageIds.join(",") : null,
-          p_error_code: null,
-        },
-      );
-      if (settleErr || settled !== true) {
-        console.error(`[outbox-dispatcher] settlement failed after WACRM send for outbox=${rawRow.id}`);
-        settlementFailed++;
-      } else {
-        sent++;
-      }
+    if (lost) {
+      summary.settlementFailed++;
       continue;
     }
-
-    // Without durable recipient state, partial success requires manual review to avoid resending accepted recipients.
-    const shouldDeadLetter = anySuccess || allPermanent || rawRow.attempt_count >= MAX_OUTBOX_ATTEMPTS;
-    const nextStatus = shouldDeadLetter ? "dead_letter" : "failed";
-    const { data: settled, error: settleErr } = await supabase.rpc(
-      "settle_notification_outbox",
-      {
-        p_outbox_id: rawRow.id,
-        p_status: nextStatus,
-        p_error_code: anySuccess ? "partial_acceptance_requires_review" : lastErrorCode,
-        ...(shouldDeadLetter ? {} : { p_next_retry_at: computeOutboxBackoffIso(rawRow.attempt_count) }),
-      },
-    );
-
-    if (settleErr || settled !== true) {
-      console.error(`[outbox-dispatcher] failure settlement failed for outbox=${rawRow.id}`);
-      settlementFailed++;
-    } else if (shouldDeadLetter) {
-      deadLettered++;
-    } else {
-      failed++;
-    }
+    const settled = await client.rpc("settle_notification_outbox_v2", lease);
+    if (settled.error || !["sent", "failed", "dead_letter"].includes(String(settled.data)))
+      summary.settlementFailed++;
+    else if (settled.data === "sent") summary.sent++;
+    else if (settled.data === "failed") summary.failed++;
+    else summary.deadLettered++;
   }
-
-  return {
-    ok: settlementFailed === 0,
-    skipped: false,
-    claimed: rows.length,
-    sent,
-    failed,
-    deadLettered,
-    settlementFailed,
-  };
+  summary.ok = summary.settlementFailed === 0;
+  return summary;
 }
 
 export async function handleNotificationOutboxAdminRequest(
@@ -412,29 +450,52 @@ export async function handleNotificationOutboxAdminRequest(
       return json({ ok: false, error: "Notification storage is not configured." }, 503);
     }
 
-    const { data, error } = await supabase
-      .from("notification_outbox")
-      .select(
-        "id, event_type, delivery_status, attempt_count, error_code, created_at, last_attempt_at, next_retry_at, delivered_at",
-      )
-      .order("created_at", { ascending: false })
-      .limit(50);
+    const { data, error } = await v2Client(supabase).rpc("notification_outbox_status_v2", {
+      p_limit: 50,
+    });
 
     if (error) {
       return json({ ok: false, error: "Failed to load notification outbox status." }, 500);
     }
 
-    const rows = data ?? [];
+    const statusFields = [
+      "id",
+      "event_type",
+      "delivery_status",
+      "attempt_count",
+      "retry_cycle",
+      "cycle_attempt_count",
+      "review_revision",
+      "error_code",
+      "created_at",
+      "last_attempt_at",
+      "next_retry_at",
+      "delivered_at",
+      "accepted_count",
+      "required_count",
+    ];
+    if (
+      !Array.isArray(data) ||
+      data.some((value: unknown) => !value || typeof value !== "object" || Array.isArray(value))
+    ) {
+      return json({ ok: false, error: "Invalid notification status response." }, 502);
+    }
+    // Explicit safe field projection even if a server response accidentally adds private columns.
+    const rows = data.map((value: Record<string, unknown>) =>
+      Object.fromEntries(statusFields.map((field) => [field, value[field]])),
+    );
     const counts = {
       pending: 0,
       processing: 0,
       sent: 0,
       failed: 0,
       dead_letter: 0,
+      quarantined: 0,
+      cancelled: 0,
     };
     for (const row of rows) {
-      if (row.delivery_status in counts) {
-        counts[row.delivery_status as keyof typeof counts]++;
+      if (typeof row["delivery_status"] === "string" && row["delivery_status"] in counts) {
+        counts[row["delivery_status"] as keyof typeof counts]++;
       }
     }
 
@@ -461,6 +522,90 @@ export async function handleNotificationOutboxAdminRequest(
     return json(summary, summary.skipped ? 503 : summary.ok ? 200 : 500);
   }
 
+  // Quarantine assignment and retry authorization are separate admin operations.
+  const reviewMatch = path.match(
+    /^\/api\/portal\/admin\/notifications\/outbox\/([^/]+)\/(review|authorize-retry)$/,
+  );
+  if (reviewMatch && request.method === "POST") {
+    const rawCookie = parseSessionCookie(request);
+    const session = rawCookie ? await verifySessionToken(rawCookie, env) : null;
+    if (!session) return json({ ok: false, error: "Unauthorized" }, 401);
+    if (session.role !== "admin") return json({ ok: false, error: "Forbidden" }, 403);
+    const eventId = reviewMatch[1]!;
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return json({ ok: false, error: "Invalid review request." }, 400);
+    }
+    if (
+      !UUID.test(eventId) ||
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      !Number.isSafeInteger(body["expectedRevision"]) ||
+      Number(body["expectedRevision"]) < 0
+    ) {
+      return json({ ok: false, error: "Invalid review request." }, 400);
+    }
+    let name: string;
+    let args: Record<string, unknown>;
+    if (reviewMatch[2] === "review") {
+      const recipients = body["recipients"];
+      const accepted = body["provenAccepted"];
+      const evidence = body["evidenceRef"];
+      if (
+        !Array.isArray(recipients) ||
+        !recipients.length ||
+        recipients.length > 20 ||
+        !recipients.every((id: unknown) => typeof id === "string" && UUID.test(id)) ||
+        new Set(recipients).size !== recipients.length ||
+        !Array.isArray(accepted) ||
+        !accepted.every((id: unknown) => recipients.includes(id)) ||
+        typeof evidence !== "string" ||
+        !UUID.test(evidence)
+      )
+        return json({ ok: false, error: "Reliable recipient evidence required." }, 400);
+      name = "review_notification_quarantine_v2";
+      args = {
+        p_outbox_id: eventId,
+        p_actor_id: session.id,
+        p_expected_revision: body["expectedRevision"],
+        p_recipients: recipients,
+        p_accepted: accepted,
+        p_evidence_ref: evidence,
+      };
+    } else {
+      if (
+        !["configuration_corrected", "transient_recovery", "legacy_review"].includes(
+          String(body["reasonCode"]),
+        ) ||
+        !Number.isSafeInteger(body["expectedCycle"]) ||
+        Number(body["expectedCycle"]) < 0 ||
+        typeof body["requestId"] !== "string" ||
+        !UUID.test(body["requestId"])
+      )
+        return json({ ok: false, error: "Explicit retry reason required." }, 400);
+      name = "authorize_notification_quarantine_retry_v2";
+      args = {
+        p_outbox_id: eventId,
+        p_actor_id: session.id,
+        p_expected_revision: body["expectedRevision"],
+        p_expected_cycle: body["expectedCycle"],
+        p_request_id: body["requestId"],
+        p_reason_code: body["reasonCode"],
+      };
+    }
+    try {
+      const result = await v2Client(createSupabaseServerClient(env)).rpc(name, args);
+      if (result.error || !Number.isSafeInteger(result.data))
+        return json({ ok: false, error: "Review conflict or ineligible event." }, 409);
+      return json({ ok: true, revisionOrCycle: result.data });
+    } catch {
+      return json({ ok: false, error: "Notification storage unavailable." }, 503);
+    }
+  }
+
   const retryMatch = path.match(/^\/api\/portal\/admin\/notifications\/outbox\/([^/]+)\/retry$/);
   if (retryMatch && request.method === "POST") {
     const rawCookie = parseSessionCookie(request);
@@ -469,6 +614,27 @@ export async function handleNotificationOutboxAdminRequest(
     if (session.role !== "admin") return json({ ok: false, error: "Forbidden" }, 403);
 
     const outboxId = decodeURIComponent(retryMatch[1]!);
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return json({ ok: false, error: "Retry reason, cycle and request ID required." }, 400);
+    }
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      !["configuration_corrected", "transient_recovery", "legacy_review"].includes(
+        String(body["reasonCode"]),
+      ) ||
+      !Number.isSafeInteger(body["expectedCycle"]) ||
+      Number(body["expectedCycle"]) < 0 ||
+      typeof body["requestId"] !== "string" ||
+      !UUID.test(body["requestId"]) ||
+      !UUID.test(outboxId)
+    ) {
+      return json({ ok: false, error: "Invalid retry request." }, 400);
+    }
     let supabase: ReturnType<typeof createSupabaseServerClient>;
     try {
       supabase = createSupabaseServerClient(env);
@@ -476,17 +642,31 @@ export async function handleNotificationOutboxAdminRequest(
       return json({ ok: false, error: "Notification storage is not configured." }, 503);
     }
 
-    const { data, error } = await supabase.rpc("requeue_notification_outbox", {
+    const { data, error } = await v2Client(supabase).rpc("requeue_notification_outbox_v2", {
       p_outbox_id: outboxId,
+      p_actor_id: session.id,
+      p_reason_code: body["reasonCode"],
+      p_expected_cycle: body["expectedCycle"],
+      p_request_id: body["requestId"],
     });
-    if (error) {
-      return json({ ok: false, error: "Failed to requeue notification." }, 500);
-    }
-    if (data !== true) {
-      return json({ ok: false, error: "Notification not eligible for retry." }, 404);
+    if (error || !Number.isSafeInteger(data)) {
+      return json({ ok: false, error: "Notification not eligible or cycle changed." }, 409);
     }
     return json({ ok: true, requeued: true, id: outboxId }, 200);
   }
 
   return null;
+}
+
+/** Bounded DB-only retention job, independent of provider configuration and delivery flag. */
+export async function purgeNotificationHistory(env?: Record<string, unknown>): Promise<boolean> {
+  try {
+    const result = await v2Client(createSupabaseServerClient(env)).rpc(
+      "purge_expired_notification_history_v2",
+      { p_limit: 100 },
+    );
+    return !result.error && Number.isSafeInteger(result.data);
+  } catch {
+    return false;
+  }
 }

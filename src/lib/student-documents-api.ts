@@ -242,7 +242,9 @@ export async function handleStudentDocumentsApiRequest(
       });
       uploadedDriveId = uploaded.id;
 
-      const idempotencyKey = `doc-upload:${session.id}:${rawCategory}:${validated.sha256Hex}`;
+      const registrationIdentity = new TextEncoder().encode(JSON.stringify([session.id, rawCategory, validated.sha256Hex]));
+      const registrationDigest = await crypto.subtle.digest("SHA-256", registrationIdentity);
+      const idempotencyKey = Array.from(new Uint8Array(registrationDigest), (byte) => byte.toString(16).padStart(2, "0")).join("");
       const { data: rpcResult, error: rpcError } = await supabase.rpc(
         "register_student_document_with_outbox",
         {
