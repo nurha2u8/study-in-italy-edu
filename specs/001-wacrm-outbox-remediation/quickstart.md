@@ -5,22 +5,22 @@ Local checks: npx tsc --noEmit; npm run lint; focused Vitest wacrm-notifications
 | Original Task 12F.3.2 scenario | Local evidence | Remaining actual-environment evidence |
 |---|---|---|
 | 1 Current lease settles | PGlite outcome/settle | Staging |
-| 2 Old token cannot settle reclaimed event | PGlite stale-token rejection | Native two-session reclaim/staging |
-| 3 Crashes consume budget | PGlite five abandoned claims, multiple cycles | Native sessions/staging |
-| 4 Expired fifth dead-letters | PGlite no sixth claim in two cycles | Native sessions/staging |
-| 5 Requeue retains history | PGlite lifetime/history/acceptance and replay checks | Race/staging |
+| 2 Old token cannot settle reclaimed event | PGlite stale-token rejection | Native two-session PASS; staging pending |
+| 3 Crashes consume budget | PGlite five abandoned claims, multiple cycles | Native local PASS; staging pending |
+| 4 Expired fifth dead-letters | PGlite no sixth claim in two cycles | Native local PASS; staging pending |
+| 5 Requeue retains history | PGlite lifetime/history/acceptance and replay checks | Local race PASS; staging pending |
 | 6 A succeeds/B fails | PGlite persisted outcomes, Vitest | Staging synthetic with mocks |
 | 7 Retry sends B only | Vitest accepted skip and immediate records | Restart/staging synthetic |
 | 8 Parent sent only after all accepted | PGlite derived settlement | Staging |
-| 9 Duplicate registration one event | PGlite source-backed SQL duplicate, existing upload tests | Native concurrent registration/staging |
+| 9 Duplicate registration one event | PGlite source-backed SQL duplicate, existing upload tests | Native duplicate registration PASS; staging pending |
 | 10 Outbox payload excludes forbidden IDs | Exact generic JSON constraint and opaque rekey checks | Fresh actual catalog/data minimization checks |
 | 11 WACRM body excludes Drive/student data | Exact mock request equality | Actual binding identity unverified; never live sends |
 | 12 Untrusted request cannot override recipients | Dispatcher reads DB UUID snapshot, config validation; HTTP input ignored outside audited admin review | Staging roles |
 | 13 Unauthorized requeue/dispatch denied | Vitest role matrix + PostgreSQL admin helper/ACL denials | D1/Supabase identity parity/staging |
 | 14 Acceptance followed by recording failure honest | Vitest stops sends after failed persistence; documented duplicate window | No exactly-once claim |
-| 15 Stale workers cannot mutate new claim | PGlite read/start/record/settle token rejection | Native two-session/staging |
+| 15 Stale workers cannot mutate new claim | PGlite read/start/record/settle token rejection | Native two-session PASS; staging pending |
 | 16 Document status unchanged on delivery failure | SQL upload/review checks and student-document tests | Staging |
 
-Additional owner decisions: registry lifecycle and phone-map validation; unknown legacy membership; proven acceptance preservation; no auto quarantine dispatch; audited evidence-backed assignment; separate retry authorization; cancelled review/requeue denial; immediate unlinking; deletion redaction; 90-day expiry; repeated/concurrent cleanup. Local SQL tests cover serial behavior; native simultaneous transactions remain explicitly unverified.
+Additional owner decisions: registry lifecycle and phone-map validation; unknown legacy membership; proven acceptance preservation; no auto quarantine dispatch; audited evidence-backed assignment; separate retry authorization; cancelled review/requeue denial; immediate unlinking; deletion redaction; 90-day expiry; repeated/concurrent cleanup. Local SQL tests cover serial behavior; native PostgreSQL 17 tests now pass for registration/claim/requeue/cancellation/purge races; actual staging behavior remains unverified.
 
 Before any staging work follow execution.md: rotation confirmation, read-only exact schema/permission/history reconciliation, approved migration, target revalidation, quiescence and no live sends. Migration aborts unknown historical deletion times, active leases and duplicate document events. Cleanup only synthetic fixture IDs in an isolated database or rollback transaction. All seven existing checklists remain read-only requirements-quality snapshots, not implementation acceptance. Their historical retention-gate wording is superseded by final owner decision in clarifications.md.

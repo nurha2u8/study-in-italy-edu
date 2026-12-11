@@ -20,7 +20,8 @@ const b = postgres(url, { max: 1, onnotice: () => {} });
 const id = crypto.randomUUID();
 const student = "outbox-concurrency-" + id;
 const recipient = crypto.randomUUID();
-const event = crypto.randomUUID();
+let event;
+let document;
 
 let fixtureCreated = false;
 let releaseHeld;
@@ -31,9 +32,20 @@ try {
   await a`INSERT INTO public.portal_students(id,active) VALUES(${student},true)`;
   fixtureCreated = true;
   await a`INSERT INTO public.notification_recipient_registry(id) VALUES(${recipient})`;
-  await a`INSERT INTO public.notification_outbox(id,event_type,student_id,idempotency_key,snapshot_initialized)
- VALUES(${event},'student_document_uploaded',${student},${"notification:" + id},true)`;
-  await a`INSERT INTO public.notification_recipients(event_id,recipient_id) VALUES(${event},${recipient})`;
+  const checksum = "a".repeat(64);
+  const registrationKey = "registration-" + id;
+  const [registrationA, registrationB] = await Promise.all([
+    a`SELECT * FROM public.register_student_document_with_outbox(${student},'academic',${"drive-a-" + id},'synthetic.pdf','application/pdf',10,${checksum},${registrationKey})`,
+    b`SELECT * FROM public.register_student_document_with_outbox(${student},'academic',${"drive-b-" + id},'synthetic.pdf','application/pdf',10,${checksum},${registrationKey})`,
+  ]);
+  assert.equal(registrationA[0].document_id, registrationB[0].document_id);
+  assert.equal(registrationA[0].outbox_id, registrationB[0].outbox_id);
+  assert.equal(
+    [registrationA[0].deduplicated, registrationB[0].deduplicated].filter(Boolean).length,
+    1,
+  );
+  event = registrationA[0].outbox_id;
+  document = registrationA[0].document_id;
   const held = new Promise((resolve) => {
     releaseHeld = resolve;
   });
@@ -84,14 +96,62 @@ try {
   assert.equal(cycle.retry_cycle, 1);
   assert.equal(cycle.attempt_count, 2);
   const [thirdClaim] = await a`SELECT * FROM public.claim_notification_outbox_v2(1)`;
-  await a`UPDATE public.portal_students SET active=false WHERE id=${student}`;
-  await assert.rejects(
-    b`SELECT public.settle_notification_outbox_v2(${event},${thirdClaim.lease_token})`,
-  );
+  let deletionReady;
+  const deletionLocked = new Promise((resolve) => {
+    deletionReady = resolve;
+  });
+  const deletionHeld = new Promise((resolve) => {
+    releaseHeld = resolve;
+  });
+  const deletion = a.begin(async (tx) => {
+    await tx`UPDATE public.student_documents SET deleted_at=now() WHERE id=${document}`;
+    deletionReady();
+    await deletionHeld;
+  });
+  firstTransaction = deletion;
+  await Promise.race([
+    deletionLocked,
+    deletion.then(
+      () => {},
+      (error) => {
+        throw error;
+      },
+    ),
+  ]);
+  let competingSettled = false;
+  const settlement =
+    b`SELECT public.settle_notification_outbox_v2(${event},${thirdClaim.lease_token})`.then(
+      () => {
+        competingSettled = true;
+        return false;
+      },
+      () => {
+        competingSettled = true;
+        return true;
+      },
+    );
+  // Start the statement while cancellation owns the event lock, then commit cancellation.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(competingSettled, false);
+  releaseHeld();
+  await deletion;
+  assert.equal(await settlement, true);
   const [row] =
     await a`SELECT delivery_status,student_id,document_id FROM public.notification_outbox WHERE id=${event}`;
   assert.deepEqual(row, { delivery_status: "cancelled", student_id: null, document_id: null });
-  console.log("PASS: two-session SKIP LOCKED, stale lease, requeue race and cancellation");
+  await a`UPDATE public.notification_outbox SET retention_expires_at=now()-interval '1 second' WHERE id=${event}`;
+  const purges = await Promise.all([
+    a`SELECT public.purge_expired_notification_history_v2(100) AS n`,
+    b`SELECT public.purge_expired_notification_history_v2(100) AS n`,
+  ]);
+  assert.equal(
+    purges.reduce((sum, result) => sum + result[0].n, 0),
+    1,
+  );
+  assert.equal((await a`SELECT public.purge_expired_notification_history_v2(100) AS n`)[0].n, 0);
+  console.log(
+    "PASS: two-session registration, SKIP LOCKED, stale lease, requeue/cancellation races and concurrent purge",
+  );
 } finally {
   if (releaseHeld) releaseHeld();
   if (firstTransaction) await firstTransaction.catch(() => {});

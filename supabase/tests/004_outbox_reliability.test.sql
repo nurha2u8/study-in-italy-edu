@@ -7,7 +7,7 @@ DO $$ BEGIN
 END $$;
 DO $$
 DECLARE a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); e text; d text; token uuid; old_token uuid;
- c record; n integer; i integer; revision integer; baseline bigint; expires timestamptz;
+ c record; n integer; i integer; revision integer; baseline bigint; expires timestamptz; replacement uuid:=gen_random_uuid();
 BEGIN
  INSERT INTO public.notification_recipient_registry(id) VALUES(a),(b);
  BEGIN PERFORM public.notification_assert_admin_v2('unknown-admin'); RAISE EXCEPTION 'Unknown admin accepted';
@@ -15,6 +15,15 @@ BEGIN
  SELECT document_id,outbox_id INTO d,e FROM public.register_student_document_with_outbox(
  'student-test','academic','synthetic-drive','synthetic.pdf','application/pdf',10,repeat('a',64),'registration-test');
  IF (SELECT count(*) FROM public.notification_recipients WHERE event_id=e)<>2 THEN RAISE EXCEPTION 'Snapshot missing'; END IF;
+ -- Staff replacement/config lifecycle never rewrites historical membership or IDs.
+ UPDATE public.notification_recipient_registry SET active=false,deactivated_at=now() WHERE id=b;
+ INSERT INTO public.notification_recipient_registry(id) VALUES(replacement);
+ IF EXISTS(SELECT 1 FROM public.notification_recipients WHERE event_id=e AND recipient_id=replacement)
+ OR NOT EXISTS(SELECT 1 FROM public.notification_recipients WHERE event_id=e AND recipient_id=b) THEN RAISE EXCEPTION 'Snapshot silently amended'; END IF;
+ UPDATE public.notification_recipient_registry SET active=true,deactivated_at=NULL WHERE id=b;
+ UPDATE public.notification_recipient_registry SET active=false,deactivated_at=now() WHERE id=replacement;
+ BEGIN UPDATE public.notification_recipient_registry SET id=gen_random_uuid() WHERE id=a; RAISE EXCEPTION 'Identity changed';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'Recipient identity is immutable' THEN RAISE; END IF; END;
  BEGIN UPDATE public.notification_outbox SET lease_token=gen_random_uuid() WHERE id=e; RAISE EXCEPTION 'Partial lease allowed';
  EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN UPDATE public.notification_outbox SET cancelled_at=now() WHERE id=e; RAISE EXCEPTION 'Partial retention allowed';
@@ -98,6 +107,10 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.notification_outbox WHERE student_id IS NOT NULL OR document_id IS NOT NULL OR delivery_status<>'cancelled') THEN RAISE EXCEPTION 'Deletion did not unlink'; END IF;
  IF EXISTS(SELECT 1 FROM public.notification_attempt_history WHERE actor_id IS NOT NULL OR evidence_ref IS NOT NULL OR details IS NOT NULL) THEN RAISE EXCEPTION 'Audit PII retained'; END IF;
  IF EXISTS(SELECT 1 FROM public.claim_notification_outbox_v2(20)) THEN RAISE EXCEPTION 'Cancelled dispatch'; END IF;
+ BEGIN PERFORM public.review_notification_quarantine_v2('legacy-test','admin-test',revision,ARRAY[a,b],ARRAY[a],gen_random_uuid()); RAISE EXCEPTION 'Deleted assignment';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'Review conflict' THEN RAISE; END IF; END;
+ BEGIN PERFORM public.authorize_notification_quarantine_retry_v2('legacy-test','admin-test','legacy_review',revision,1,gen_random_uuid()); RAISE EXCEPTION 'Deleted authorization';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'Reviewed quarantine required' THEN RAISE; END IF; END;
  SELECT retention_expires_at INTO expires FROM public.notification_outbox WHERE id=e;
  DELETE FROM public.student_documents WHERE id=d;
  IF (SELECT retention_expires_at FROM public.notification_outbox WHERE id=e)<>expires THEN RAISE EXCEPTION 'Deadline extended'; END IF;
