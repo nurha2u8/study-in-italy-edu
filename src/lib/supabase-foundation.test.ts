@@ -14,7 +14,7 @@ const MIGRATION_1_PATH = path.resolve(
   "..",
   "supabase",
   "migrations",
-  "202612110001_unified_d1_foundation.sql",
+  "20261211000001_existing_supabase_tables.sql",
 );
 const MIGRATION_2_PATH = path.resolve(
   import.meta.dirname,
@@ -22,10 +22,25 @@ const MIGRATION_2_PATH = path.resolve(
   "..",
   "supabase",
   "migrations",
-  "202612110002_student_documents_and_outbox.sql",
+  "20261211000002_unified_d1_foundation.sql",
+);
+const MIGRATION_3_PATH = path.resolve(
+  import.meta.dirname,
+  "..",
+  "..",
+  "supabase",
+  "migrations",
+  "20261211000003_student_documents_and_outbox.sql",
 );
 
-const ALL_19_TABLES = [
+const ALL_26_TABLES = [
+  "user_roles",
+  "application_calls",
+  "regional_scholarships",
+  "reviews",
+  "program_verifications",
+  "program_reports",
+  "consultation_requests",
   "portal_staff",
   "portal_students",
   "portal_rate_limits",
@@ -59,10 +74,11 @@ const ALL_6_RPCS = [
 describe("Task 12F.1 Supabase SQL migrations (static validation)", () => {
   const sql1 = fs.readFileSync(MIGRATION_1_PATH, "utf8");
   const sql2 = fs.readFileSync(MIGRATION_2_PATH, "utf8");
-  const combinedSql = `${sql1}\n${sql2}`;
+  const sql3 = fs.readFileSync(MIGRATION_3_PATH, "utf8");
+  const combinedSql = `${sql1}\n${sql2}\n${sql3}`;
 
-  it("defines all 19 tables and enables Row-Level Security on every table", () => {
-    for (const table of ALL_19_TABLES) {
+  it("defines all 26 tables and enables Row-Level Security on every table", () => {
+    for (const table of ALL_26_TABLES) {
       expect(combinedSql).toContain(`CREATE TABLE IF NOT EXISTS public.${table}`);
       expect(combinedSql).toContain(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`);
     }
@@ -84,11 +100,11 @@ describe("Task 12F.1 Supabase SQL migrations (static validation)", () => {
   });
 
   it("keeps student_documents free of file bytes, OAuth tokens, and public share links", () => {
-    expect(sql2).not.toMatch(/\bBYTEA\b/i);
-    expect(sql2).not.toMatch(/\baccess_token\b|\brefresh_token\b|\banyoneWithLink\b/i);
-    expect(sql2).toContain("drive_file_id TEXT NOT NULL UNIQUE");
-    expect(sql2).toContain("idempotency_key TEXT NOT NULL UNIQUE");
-    expect(sql2).toContain("event_type TEXT NOT NULL CHECK (event_type IN ('student_document_uploaded'))");
+    expect(sql3).not.toMatch(/\bBYTEA\b/i);
+    expect(sql3).not.toMatch(/\baccess_token\b|\brefresh_token\b|\banyoneWithLink\b/i);
+    expect(sql3).toContain("drive_file_id TEXT NOT NULL UNIQUE");
+    expect(sql3).toContain("idempotency_key TEXT NOT NULL UNIQUE");
+    expect(sql3).toContain("event_type TEXT NOT NULL CHECK (event_type IN ('student_document_uploaded'))");
   });
 });
 
