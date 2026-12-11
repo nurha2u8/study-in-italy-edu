@@ -7,6 +7,7 @@ import { handleDeadlinesApiRequest } from "./lib/deadlines-api";
 import { handleSeatAlertsApiRequest, syncCisiaSeatsAndNotify, type SeatAlertsEnv } from "./lib/seat-alerts-api";
 import { handlePortalApiRequest, parseSessionCookie, verifySessionToken } from "./lib/portal-api";
 import { handleStudentDocumentsApiRequest } from "./lib/student-documents-api";
+import { dispatchNotificationOutbox, handleNotificationOutboxAdminRequest } from "./lib/wacrm-notifications";
 import { handleAnalyticsApiRequest } from "./lib/analytics-api";
 import { handleReadinessLeadRequest } from "./lib/readiness-api";
 import { handleAdminCmsApiRequest } from "./lib/admin-api";
@@ -277,6 +278,12 @@ export default {
       if (docResponse) return applySecurityHeaders(docResponse);
     }
 
+    // Staff-Only Notification Outbox Operational Status & Dispatch
+    if (url.pathname.startsWith("/api/portal/admin/notifications/outbox")) {
+      const outboxResponse = await handleNotificationOutboxAdminRequest(request, resolvedEnv);
+      if (outboxResponse) return applySecurityHeaders(outboxResponse);
+    }
+
     // Direct High-Speed API Route: /api/portal/*, /api/auth/login, /api/admin/users, /api/admin/students/* & /api/cms/config
     if (
       url.pathname.startsWith("/api/portal") ||
@@ -364,9 +371,13 @@ async scheduled(controller: unknown, env: unknown, ctx: any) {
       return;
     }
 
-    // Fifteen-minute cron: CISIA seat synchronization and notification processing
+    // Fifteen-minute cron: CISIA seat synchronization and gated outbox notification dispatch
     if ((controller as { cron?: string })?.cron === DEADLINES_SYNC_CRON_15MIN) {
-      const syncCisia = syncCisiaSeatsAndNotify(resolvedEnv as SeatAlertsEnv);
+      const syncCisia = syncCisiaSeatsAndNotify(resolvedEnv as SeatAlertsEnv).then(async () => {
+        if (resolvedEnv["OUTBOX_DISPATCH_ENABLED"] === "true") {
+          await dispatchNotificationOutbox(resolvedEnv);
+        }
+      });
       if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(syncCisia);
       else await syncCisia;
       return;

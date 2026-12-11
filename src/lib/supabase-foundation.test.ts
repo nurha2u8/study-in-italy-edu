@@ -40,6 +40,14 @@ const MIGRATION_4_PATH = path.resolve(
   "migrations",
   "20261211000004_student_drive_folders.sql",
 );
+const MIGRATION_5_PATH = path.resolve(
+  import.meta.dirname,
+  "..",
+  "..",
+  "supabase",
+  "migrations",
+  "20261211000005_outbox_lease_and_requeue.sql",
+);
 
 const ALL_27_TABLES = [
   "user_roles",
@@ -71,7 +79,7 @@ const ALL_27_TABLES = [
   "notification_outbox",
 ] as const;
 
-const ALL_7_RPCS = [
+const ALL_8_RPCS = [
   "record_site_visit",
   "claim_seat_alert_attempt",
   "replace_university_deadlines",
@@ -79,6 +87,7 @@ const ALL_7_RPCS = [
   "claim_notification_outbox",
   "settle_notification_outbox",
   "upsert_student_drive_folder",
+  "requeue_notification_outbox",
 ] as const;
 
 describe("Task 12F.1 Supabase SQL migrations (static validation)", () => {
@@ -86,7 +95,8 @@ describe("Task 12F.1 Supabase SQL migrations (static validation)", () => {
   const sql2 = fs.readFileSync(MIGRATION_2_PATH, "utf8");
   const sql3 = fs.readFileSync(MIGRATION_3_PATH, "utf8");
   const sql4 = fs.readFileSync(MIGRATION_4_PATH, "utf8");
-  const combinedSql = `${sql1}\n${sql2}\n${sql3}\n${sql4}`;
+  const sql5 = fs.readFileSync(MIGRATION_5_PATH, "utf8");
+  const combinedSql = `${sql1}\n${sql2}\n${sql3}\n${sql4}\n${sql5}`;
 
   it("defines all 27 tables and enables Row-Level Security on every table", () => {
     for (const table of ALL_27_TABLES) {
@@ -95,11 +105,11 @@ describe("Task 12F.1 Supabase SQL migrations (static validation)", () => {
     }
   });
 
-  it("restricts all 7 SECURITY DEFINER RPC functions to service_role with empty search_path", () => {
+  it("restricts all 8 SECURITY DEFINER RPC functions to service_role with empty search_path", () => {
     expect(combinedSql).toContain(
       "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;",
     );
-    for (const fn of ALL_7_RPCS) {
+    for (const fn of ALL_8_RPCS) {
       expect(combinedSql).toContain(`CREATE OR REPLACE FUNCTION public.${fn}`);
       expect(combinedSql).toContain(`REVOKE ALL ON FUNCTION public.${fn}`);
       expect(combinedSql).toContain("FROM PUBLIC, anon, authenticated;");

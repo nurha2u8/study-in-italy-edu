@@ -1020,6 +1020,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      requeue_notification_outbox: {
+        Args: {
+          p_outbox_id: string
+        }
+        Returns: boolean
+      }
       settle_notification_outbox: {
         Args: {
           p_error_code?: string | null
