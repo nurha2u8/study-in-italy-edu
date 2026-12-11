@@ -1,20 +1,26 @@
-# Spec Kit analyze report — formal planning review, 2026-12-12
-Scope: spec.md, plan.md, tasks.md, data-model.md, contracts/rpcs.md, constitution and six domain checklists. Analyze stage is non-destructive; this file records its findings. Prerequisite script exit 0; feature documents discovered. No implementation or database tests ran.
+# Spec Kit analyze / convergence â€” 2026-12-12
 
-| ID | Severity | Finding | Resolution / gate |
+Scope: constitution, spec FR-001..014, four user stories, 16 original acceptance cases, plan, data model, exact RPC contracts, tasks and current source/new unapplied SQL. Seven read-only quality checklists: requirements 10/10 and six domain checklists 3/3 each. No extension hooks registered. Latest explicit owner execution policy supersedes planning-only authorization gates for LOCAL work, never for production or unreviewed live schema application.
+
+| ID | Severity | Finding / source evidence | Disposition |
 |---|---|---|---|
-| A01 | HIGH | Prior immediate old-signature removal lacked compatible deployment order. | Resolved in plan and contracts: v2 interfaces, quiesced staging, atomic v1 revocation, explicit no fallback, later removal. |
-| A02 | HIGH | Recipient HMAC was treated as settled without owner decision. | clarifications.md marks alias vs registry OPEN; T002 blocks target SQL. |
-| A03 | HIGH | Append-only audit versus cascading document deletion ambiguous. | Audit retention OPEN, T002 prerequisite; independent pseudonymous history proposed, not approved. |
-| A04 | HIGH | Credential rotation and exact Worker identity unverified. | T002/T003 gates, no database writes/live calls; no fabricated PASS. |
-| A05 | MEDIUM | T005 appeared to run schema tests before schema application. | T005 authors harness; execution follows T011 only, task matrix explicit. |
-| A06 | MEDIUM | Existing schema evidence not refreshed and related definitions incomplete. | T001 read-only reconciliation and drift checks mandatory before SQL authoring. |
+| A01 | HIGH | v1 has no fencing/durable recipient state and old role grants allow unsafe entry points | Local v2 migration/caller cutover authored and SQL tested; staged deployment/application unverified. |
+| A02 | HIGH | Unknown legacy recipient membership cannot be reconstructed from current config | Owner quarantine decision implemented in local SQL; separate evidence-backed assignment/retry, accepted terminal; no inferred backfill. |
+| A03 | HIGH | Append-only history must permit narrow deletion/privacy lifecycle | Local controlled immediate unlink/redaction/cancel and 90-day purge tested, including repeated cleanup. No general server delete/update grants. |
+| A04 | HIGH | Credential rotation, actual current related schema/default/column/sequence ACL/history equivalence not confirmed | BLOCKED T022. No staging connection, old credential use or migration application. |
+| A05 | HIGH | Configured whatsapp-automations-bot source does not prove sibling wacrm messages API identity | NOT VERIFIED T023; dispatch requires reviewed contract marker and actual binding; no live calls or flag provisioning. |
+| A06 | HIGH | PGlite serial execution cannot prove simultaneous registration/requeue/deletion/purge races | Native loopback-only two-session harness authored; execution BLOCKED T024 without disposable native database; actual staging checks also blocked. |
+| A07 | MEDIUM | D1 session identity/role and current Supabase portal_staff parity not verified | Local signed-session attribution plus active admin RPC guard and row lock; operational parity gate T023. |
+| A08 | MEDIUM | Legacy deletion time can be unknown | Migration now aborts linked inactive students or deleted documents lacking reliable timestamps; no silently restarted retention period. T022 reconciliation. |
+| A09 | LOW | Historical reviewer-owned CHK007 calls retention an unresolved gate | Final owner decision in clarifications.md and specification supersedes wording; checklist kept read-only per skill. Requirement-quality checks do not establish implemented staging behavior. |
+| A10 | HIGH, resolved locally | Final acceptance recorded then fifth-claim crash could incorrectly exhaust parent | Claim recovery derives complete acceptance and finalizes without another attempt/send. Local regression test added. |
 
-## Coverage
-FR-001 T004/T005/T007/T009; FR-002 T004/T005/T007; FR-003/004 T004/T008/T009; FR-005 T002/T004/T010; FR-006 T004/T006/T009; FR-007 T001/T004/T010/T011; FR-008 T003/T009; FR-009 T002/T011; FR-010 T001/T006. All ten requirements have observable acceptance criteria and task coverage; all four stories have independent scenarios. SC-001..005 covered by T012. Proposed constrained entities trace to T004/T006/T007/T008/T010.
+## Coverage and consistency
+All 14 FRs have source/task/test mappings; original 16 cases are itemized in quickstart.md. Registry UUID/configuration, event-time snapshot, cycle budgets, quarantine lifecycle, retention, exact v2 signatures, safe status aggregates, cutover revocation and forward recovery align across artifacts. No remaining routine owner design question. Permanent recipient failures remain closed under ordinary requeue. Current pending-event snapshots are immutable; no unaudited membership amendment exposed. Provider acceptance is not confirmed delivery and acceptance-before-persistence duplicate window remains documented.
 
-## Interface/privacy/state consistency
-Current signatures are recorded as baseline; v2 signatures are proposals only. TS callers named explicitly and migration sequencing excludes mixed unfenced dispatch. Stored private relational identifiers are justified separately from generic JSON, opaque event keys and outgoing body. Five attempts include abandoned claims per manual cycle; lifetime counter and audit preserved; sender acceptance is not handset delivery. All-required persistent snapshot governs parent state; unsupported external idempotency means possible acceptance-before-record duplicate remains.
+Converge appended T022/T023/T024 for unmet external requirements after implementation assessment. Original tasks with whole-environment acceptance stay unchecked; T017..T020 record local milestones. No production operations or deployment implied. T021 records final checks and preservation/report review.
 
-## Result
-Planning artifacts are reviewable; implementation NOT READY until OPEN/BLOCKED decisions resolve. No remaining hidden contradiction identified in this review; explicit unresolved details prevent final executable migration. Six checklists assess requirement quality only. Constitution upheld for this phase: no schema/application changes, no production, no secrets, no live WACRM. No implementation completion claimed.
+## Verification evidence
+TypeScript PASS (exit 0); lint PASS (exit 0, seven warnings in unchanged files); focused tests PASS (2 files/37 tests, exit 0). Local source-backed PGlite migration/backfill/behavior/RLS/effective roles/PUBLIC grants PASS. Production build PASS; generated output only, no deployment. Final complete suite: 40 files/398 tests PASS (exit 0). Client bundle pattern scan: 82 files, zero private-key/opaque-secret/JWT/credential-URL matches; Final build scan repeated successfully. Preservation manifest: 63 pre-existing report/temp files unchanged. CodeRabbit CLI availability NOT VERIFIED after PATH discovery failed; no external review invoked.
+
+Overall: LOCAL IMPLEMENTATION REVIEWABLE, LIVE STAGING ACCEPTANCE BLOCKED. Do not claim lease fencing/budgets/recipient persistence exists in actual staging until reviewed migration is applied and actual RPC/permission/behavior evidence confirms it. See execution.md for owner-only prerequisites and exact rollback boundaries.

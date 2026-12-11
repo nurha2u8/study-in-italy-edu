@@ -1,59 +1,151 @@
 # Feature Specification: WACRM Outbox Reliability, Privacy & Delivery Guarantees
-Created: 2026-12-12 | Status: Draft for review | Feature: 001-wacrm-outbox-remediation
+
+Created: 2026-12-12 | Status: Local implementation authorized; staging application gated | Feature: 001-wacrm-outbox-remediation
+
 Working branch: recovery/task-12-wacrm-notification-remediation (retained intentionally).
-Input: Task 12F.3.2 and planning-only Spec Kit adoption.
+
+Input: Task 12F.3.2, accepted Option A decisions and latest Autonomous Spec-Driven Execution Policy.
+
+
 
 ## User Scenarios & Testing
+
 ### US1 — Reliable private document alerts (P1)
+
 Staff receive a generic alert without changing a student's successful document registration.
+
 Independent test: synthetic registration plus mock sender and actual staging transactions.
+
 Given duplicate registration, when retried concurrently, then one document/event is returned. Given notification failure, then uploaded/review status and private Drive metadata remain unchanged.
+
 ### US2 — Safe automatic recovery (P1)
+
 Operators recover crashes without stale-worker mutation or unlimited attempts.
+
 Independent test: two database sessions claim/reclaim synthetic events.
+
 Given expired lease A, when B reclaims, then every mutation by A fails. Given five abandoned claims, when fifth expires, then event dead-letters without sixth claim.
+
 ### US3 — Recipient-specific progress (P1)
+
 Staff acceptance persists independently for each required recipient.
+
 Independent test: A accepted/B transient failure, retry only B; parent sent only after both accepted. Permanent partial failure remains reviewable.
+
 ### US4 — Auditable manual recovery (P2)
+
 An active authorized admin starts a new automatic cycle without erasing history or resending accepted recipients.
+
 Independent test: anonymous/student/consultant rejected, trusted active admin attributed; lifetime attempts/history preserved.
 
+
+
 ## Functional Requirements
+
 - FR-001: Claims must have unique ownership fencing; every post-claim mutation checks current unexpired lease.
+
 - FR-002: Each claim consumes one of five automatic attempts per manual cycle; crashes count; lifetime count never resets.
-- FR-003: Persist immutable nonempty recipient snapshot and monotonic acceptance; retries target only unresolved retryable recipients.
+
+- FR-003: Atomically snapshot required private registry UUIDs at event creation and preserve monotonic acceptance; retries target only unresolved retryable recipients.
+
 - FR-004: Parent accepted/sent requires every snapshot recipient accepted. Permanent unresolved failures dead-letter visibly.
+
 - FR-005: Append claim, expiry, recipient outcome, settlement and attributed manual requeue audit history; ordinary operations cannot edit/delete history.
+
 - FR-006: Generic notification JSON excludes all student/document/Drive data. Opaque event keys contain no Drive IDs; preserve idempotent registration and justified private relationships.
+
 - FR-007: Restrict outbox/ledger/RPC access server-side; validate role guards, grants, owners, RLS and effective privileges, including PUBLIC.
+
 - FR-008: Verify binding identity from intended Worker source; no inference from sibling repository name. No live WACRM calls.
+
 - FR-009: Reviewed forward-only staging migration only after rotation confirmation and target revalidation. No production, deployment, secret changes, OAuth or Drive actions.
+
 - FR-010: Preserve existing registration return behavior and document status separation; coordinated incompatible RPC cutover fails closed.
 
+
+
 ## Clarifications — 2026-12-12
-Existing user decisions resolve scope: Codex only integration installed; Antigravity consumes shared artifacts. Five attempts means per explicitly authorized manual cycle, plus preserved lifetime counter. 'sent' means provider acceptance, never confirmed delivery. Credential rotation remains an implementation blocker, not assumed. Recipient configuration changes must never silently change frozen requirements. Legacy uncertain acceptance is quarantined for owner review. Audit retention on student/document erasure requires owner decision before migration finalization; see research.md.
+
+Existing user decisions resolve scope: Codex only integration installed; Antigravity consumes shared artifacts. Five attempts means per explicitly authorized manual cycle, plus preserved lifetime counter. 'sent' means provider acceptance, never confirmed delivery. Credential rotation blocks staging access/application, not authorized local implementation. Recipient configuration changes must never silently change frozen requirements. Legacy uncertain acceptance is quarantined for owner review. Audit retention is owner-selected: immediate unlink/cancel and 90-day pseudonymous history; see clarifications.md.
+
+
 
 ## Success Criteria
+
 SC-001: All 16 original Task 12F.3.2 scenarios pass via mocks and synthetic staging tests with no real sends.
+
 SC-002: Zero stale-token state mutations and zero sixth automatic claim in exhaustion tests.
+
 SC-003: A accepted/B failed retry sends B only, and never marks parent complete early.
+
 SC-004: Forbidden student/Drive fields absent from payload/key/client scans; anonymous/authenticated private access denied.
+
 SC-005: All final verification commands finish successfully or explicit blockers prevent acceptance.
 
+
+
 ## Edge cases and assumptions
+
 Lost response after provider acceptance may duplicate after lease expiry; unsupported provider idempotency cannot remove that window. Handle empty/duplicate/unknown aliases, config rotation, null lease, expiry during send, recording failure, malformed provider success, mixed permanent/transient failure, concurrent requeue and legacy partial events. No production-scale throughput target has been supplied; preserve batch default 10/cap 20 and five-minute lease unless reviewed capacity evidence requires change.
 
+
+
 ## Observable requirement acceptance
+
 | Requirement | Observable criterion |
+
 |---|---|
+
 | FR-001 | After B reclaims expired A, snapshot, recipient record and settlement with A token all return ownership-lost and change zero rows. |
+
 | FR-002 | Five claimed attempts including crashes exhaust one cycle; fifth expiry dead-letters; no sixth automatic claim. Manual cycle increments while lifetime attempts remain. |
+
 | FR-003 | Persist A accepted/B transient, restart process, retry sends B only; altered/empty/duplicate snapshot rejected. |
+
 | FR-004 | Subset success cannot mark sent; all required accepted can; permanent unresolved recipient yields reviewable dead_letter. |
+
 | FR-005 | Compare ledger before/after requeue: prior rows identical, new actor/reason/cycle entry appended; direct mutation denied. |
+
 | FR-006 | Synthetic registration and mock transport scans find no forbidden values in notification JSON/opaque key/body; private relational fields absent from status. |
+
 | FR-007 | Catalog and effective role probes show no PUBLIC/anon/authenticated private access or RPC execution; only intended server execution. |
+
 | FR-008 | Source identity evidence ties configured Worker to endpoint/schema/auth behavior; absence keeps integration acceptance blocked, no live request. |
+
 | FR-009 | Execution gate records approved exact migration, rotated credentials confirmation and staging identity; no production connection or deploy. |
+
 | FR-010 | Concurrent registration returns one document/event; notification failure leaves ownership, Drive fields, upload/review status unchanged; old calls fail closed during cutover. |
+
+
+
+### Session 2026-12-12
+
+- Q: How should each staff recipient have a stable private identity? → A: Owner selected Option A: private server-controlled registry with permanent random UUIDs independent of phone numbers, event-time snapshots and explicit audited changes only.
+
+
+
+- FR-011: Each recipient has a permanent random UUID and private active/inactive registry state. Actual phones stay in server secret configuration mapped by UUID. Same-person phone changes preserve UUID/outcomes; replacement creates a new UUID and deactivates old. Historical membership remains original; no silent additions or accepted resends. Snapshot required UUIDs atomically with event creation. Any pending-event membership amendment is explicit, authorized and audited. Retry/requeue preserves accepted outcomes and targets eligible unaccepted recipients only.
+
+- FR-011 acceptance: test phone update retains identity/history, replacement has distinct UUID, old events retain original UUIDs, creation rollback leaves no partial snapshot, and unauthorized/unaudited membership edits fail.
+
+
+## Owner retention decision — 2026-12-12
+Retain minimal pseudonymous history for 90 days from the FIRST associated student OR document deletion, including soft or hard deletion. Immediately remove direct references and sensitive metadata, cancel delivery, invalidate lease and block dispatch/retry/manual requeue/snapshot amendment. Later deletions cannot extend the deadline. Keep only stable recipient UUID, attempt timestamps, attempt number/retry cycle, outcome and sanitized error code. Opaque grouping and expiry controls must have no surviving student/document mapping. No phones, student/document identifiers, filenames, Drive IDs/URLs/content, provider IDs, actor references or arbitrary metadata in retained history.
+Automatically purge attempt history and recipient outcomes at expiry through bounded locked batches; repeated/concurrent cleanup is idempotent and cannot reset expiry. Cleanup audit uses nonidentifying aggregate batch counts, never event/recipient IDs. Preserve unrelated aggregate metrics only if they identify neither student nor recipient. No legal exception approved; any exception must be explicitly documented and separately reviewed, never silently extend retention.
+Cancellation and outcome operations serialize on the same event lock. Already in-flight provider requests cannot be recalled; no new send or retry may begin after cancellation is observed. Synthetic tests must cover immediate unlink, cancellation, stale calls, 90-day boundaries, repeated/concurrent purge and post-deletion dispatch/requeue denial. Implementation authorization is governed by the later execution policy below.
+
+- Q: How long should notification attempt history remain after student/document deletion? → A: Owner selected 90 days from whichever deletion happens first, with immediate unlinking/cancellation, minimal pseudonymous history and automatic purge.
+- FR-012: Enforce the owner retention decision above. Acceptance: synthetic soft/hard deletion atomically unlinks/cancels; no dispatch/requeue succeeds; at expiry all related history/outcomes are purged, repeated/concurrent cleanup safe and no identifying audit retained.
+
+## Owner-selected manual retry cycles — 2026-12-12
+Each new notification has at most five automatic claims. Each explicitly authorized manual requeue starts a new cycle with five fresh automatic attempts; abandoned/crashed claims consume budget. Preserve all previous cycles and lifetime attempts, and never resend accepted recipients in any cycle. Retry only eligible unaccepted recipients. Requeue requires authenticated authorized active admin, trusted server-supplied actor, database-recorded timestamp and mandatory non-sensitive reason. Deleted/cancelled events are permanently ineligible. PostgreSQL atomically enforces cycle/budget/state transitions under the same event lock used by claim/cancellation, so concurrent requests cannot create duplicate cycles or lose attempts. Complete operational history remains subject to immediate deletion redaction and the approved 90-day pseudonymous purge policy, not indefinite retention.
+
+- Q: Should an authorized manual requeue grant a new five-attempt budget while preserving previous history and accepted outcomes? → A: Owner selected Option A: each authorized manual requeue starts a new five-attempt automatic cycle; preserve history and acceptance, require timestamp/admin/reason, reject cancelled/deleted events and duplicate requeues atomically.
+- FR-013: Enforce owner-selected manual cycles above. Acceptance: multiple exhausted cycles each admit no sixth automatic claim; lifetime count equals all claims; accepted A never resends when retrying B; duplicated/replayed or racing requeues yield only one new cycle for the same request/expected cycle; unauthorized/missing-reason/deleted/cancelled requests make no changes. Retention deletion redaction and expiry still apply.
+
+
+## Approved legacy quarantine and execution policy — 2026-12-12
+Uncertain legacy events enter dedicated `quarantined` state. Never infer historical membership from today's registry, never automatically claim/retry/requeue quarantine, and never assume unknown delivery succeeded or failed. Proven accepted UUID outcomes remain terminal across assignments and cycles. Active authorized admin must review reliable evidence and explicitly assign eligible UUIDs with actor, database timestamp, non-sensitive evidence reference and before/after assignment audit. A SEPARATE explicit retry authorization with reason and expected revision is required; assignment alone cannot release quarantine. Without reliable complete assignment the event stays quarantined. Deleted/cancelled events reject assignment, retry and requeue permanently. All audit metadata is immediately redacted on deletion and pseudonymous history expires after 90 days. Test unknown membership, accepted preservation, automatic denial, audited assignment, separate authorization and deletion rejection.
+The later Autonomous Spec-Driven Execution Policy authorizes local code, migration authoring and tests, superseding earlier planning-only statements. No staging access until safe rotation confirmation; no staging migration application before exact SQL review and target revalidation. No production, live WACRM, WhatsApp or Drive actions. Remaining routine decisions are agent-owned and documented. Permanent recipient failures stay closed under ordinary requeue; explicit evidence-backed eligibility review is required to reopen them. `sent` means provider acceptance only; delivery confirmation and provider idempotency remain unverified.
+
+- FR-014: Enforce approved legacy quarantine, audited evidence-backed assignment, separate retry authorization and permanent cancellation. Acceptance: synthetic unknown/proven acceptance/assignment/retry/deletion tests.

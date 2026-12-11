@@ -1,49 +1,134 @@
 # Tasks: WACRM Outbox Reliability, Privacy & Delivery Guarantees
-All implementation tasks unstarted. Execute sequentially only after owner review. No parallel examples: deliberate sequential ownership of shared SQL/dispatcher.
+
+Local execution authorized by the latest owner policy; staging application remains gated. No parallel examples: deliberate sequential ownership of shared SQL/dispatcher.
+
+
 
 ## Phase 1 — Evidence and gates
+
 - [ ] T001 Reconcile student_documents/portal_staff constraints, all ACLs/default privileges/sequences and applied migration statements in design-redesign/ supplemental evidence. Acceptance: exact definitions and drift report, no row PII; supports FR-007/FR-010.
-- [ ] T002 Resolve rotation confirmation, audit retention policy, alias provisioning and legacy uncertainty in specs/001-wacrm-outbox-remediation/research.md. Acceptance: owner decisions recorded without values, no write until rotation/target validation; FR-005/FR-009.
+
+- [ ] T002 Resolve rotation confirmation, audit retention policy, recipient configuration mapping and legacy uncertainty in specs/001-wacrm-outbox-remediation/research.md. Acceptance: owner decisions recorded without values, no write until rotation/target validation; FR-005/FR-009.
+
 - [ ] T003 Verify intended Worker source/binding identity from scripts/prepare-deploy.mjs and actual target source. Acceptance: supported endpoint/payload/idempotency evidence or release remains BLOCKED; FR-008.
 
+
+
 ## Phase 2 — Foundational migration review
-- [ ] T004 Author new forward-only supabase/migrations/<new-version>_outbox_reliability.sql against T001, never edit applied SQL. Acceptance: Outbox lease/cycle/payload/snapshot constraints, Recipient alias/state and Audit append-only constraints from data-model.md implemented, safe grants and collision/duplicate aborts; FR-001..007/010.
+
+- [ ] T004 Author new forward-only supabase/migrations/<new-version>_outbox_reliability.sql against T001, never edit applied SQL. Acceptance: Outbox lease/cycle/payload/snapshot constraints, Recipient UUID/state and Audit append-only constraints from data-model.md implemented, safe grants and collision/duplicate aborts; FR-001..007/010.
+
 - [ ] T005 Add supabase/tests/004_outbox_reliability.test.sql with atomicity, old-overload removal and two-session concurrency harness. Acceptance: test fixtures exercise all contracts and migration review passes before application; FR-001..007.
 
+
+
 ## Phase 3 — US1 private idempotent registration
+
 - [ ] T006 [US1] Implement registration private digest mapping and deterministic locking in new migration plus caller compatibility in src/lib/student-documents-api.ts. Acceptance: RegistrationMapping.digest binding from data-model.md, conflicting reuse denied, concurrent duplicate returns one document/event; generic JSON/opaque key, document status unchanged; FR-006/010.
 
+
+
 ## Phase 4 — US2 bounded fenced recovery
+
 - [ ] T007 [US2] Implement strict safe claim projection and fenced mutations in src/lib/wacrm-notifications.ts. Acceptance: Outbox.lease_token/lease_expires_at and cycle counters per data-model.md, stale worker cannot mutate newer lease; fifth crash exhausts, failed persistence stops sends; FR-001/002.
 
+
+
 ## Phase 5 — US3 persistent recipients
-- [ ] T008 [US3] Implement trusted HMAC aliases, immutable snapshots and immediate outcome recording in src/lib/wacrm-notifications.ts. Acceptance: Recipient.alias/state constraints per data-model.md, A accepted/B failed -> retry B only, parent derived from all required recipients; key/config changes fail closed; FR-003/004.
+
+- [ ] T008 [US3] Implement trusted registry UUIDs, immutable snapshots and immediate outcome recording in src/lib/wacrm-notifications.ts. Acceptance: Recipient.recipient_id/state constraints per data-model.md, A accepted/B failed -> retry B only, parent derived from all required recipients; key/config changes fail closed; FR-003/004.
+
 - [ ] T009 [US3] Extend src/lib/wacrm-notifications.test.ts with partial outcomes, malformed config/provider responses, lease loss and exact outbound privacy assertions. Acceptance: mock adapter only, no live network, acceptance-before-recording duplicate model documented; FR-001..004/006/008.
 
+
+
 ## Phase 6 — US4 attributed manual recovery
+
 - [ ] T010 [US4] Update retry guard and safe status projection in src/lib/wacrm-notifications.ts and existing admin consumer if required. Acceptance: active admin actor/reason in Audit per data-model.md, lifetime/history and accepted recipients preserved, full role matrix rejects unauthorized mutation, no private identifiers exposed; FR-005/007.
 
+
+
 ## Phase 7 — Staging execution and final acceptance
+
 - [ ] T011 Revalidate target and rotation, review exact migration/execution plan, quiesce staging and apply only approved migration. Acceptance: transaction result/history/source equivalence, old unfenced signatures absent, RLS/effective grants correct; FR-007/009. Blocked on T001..T010 and separate migration review.
+
 - [ ] T012 Run quickstart.md full synthetic scenarios and final TypeScript/lint/focused/full tests/build/privacy scans. Acceptance: all 16 task scenarios pass, final exit results recorded, no residual real data or live sends; SC-001..005. Write new report without overwriting historical reports.
 
-Dependencies: T001 -> T002 -> T003 -> T004 -> T005 -> T006 -> T007 -> T008 -> T009 -> T010 -> T011 -> T012.
+
+
+Live dependency chain remains T001..T011. Latest owner policy authorizes local authoring/implementation/tests in dependency order using source evidence even while credential/binding gates remain blocked; no gate is bypassed for staging application.
+
 Planning approval does not authorize deployment, production access or secret changes. Binding/rotation/retention blockers must not be bypassed for speed.
 
+
+
 ## Per-task execution and verification details
+
 | Task | Prerequisites | Expected result / verification command |
+
 |---|---|---|
+
 | T001 | Plan review | Read-only catalog harness with BEGIN READ ONLY; exact related constraints/ACL/history captured without secrets. |
+
 | T002 | T001 | Owner decisions in clarifications.md; documentary confirmation of rotation, no secret output. |
+
 | T003 | T002 | rg source/config identity evidence; unsupported identity remains BLOCKED. |
+
 | T004 | T003 | New reviewed SQL implements data-model.md plus versioned cutover; git diff --check and SQL review before application. |
+
 | T005 | T004 | Staging test harness using two independent postgres sessions; test SQL under supabase/tests/004_outbox_reliability.test.sql; run only after T011 applies reviewed schema. |
+
 | T006 | T005 test definitions | Mock registration concurrency/ownership tests; npx vitest run src/lib/student-documents.test.ts plus future SQL harness. |
+
 | T007 | T006 | npx vitest run src/lib/wacrm-notifications.test.ts; all token mutation cases and exhausted crash model pass. |
-| T008 | T007 and alias decision | Same focused command; A/B persisted state, immutable set and parent aggregate cases pass. |
+
+| T008 | T007 and registry configuration | Same focused command; A/B persisted state, immutable set and parent aggregate cases pass. |
+
 | T009 | T008 | Same focused command; timeout, malformed response, failed persistence, privacy fixtures pass. |
+
 | T010 | T009 | Same focused command; full role matrix/actor spoofing/status privacy pass. |
+
 | T011 | T010 + rotation + exact migration review | Explicit staging migration tool invocation chosen after review, never default linked target. Run SQL harness, catalog comparison and history equivalence after application. |
+
 | T012 | T011 | npx tsc --noEmit; npm run lint; focused tests; npm test; npm run build; secret/privacy scans; final exit results and acceptance report. |
 
-T005 authors tests before implementation; it does not run unapplied v2 RPC tests. T004/T006 share the same new un-applied migration until final review; no applied SQL edited. Versioned RPC details and staged revocations in plan.md supersede one-step drop wording in earlier contracts. T002 resolves recipient alias vs registry decision before constrained target schema is finalized. Tests requiring database changes remain BLOCKED until T011.
+
+
+T005 authors tests before implementation; it does not run v2 RPCs against staging before application. Latest policy permits isolated local source-backed SQL tests. T004/T006 share the same new un-applied migration until final review; no applied SQL edited. Versioned RPC details and staged revocations in plan.md supersede one-step drop wording in earlier contracts. Recipient registry, retention, cycles and legacy quarantine are owner-selected; T002 still requires safe credential rotation confirmation. Staging tests requiring database changes remain BLOCKED until T011.
+
+
+
+- [ ] T013 [US3] Add registry lifecycle and atomic event snapshot cases in src/lib/wacrm-notifications.test.ts and future synthetic staging harness. Prerequisites T004/T006/T008; verify permanent random RecipientRegistry.id, private active state, no phones in history, same-person phone updates retain UUID, replacement/deactivation preserves original snapshots, explicit audited amendments preserve accepted outcomes (FR-011). Run focused Vitest; database harness only after T011. Must pass before T012.
+
+
+## Owner retention decision — 2026-12-12
+Retain minimal pseudonymous history for 90 days from the FIRST associated student OR document deletion, including soft or hard deletion. Immediately remove direct references and sensitive metadata, cancel delivery, invalidate lease and block dispatch/retry/manual requeue/snapshot amendment. Later deletions cannot extend the deadline. Keep only stable recipient UUID, attempt timestamps, attempt number/retry cycle, outcome and sanitized error code. Opaque grouping and expiry controls must have no surviving student/document mapping. No phones, student/document identifiers, filenames, Drive IDs/URLs/content, provider IDs, actor references or arbitrary metadata in retained history.
+Automatically purge attempt history and recipient outcomes at expiry through bounded locked batches; repeated/concurrent cleanup is idempotent and cannot reset expiry. Cleanup audit uses nonidentifying aggregate batch counts, never event/recipient IDs. Preserve unrelated aggregate metrics only if they identify neither student nor recipient. No legal exception approved; any exception must be explicitly documented and separately reviewed, never silently extend retention.
+Cancellation and outcome operations serialize on the same event lock. Already in-flight provider requests cannot be recalled; no new send or retry may begin after cancellation is observed. Synthetic tests must cover immediate unlink, cancellation, stale calls, 90-day boundaries, repeated/concurrent purge and post-deletion dispatch/requeue denial. Implementation authorization is governed by the later execution policy below.
+
+- [ ] T014 [US1] Add cancellation/unlink/retention design and future tests in new reviewed migration, src/lib/wacrm-notifications.ts and supabase/tests/004_outbox_reliability.test.sql. Prerequisites T001/T004/T006. Verify data-model.md cancelled_at/retention_expires_at, immediate redaction, earliest deadline and stale-call rejection; focused Vitest and SQL harness only after T011. FR-012.
+- [ ] T015 Add reviewed automatic purge routine/scheduling and boundary/concurrency tests. Prerequisites T014 and scheduler review; no production cron change. Acceptance: 90-day expiry removes history/outcomes, repeated cleanup safe, aggregate-only audit. Run synthetic SQL after T011 and before T012 final acceptance. FR-012.
+
+## Owner-selected manual retry cycles — 2026-12-12
+Each new notification has at most five automatic claims. Each explicitly authorized manual requeue starts a new cycle with five fresh automatic attempts; abandoned/crashed claims consume budget. Preserve all previous cycles and lifetime attempts, and never resend accepted recipients in any cycle. Retry only eligible unaccepted recipients. Requeue requires authenticated authorized active admin, trusted server-supplied actor, database-recorded timestamp and mandatory non-sensitive reason. Deleted/cancelled events are permanently ineligible. PostgreSQL atomically enforces cycle/budget/state transitions under the same event lock used by claim/cancellation, so concurrent requests cannot create duplicate cycles or lose attempts. Complete operational history remains subject to immediate deletion redaction and the approved 90-day pseudonymous purge policy, not indefinite retention.
+
+- [ ] T016 [US4] Plan then implement manual-cycle replay/race tests in src/lib/wacrm-notifications.test.ts and future supabase/tests/004_outbox_reliability.test.sql, with new reviewed migration and retry caller changes. Prerequisites T004/T007/T010/T014. Verify data-model.md ManualCycle/RequeueRequest constraints, contracts/rpcs.md expected-cycle/replay behavior, multiple exhausted cycles, retained lifetime and acceptance, mandatory actor/time/reason and deletion denial (FR-013). Focused Vitest; synthetic concurrency SQL only after T011; pass before T012. Local implementation authorized; live application remains gated.
+
+## Approved legacy quarantine and execution policy — 2026-12-12
+Uncertain legacy events enter dedicated `quarantined` state. Never infer historical membership from today's registry, never automatically claim/retry/requeue quarantine, and never assume unknown delivery succeeded or failed. Proven accepted UUID outcomes remain terminal across assignments and cycles. Active authorized admin must review reliable evidence and explicitly assign eligible UUIDs with actor, database timestamp, non-sensitive evidence reference and before/after assignment audit. A SEPARATE explicit retry authorization with reason and expected revision is required; assignment alone cannot release quarantine. Without reliable complete assignment the event stays quarantined. Deleted/cancelled events reject assignment, retry and requeue permanently. All audit metadata is immediately redacted on deletion and pseudonymous history expires after 90 days. Test unknown membership, accepted preservation, automatic denial, audited assignment, separate authorization and deletion rejection.
+The later Autonomous Spec-Driven Execution Policy authorizes local code, migration authoring and tests, superseding earlier planning-only statements. No staging access until safe rotation confirmation; no staging migration application before exact SQL review and target revalidation. No production, live WACRM, WhatsApp or Drive actions. Remaining routine decisions are agent-owned and documented. Permanent recipient failures stay closed under ordinary requeue; explicit evidence-backed eligibility review is required to reopen them. `sent` means provider acceptance only; delivery confirmation and provider idempotency remain unverified.
+
+## Local execution milestone — 2026-12-12
+- [x] T017 Record final owner quarantine and autonomous-execution decisions across spec/design/contracts/research; preserve earlier decisions and production restrictions (FR-001..014).
+- [x] T018 Author new unapplied v2 migration, SQL behavioral/permission harness and offline PostgreSQL runner; locally validate fencing, crash cap, snapshots, cycle replay, quarantine, deletion and purge. This does not complete T011 or fresh T001 evidence.
+- [x] T019 Implement exclusive v2 dispatcher and private UUID mapping, immediate outcome persistence/fail-closed behavior, hashed private registration key, admin cycle metadata and separate quarantine review/authorization handlers (T006..T010 local portions).
+- [x] T020 Add provider-independent bounded retention invocation to existing cron code without changing cron expressions or deploying; add native loopback-only concurrency harness. Native execution remains BLOCKED.
+- [ ] T021 Finish final commands, bundle scan, preservation checks, exact staged review and acceptance report. Source portions of T013..T016 implemented; native/staging acceptance remains unverified.
+
+T001 fresh catalog, T002 credentials, T003 deployed binding proof, T011 staging application and the actual DB portions of T005/T012..T016 remain BLOCKED/NOT VERIFIED. Original checkboxes remain unchecked where full acceptance includes these gates; local implementation is not a claim of applied database support.
+
+## Phase 8: Convergence
+
+- [ ] T022 Close external staging evidence/application gap per FR-007/FR-009 and T001/T002/T011 (missing; BLOCKED). Acceptance: safe rotation confirmation, exact related catalog/default/column/sequence ACL/history reconciliation, migration review, independently revalidated ajzjvsdeqhzbrjmlzexm; actual synthetic post-application checks. No previously exposed credential use.
+- [ ] T023 Close real binding identity and operational configuration gap per FR-008/FR-011 (partial; NOT VERIFIED). Acceptance: authoritative configured Worker deployment/source linkage and messages contract, reviewed UUID registry/secret mapping and D1/Supabase admin parity, no live sends. Do not set release marker or deploy under this task.
+- [ ] T024 Execute native two-session and staging recovery matrix per FR-001..005/FR-010/FR-012..014 and SC-001..005 (partial; BLOCKED). Acceptance: exclusive claims, concurrent registrations, requeue races, deletion races and concurrent purge with no fabricated historical membership, plus all original 16 cases. PGlite serial execution is insufficient evidence for these concurrency claims.
