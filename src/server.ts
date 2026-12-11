@@ -8,6 +8,7 @@ import { handleSeatAlertsApiRequest, syncCisiaSeatsAndNotify, type SeatAlertsEnv
 import { handlePortalApiRequest, parseSessionCookie, verifySessionToken } from "./lib/portal-api";
 import { handleStudentDocumentsApiRequest } from "./lib/student-documents-api";
 import { dispatchNotificationOutbox, handleNotificationOutboxAdminRequest, purgeNotificationHistory } from "./lib/wacrm-notifications";
+import { runOutboxScheduledJobs } from "./lib/outbox-schedule";
 import { handleAnalyticsApiRequest } from "./lib/analytics-api";
 import { handleReadinessLeadRequest } from "./lib/readiness-api";
 import { handleAdminCmsApiRequest } from "./lib/admin-api";
@@ -374,22 +375,19 @@ async scheduled(controller: unknown, env: unknown, ctx: any) {
     // Fifteen-minute cron: CISIA seat synchronization and gated outbox notification dispatch
     if ((controller as { cron?: string })?.cron === DEADLINES_SYNC_CRON_15MIN) {
       // Retention must run even if seat synchronization or notification delivery is unavailable.
-      const retention = purgeNotificationHistory(resolvedEnv).then((ok) => {
-        if (!ok) console.error("[outbox-retention] Cleanup unavailable");
+      const jobs = runOutboxScheduledJobs({
+        retention: () => purgeNotificationHistory(resolvedEnv),
+        seatSync: () => syncCisiaSeatsAndNotify(resolvedEnv as SeatAlertsEnv),
+        dispatch: () => dispatchNotificationOutbox(resolvedEnv),
+        dispatchEnabled: resolvedEnv["OUTBOX_DISPATCH_ENABLED"] === "true",
       });
-      const syncCisia = syncCisiaSeatsAndNotify(resolvedEnv as SeatAlertsEnv).then(async () => {
-        if (resolvedEnv["OUTBOX_DISPATCH_ENABLED"] === "true") {
-          await dispatchNotificationOutbox(resolvedEnv);
-        }
-      });
-      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(Promise.all([syncCisia, retention]));
-      else await Promise.all([syncCisia, retention]);
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(jobs);
+      else await jobs;
       return;
     }
 
     // Unknown cron: log an unsupported-trigger event and exit without executing either job
     console.log("[Cron Trigger] Unsupported cron expression. No job executed.");
-    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil();
     return;
 }
 }

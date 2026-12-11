@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-12",
+  "project_ref": "ajzjvsdeqhzbrjmlzexm",
+  "statuses": {
+    "typescript": {
+      "exit": 0
+    },
+    "lint": {
+      "exit": 0,
+      "errors": 0,
+      "existingWarnings": 7
+    },
+    "focused": {
+      "exit": 0,
+      "files": 7,
+      "tests": 74
+    },
+    "full": {
+      "exit": 0,
+      "files": 45,
+      "tests": 435,
+      "skipped": 0
+    },
+    "build": {
+      "exit": 0
+    },
+    "clientScan": {
+      "exit": 0,
+      "files": 81,
+      "matches": 0
+    },
+    "payloadScan": {
+      "exit": 0,
+      "allowlist": [
+        "to",
+        "type",
+        "template.name",
+        "template.language"
+      ],
+      "forbiddenMatches": 0
+    },
+    "specKitAnalyze": {
+      "exit": 0,
+      "high": 1,
+      "medium": 1,
+      "localCritical": 0
+    },
+    "specKitConverge": {
+      "exit": 0,
+      "externalTasks": [
+        "T032",
+        "T033"
+      ]
+    },
+    "stagingProjection": {
+      "exit": 0,
+      "migration": "20261212000002"
+    }
+  },
+  "boundaries": {
+    "liveWacrm": false,
+    "whatsApp": false,
+    "deployments": false,
+    "productionChanges": false,
+    "secretChanges": false,
+    "driveUploads": false,
+    "oauthChanges": false
+  },
+  "protectedFiles": 37,
+  "contract": "BLOCKED",
+  "deployedSourceIdentity": "NOT VERIFIED",
+  "realProvisioning": "OWNER ACTION REQUIRED",
+  "deployedCronAndAdminParity": "NOT VERIFIED"
+}

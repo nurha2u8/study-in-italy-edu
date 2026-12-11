@@ -1,6 +1,6 @@
-# Data model — authored v2, not applied staging schema
+# Data model — accepted staging v2 and operational readiness
 
-Exact unapplied DDL: supabase/migrations/20261212000001_outbox_reliability_v2.sql. Existing source definitions remain migrations 00002/00003/00005; no already-applied file edited.
+Accepted v2 DDL: supabase/migrations/20261212000001_outbox_reliability_v2.sql. Existing source definitions remain migrations 00002/00003/00005; no already-applied file edited.
 
 | Entity | Keys and constraints | Privacy / lifecycle |
 |---|---|---|
@@ -20,4 +20,7 @@ Quarantine is dedicated and excluded from automatic claim/requeue. Audited revie
 First soft/hard student OR document deletion cancels, unlinks and invalidates lease immediately. All direct identifiers, registration mappings, provider IDs and administrative audit metadata are removed. Retain only stable recipient UUID, attempt timestamps/numbers/cycles, outcomes and sanitized codes with opaque grouping/expiry controls; no surviving student/document mapping. At first deletion +90 days bounded SKIP LOCKED purge removes history/outcomes/control event, repeated cleanup safe. No legal exception approved. active=false is conservatively treated as student soft deletion because no source deleted_at exists. Migration aborts on linked inactive legacy students or deleted documents without reliable deletion timestamps; reviewed reconciliation is required, never a guessed new 90-day window.
 
 ## Indexes and backfill
-Unique document event partial index; recipient PK; history(event_id,occurred_at,id); processing(lease_expires_at); cancelled(retention_expires_at); private mapping(document_id). Retain existing due/student indexes; remove none without query evidence. Migration rejects unknown historical deletion times, processing leases and duplicate document events; preserves known lifetime counters, seeds one aggregate baseline, caps initial cycle at five, leaves sent terminal and quarantines every other legacy event. No accepted recipient outcomes invented. All new constraints and indexes are design/locally tested facts, not current staging facts.
+Unique document event partial index; recipient PK; history(event_id,occurred_at,id); processing(lease_expires_at); cancelled(retention_expires_at); private mapping(document_id). Retain existing due/student indexes; remove none without query evidence. Migration rejects unknown historical deletion times, processing leases and duplicate document events; preserves known lifetime counters, seeds one aggregate baseline, caps initial cycle at five, leaves sent terminal and quarantines every other legacy event. No accepted recipient outcomes invented. The accepted 12F.3.2 staging evidence confirms these constraints/indexes; operational additions are documented separately.
+
+## Operational readiness projection
+20261212000002 adds notification_active_recipient_registry_v2(): stable service-only read of active registry UUID/status, ordered LIMIT21. No new entity, fields, history write or backfill; existing private table ACLs remain unchanged. Adapter requires exactly 1–20 configured active UUIDs before claims. Current identity parity reads only id/role/active from existing D1/Supabase staff; no phone or password data is queried or copied.

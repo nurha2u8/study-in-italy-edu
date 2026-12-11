@@ -1,5 +1,6 @@
-import { parseSessionCookie, verifySessionToken } from "./portal-api";
-import { normalizeSeatAlertPhone, wacrmFetch, type SeatAlertsEnv } from "./seat-alerts-api";
+import { type SeatAlertsEnv } from "./seat-alerts-api";
+import { parseRecipientPhoneMap, recipientRegistryMatches } from "./outbox-recipients";
+import { requireOutboxAdmin } from "./outbox-admin";
 import { getServerEnv } from "./server-env";
 import { createSupabaseServerClient, SupabaseConfigError } from "./supabase-server";
 
@@ -15,7 +16,12 @@ export type OutboxConfigBlockReason =
   | "staff_recipient_not_configured"
   | "template_not_configured"
   | "supabase_not_configured"
+  | "recipient_registry_mismatch"
   | "wacrm_binding_unverified";
+
+// Matching local Worker source has no messages-v1 route. No config flag can establish a contract.
+// Change only after authoritative deployed-source/route/auth/schema evidence is reviewed.
+export const WACRM_BOUND_CONTRACT_VERIFIED = false;
 
 export interface WacrmStaffNotificationConfig {
   apiKey: string;
@@ -67,21 +73,10 @@ export function resolveWacrmStaffNotificationConfig(
   }
 
   // No phone-derived IDs and no fallback to positional phone lists.
-  const recipientPhones: Record<string, string> = {};
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-  try {
-    const parsed: unknown = JSON.parse(readServerConfigValue(env, "WACRM_STAFF_RECIPIENTS"));
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
-    const entries = Object.entries(parsed);
-    if (!entries.length || entries.length > 20) throw new Error();
-    for (const [id, phone] of entries) {
-      if (!uuid.test(id) || typeof phone !== "string") throw new Error();
-      const normalized = normalizeSeatAlertPhone(phone);
-      if (!normalized.ok || Object.values(recipientPhones).includes(normalized.phone))
-        throw new Error();
-      recipientPhones[id] = normalized.phone;
-    }
-  } catch {
+  const recipientPhones = parseRecipientPhoneMap(
+    readServerConfigValue(env, "WACRM_STAFF_RECIPIENTS"),
+  );
+  if (!recipientPhones) {
     return { ok: false, reason: "staff_recipient_not_configured" };
   }
   const staffPhones = Object.values(recipientPhones);
@@ -100,6 +95,20 @@ export function resolveWacrmStaffNotificationConfig(
     readServerConfigValue(env, "WACRM_BASE_URL") ||
     DEFAULT_WP_CRM_BASE_URL
   ).replace(/\/+$/, "");
+  try {
+    const parsed = new URL(baseUrl);
+    if (
+      parsed.protocol !== "https:" ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash ||
+      parsed.pathname !== "/"
+    )
+      return { ok: false, reason: "wacrm_not_configured" };
+  } catch {
+    return { ok: false, reason: "wacrm_not_configured" };
+  }
 
   return {
     ok: true,
@@ -151,28 +160,43 @@ export async function sendStaffDocumentAlertViaWacrm(params: {
   { ok: true; messageId: string | null } | { ok: false; permanent: boolean; errorCode: string }
 > {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), WACRM_SEND_TIMEOUT_MS);
+  let timer: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new DOMException("Notification transport deadline", "AbortError"));
+    }, WACRM_SEND_TIMEOUT_MS);
+  });
 
   try {
     // Strictly generic template payload — never include student PII, Drive IDs, or filenames.
-    const res = await wacrmFetch(params.env, params.config.baseUrl, "/api/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${params.config.apiKey}`,
-      },
-      body: JSON.stringify({
-        to: params.staffPhone,
-        type: "template",
-        template: {
-          name: params.config.templateName,
-          language: params.config.templateLang,
-        },
-      }),
-      signal: controller.signal,
-    });
+    // Candidate messages-v1 adapter is exercised only with a mock transport until verified.
+    // Binding only: never silently fall back to a public endpoint.
+    if (!params.env?.WACRM || typeof params.env.WACRM.fetch !== "function")
+      return { ok: false, permanent: false, errorCode: "wacrm_binding_unverified" };
+    const res = await Promise.race([
+      params.env.WACRM.fetch(
+        new Request(`${params.config.baseUrl}/api/v1/messages`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${params.config.apiKey}`,
+          },
+          body: JSON.stringify({
+            to: params.staffPhone,
+            type: "template",
+            template: {
+              name: params.config.templateName,
+              language: params.config.templateLang,
+            },
+          }),
+          signal: controller.signal,
+        }),
+      ),
+      deadline,
+    ]);
 
-    const text = await res.text().catch(() => "");
+    const text = await Promise.race([res.text().catch(() => ""), deadline]);
     if (!res.ok) {
       const classified = classifyWacrmError(res.status, text);
       return {
@@ -220,7 +244,7 @@ export async function sendStaffDocumentAlertViaWacrm(params: {
       errorCode: isTimeout ? "wacrm_timeout" : "wacrm_network_error",
     };
   } finally {
-    clearTimeout(timer);
+    clearTimeout(timer!);
   }
 }
 
@@ -280,7 +304,7 @@ function isValidOutboxRow(value: unknown): value is ClaimedNotification {
 }
 
 // Local contract types are maintained separately from the generated schema snapshot.
-// RPC names/arguments match the unapplied v2 migration. Missing RPCs fail closed, never v1 fallback.
+// RPC names/arguments match accepted v2 migrations. Missing RPCs fail closed, never v1 fallback.
 type RpcClient = {
   rpc: (
     name: string,
@@ -293,7 +317,7 @@ function v2Client(client: ReturnType<typeof createSupabaseServerClient>): RpcCli
 
 export async function dispatchNotificationOutbox(
   env?: Record<string, unknown>,
-  options?: { limit?: number },
+  options?: { limit?: number; transport?: typeof sendStaffDocumentAlertViaWacrm },
 ): Promise<OutboxDispatchSummary> {
   const summary: OutboxDispatchSummary = {
     ok: false,
@@ -309,9 +333,11 @@ export async function dispatchNotificationOutbox(
   // Must be set only after independent endpoint/auth/response evidence is reviewed.
   // This task does not provision the marker or enable real delivery.
   if (
-    readServerConfigValue(env, "WACRM_OUTBOX_CONTRACT") !== "messages-v1-reviewed" ||
-    !env?.["WACRM"] ||
-    typeof (env["WACRM"] as { fetch?: unknown }).fetch !== "function"
+    !options?.transport &&
+    (!WACRM_BOUND_CONTRACT_VERIFIED ||
+      readServerConfigValue(env, "WACRM_OUTBOX_CONTRACT") !== "messages-v1-reviewed" ||
+      !env?.["WACRM"] ||
+      typeof (env["WACRM"] as { fetch?: unknown }).fetch !== "function")
   ) {
     return { ...summary, reason: "wacrm_binding_unverified" };
   }
@@ -327,6 +353,10 @@ export async function dispatchNotificationOutbox(
   const limit = Number.isFinite(requested)
     ? Math.max(1, Math.min(Math.trunc(requested), MAX_OUTBOX_BATCH_LIMIT))
     : DEFAULT_OUTBOX_BATCH_LIMIT;
+  // Dependency injection is server-code-only for dedicated synthetic tests. No HTTP/env bypass exists.
+  const registry = await client.rpc("notification_active_recipient_registry_v2");
+  if (registry.error || !recipientRegistryMatches(cfg.config.recipientPhones, registry.data))
+    return { ...summary, reason: "recipient_registry_mismatch" };
   const claim = await client.rpc("claim_notification_outbox_v2", { p_limit: limit });
   if (claim.error || !Array.isArray(claim.data))
     return { ...summary, skipped: false, reason: "claim_failed" };
@@ -395,7 +425,7 @@ export async function dispatchNotificationOutbox(
         lost = true;
         break;
       }
-      const outcome = await sendStaffDocumentAlertViaWacrm({
+      const outcome = await (options?.transport ?? sendStaffDocumentAlertViaWacrm)({
         env: env as SeatAlertsEnv,
         config: cfg.config,
         staffPhone: cfg.config.recipientPhones[recipient.recipient_id]!,
@@ -437,12 +467,29 @@ export async function handleNotificationOutboxAdminRequest(
   const url = new URL(request.url);
   const path = url.pathname;
 
-  if (path === "/api/portal/admin/notifications/outbox" && request.method === "GET") {
-    const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie, env) : null;
-    if (!session) return json({ ok: false, error: "Unauthorized" }, 401);
-    if (session.role === "student") return json({ ok: false, error: "Forbidden" }, 403);
+  const matched =
+    path === "/api/portal/admin/notifications/outbox" ||
+    /^\/api\/portal\/admin\/notifications\/outbox\/(dispatch|[^/]+\/(retry|review|authorize-retry))$/.test(
+      path,
+    );
+  if (!matched) return null;
+  const authorization = await requireOutboxAdmin(request, env);
+  if (!authorization.ok)
+    return json(
+      {
+        ok: false,
+        error:
+          authorization.status === 401
+            ? "Unauthorized"
+            : authorization.status === 503
+              ? "Admin identity verification unavailable."
+              : "Forbidden",
+      },
+      authorization.status,
+    );
+  const session = authorization.session;
 
+  if (path === "/api/portal/admin/notifications/outbox" && request.method === "GET") {
     let supabase: ReturnType<typeof createSupabaseServerClient>;
     try {
       supabase = createSupabaseServerClient(env);
@@ -503,8 +550,8 @@ export async function handleNotificationOutboxAdminRequest(
     return json(
       {
         ok: true,
-        configured: cfg.ok,
-        ...(cfg.ok ? {} : { configStatus: cfg.reason }),
+        configured: cfg.ok && WACRM_BOUND_CONTRACT_VERIFIED,
+        configStatus: cfg.ok ? "wacrm_binding_unverified" : cfg.reason,
         counts,
         events: rows,
       },
@@ -513,11 +560,6 @@ export async function handleNotificationOutboxAdminRequest(
   }
 
   if (path === "/api/portal/admin/notifications/outbox/dispatch" && request.method === "POST") {
-    const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie, env) : null;
-    if (!session) return json({ ok: false, error: "Unauthorized" }, 401);
-    if (session.role !== "admin") return json({ ok: false, error: "Forbidden" }, 403);
-
     const summary = await dispatchNotificationOutbox(env);
     return json(summary, summary.skipped ? 503 : summary.ok ? 200 : 500);
   }
@@ -527,10 +569,6 @@ export async function handleNotificationOutboxAdminRequest(
     /^\/api\/portal\/admin\/notifications\/outbox\/([^/]+)\/(review|authorize-retry)$/,
   );
   if (reviewMatch && request.method === "POST") {
-    const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie, env) : null;
-    if (!session) return json({ ok: false, error: "Unauthorized" }, 401);
-    if (session.role !== "admin") return json({ ok: false, error: "Forbidden" }, 403);
     const eventId = reviewMatch[1]!;
     let body: Record<string, unknown>;
     try {
@@ -608,11 +646,6 @@ export async function handleNotificationOutboxAdminRequest(
 
   const retryMatch = path.match(/^\/api\/portal\/admin\/notifications\/outbox\/([^/]+)\/retry$/);
   if (retryMatch && request.method === "POST") {
-    const rawCookie = parseSessionCookie(request);
-    const session = rawCookie ? await verifySessionToken(rawCookie, env) : null;
-    if (!session) return json({ ok: false, error: "Unauthorized" }, 401);
-    if (session.role !== "admin") return json({ ok: false, error: "Forbidden" }, 403);
-
     const outboxId = decodeURIComponent(retryMatch[1]!);
     let body: Record<string, unknown>;
     try {
@@ -665,7 +698,12 @@ export async function purgeNotificationHistory(env?: Record<string, unknown>): P
       "purge_expired_notification_history_v2",
       { p_limit: 100 },
     );
-    return !result.error && Number.isSafeInteger(result.data);
+    return (
+      !result.error &&
+      Number.isSafeInteger(result.data) &&
+      Number(result.data) >= 0 &&
+      Number(result.data) <= 100
+    );
   } catch {
     return false;
   }
