@@ -86,7 +86,7 @@ CREATE OR REPLACE FUNCTION public.register_student_document_with_outbox(
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_existing_doc_id TEXT;
@@ -95,18 +95,30 @@ DECLARE
   v_outbox_id TEXT;
   v_idem_key TEXT;
 BEGIN
-  IF p_student_id IS NULL OR btrim(p_student_id) = '' THEN
+  IF p_student_id IS NULL OR pg_catalog.btrim(p_student_id) = '' THEN
     RAISE EXCEPTION 'p_student_id is required';
   END IF;
-  IF p_drive_file_id IS NULL OR btrim(p_drive_file_id) = '' THEN
+  IF p_document_category NOT IN ('academic', 'identity', 'language', 'visa', 'financial', 'other') THEN
+    RAISE EXCEPTION 'Invalid document_category: %', p_document_category;
+  END IF;
+  IF p_drive_file_id IS NULL OR pg_catalog.btrim(p_drive_file_id) = '' THEN
     RAISE EXCEPTION 'p_drive_file_id is required';
+  END IF;
+  IF p_original_filename IS NULL OR pg_catalog.btrim(p_original_filename) = '' THEN
+    RAISE EXCEPTION 'p_original_filename is required';
+  END IF;
+  IF p_mime_type IS NULL OR pg_catalog.btrim(p_mime_type) = '' THEN
+    RAISE EXCEPTION 'p_mime_type is required';
+  END IF;
+  IF p_file_size_bytes IS NULL OR p_file_size_bytes <= 0 THEN
+    RAISE EXCEPTION 'p_file_size_bytes must be > 0';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.portal_students WHERE id = p_student_id AND active = true) THEN
     RAISE EXCEPTION 'Active student not found for %', p_student_id;
   END IF;
 
   v_idem_key := COALESCE(
-    NULLIF(btrim(p_idempotency_key), ''),
+    NULLIF(pg_catalog.btrim(p_idempotency_key), ''),
     'doc-upload:' || p_student_id || ':' || p_drive_file_id
   );
 
@@ -160,7 +172,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.register_student_document_with_outbox(
   TEXT, TEXT, TEXT, TEXT, TEXT, BIGINT, TEXT, TEXT
-) FROM PUBLIC;
+) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.register_student_document_with_outbox(
   TEXT, TEXT, TEXT, TEXT, TEXT, BIGINT, TEXT, TEXT
 ) TO service_role;
@@ -171,7 +183,7 @@ CREATE OR REPLACE FUNCTION public.claim_notification_outbox(
 ) RETURNS SETOF public.notification_outbox
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   RETURN QUERY
@@ -179,7 +191,7 @@ BEGIN
     SELECT id
     FROM public.notification_outbox
     WHERE delivery_status IN ('pending', 'failed')
-      AND next_retry_at <= now()
+      AND next_retry_at <= pg_catalog.now()
     ORDER BY created_at ASC
     LIMIT GREATEST(1, LEAST(COALESCE(p_limit, 10), 50))
     FOR UPDATE SKIP LOCKED
@@ -187,14 +199,14 @@ BEGIN
   UPDATE public.notification_outbox o
   SET delivery_status = 'processing',
       attempt_count = o.attempt_count + 1,
-      last_attempt_at = now()
+      last_attempt_at = pg_catalog.now()
   FROM due
   WHERE o.id = due.id
   RETURNING o.*;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.claim_notification_outbox(INTEGER) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.claim_notification_outbox(INTEGER) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_notification_outbox(INTEGER) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.settle_notification_outbox(
@@ -206,11 +218,14 @@ CREATE OR REPLACE FUNCTION public.settle_notification_outbox(
 ) RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_rows INTEGER := 0;
 BEGIN
+  IF p_outbox_id IS NULL OR pg_catalog.btrim(p_outbox_id) = '' THEN
+    RAISE EXCEPTION 'p_outbox_id is required';
+  END IF;
   IF p_status NOT IN ('sent', 'failed', 'dead_letter') THEN
     RAISE EXCEPTION 'Invalid outbox settlement status: %', p_status;
   END IF;
@@ -218,7 +233,7 @@ BEGIN
   UPDATE public.notification_outbox
   SET delivery_status = p_status,
       provider_message_id = COALESCE(p_provider_message_id, provider_message_id),
-      delivered_at = CASE WHEN p_status = 'sent' THEN now() ELSE delivered_at END,
+      delivered_at = CASE WHEN p_status = 'sent' THEN pg_catalog.now() ELSE delivered_at END,
       error_code = p_error_code,
       next_retry_at = COALESCE(p_next_retry_at, next_retry_at)
   WHERE id = p_outbox_id
@@ -229,5 +244,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.settle_notification_outbox(TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.settle_notification_outbox(TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.settle_notification_outbox(TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ) TO service_role;

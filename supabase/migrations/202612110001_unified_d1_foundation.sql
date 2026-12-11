@@ -228,7 +228,9 @@ CREATE POLICY public_read_blog_posts ON public.blog_posts FOR SELECT TO anon, au
 DROP POLICY IF EXISTS public_read_university_deadlines ON public.university_deadlines;
 CREATE POLICY public_read_university_deadlines ON public.university_deadlines FOR SELECT TO anon, authenticated USING (true);
 
--- 7. Narrowly Scoped Atomic RPC Functions
+-- 7. Default function privileges & Narrowly Scoped Atomic RPC Functions
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.record_site_visit(
   p_date_bdt TEXT,
   p_visitor_hash TEXT,
@@ -236,13 +238,23 @@ CREATE OR REPLACE FUNCTION public.record_site_visit(
 ) RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_inserted_visitor INTEGER := 0;
 BEGIN
+  IF p_date_bdt IS NULL OR pg_catalog.btrim(p_date_bdt) = '' THEN
+    RAISE EXCEPTION 'p_date_bdt is required';
+  END IF;
+  IF p_visitor_hash IS NULL OR pg_catalog.btrim(p_visitor_hash) = '' THEN
+    RAISE EXCEPTION 'p_visitor_hash is required';
+  END IF;
+  IF p_path IS NULL OR pg_catalog.btrim(p_path) = '' THEN
+    RAISE EXCEPTION 'p_path is required';
+  END IF;
+
   INSERT INTO public.site_daily_visitors (date_bdt, visitor_hash, first_path, last_path, hits, created_at)
-  VALUES (p_date_bdt, p_visitor_hash, p_path, p_path, 1, now())
+  VALUES (p_date_bdt, p_visitor_hash, p_path, p_path, 1, pg_catalog.now())
   ON CONFLICT (date_bdt, visitor_hash) DO NOTHING;
 
   GET DIAGNOSTICS v_inserted_visitor = ROW_COUNT;
@@ -254,11 +266,11 @@ BEGIN
   END IF;
 
   INSERT INTO public.site_daily_stats (date_bdt, unique_visitors, page_views, updated_at)
-  VALUES (p_date_bdt, CASE WHEN v_inserted_visitor > 0 THEN 1 ELSE 0 END, 1, now())
+  VALUES (p_date_bdt, CASE WHEN v_inserted_visitor > 0 THEN 1 ELSE 0 END, 1, pg_catalog.now())
   ON CONFLICT (date_bdt) DO UPDATE SET
     unique_visitors = public.site_daily_stats.unique_visitors + EXCLUDED.unique_visitors,
     page_views = public.site_daily_stats.page_views + 1,
-    updated_at = now();
+    updated_at = pg_catalog.now();
 
   INSERT INTO public.site_page_daily_stats (date_bdt, path, views)
   VALUES (p_date_bdt, p_path, 1)
@@ -267,7 +279,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.record_site_visit(TEXT, TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.record_site_visit(TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_site_visit(TEXT, TEXT, TEXT) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.claim_seat_alert_attempt(
@@ -279,11 +291,21 @@ CREATE OR REPLACE FUNCTION public.claim_seat_alert_attempt(
 ) RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_rows INTEGER := 0;
 BEGIN
+  IF p_phone IS NULL OR pg_catalog.btrim(p_phone) = '' THEN
+    RAISE EXCEPTION 'p_phone is required';
+  END IF;
+  IF p_session_id IS NULL OR pg_catalog.btrim(p_session_id) = '' THEN
+    RAISE EXCEPTION 'p_session_id is required';
+  END IF;
+  IF p_max_attempts IS NULL OR p_max_attempts < 1 THEN
+    RAISE EXCEPTION 'p_max_attempts must be >= 1';
+  END IF;
+
   INSERT INTO public.seat_alert_attempts (phone, session_id, status, attempts, updated_at)
   VALUES (p_phone, p_session_id, 'pending', 1, p_now)
   ON CONFLICT (phone, session_id) DO UPDATE SET
@@ -299,7 +321,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.claim_seat_alert_attempt(TEXT, TEXT, BIGINT, INTEGER, BIGINT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.claim_seat_alert_attempt(TEXT, TEXT, BIGINT, INTEGER, BIGINT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_seat_alert_attempt(TEXT, TEXT, BIGINT, INTEGER, BIGINT) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.replace_university_deadlines(
@@ -311,13 +333,17 @@ CREATE OR REPLACE FUNCTION public.replace_university_deadlines(
 ) RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_item JSONB;
 BEGIN
-  IF jsonb_typeof(p_rows) = 'array' AND jsonb_array_length(p_rows) > 0 THEN
-    FOR v_item IN SELECT value FROM jsonb_array_elements(p_rows) LOOP
+  IF p_status IS NULL OR pg_catalog.btrim(p_status) = '' THEN
+    RAISE EXCEPTION 'p_status is required';
+  END IF;
+
+  IF pg_catalog.jsonb_typeof(p_rows) = 'array' AND pg_catalog.jsonb_array_length(p_rows) > 0 THEN
+    FOR v_item IN SELECT value FROM pg_catalog.jsonb_array_elements(p_rows) LOOP
       INSERT INTO public.university_deadlines (
         id, university_slug, university_name, call_label, degree_level,
         open_date, close_date, raw_date_text, application_fee, english_requirement,
@@ -338,7 +364,7 @@ BEGIN
         v_item->>'status',
         v_item->>'source_url',
         NULLIF(v_item->>'portal_url', ''),
-        now()
+        pg_catalog.now()
       )
       ON CONFLICT (id) DO UPDATE SET
         university_slug = EXCLUDED.university_slug,
@@ -354,14 +380,14 @@ BEGIN
         status = EXCLUDED.status,
         source_url = EXCLUDED.source_url,
         portal_url = EXCLUDED.portal_url,
-        updated_at = now();
+        updated_at = pg_catalog.now();
     END LOOP;
   END IF;
 
   INSERT INTO public.deadline_sync_logs (synced_at, universities_count, calls_count, status, error_message)
-  VALUES (now(), p_universities_count, p_calls_count, p_status, p_error_message);
+  VALUES (pg_catalog.now(), p_universities_count, p_calls_count, p_status, p_error_message);
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.replace_university_deadlines(JSONB, INTEGER, INTEGER, TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.replace_university_deadlines(JSONB, INTEGER, INTEGER, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.replace_university_deadlines(JSONB, INTEGER, INTEGER, TEXT, TEXT) TO service_role;

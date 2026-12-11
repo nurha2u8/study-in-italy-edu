@@ -68,14 +68,19 @@ describe("Task 12F.1 Supabase SQL migrations (static validation)", () => {
     }
   });
 
-  it("restricts all 6 SECURITY DEFINER RPC functions to service_role with fixed search_path", () => {
+  it("restricts all 6 SECURITY DEFINER RPC functions to service_role with empty search_path", () => {
+    expect(combinedSql).toContain(
+      "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;",
+    );
     for (const fn of ALL_6_RPCS) {
       expect(combinedSql).toContain(`CREATE OR REPLACE FUNCTION public.${fn}`);
       expect(combinedSql).toContain(`REVOKE ALL ON FUNCTION public.${fn}`);
+      expect(combinedSql).toContain("FROM PUBLIC, anon, authenticated;");
       expect(combinedSql).toContain(`GRANT EXECUTE ON FUNCTION public.${fn}`);
       expect(combinedSql).toContain("TO service_role;");
     }
-    expect(combinedSql).toContain("SET search_path = public");
+    expect(combinedSql).toContain("SET search_path = ''");
+    expect(combinedSql).not.toContain("SET search_path = public");
   });
 
   it("keeps student_documents free of file bytes, OAuth tokens, and public share links", () => {
@@ -102,6 +107,20 @@ describe("Task 12F.1 server-only Supabase client factory", () => {
         SUPABASE_SERVICE_ROLE_KEY: "sb_publishable_wrong_key",
       }),
     ).toThrow(/publishable/i);
+  });
+
+  it("blocks browser execution even when env values are passed", () => {
+    (globalThis as unknown as { window?: unknown }).window = {};
+    try {
+      expect(() =>
+        resolveSupabaseServerConfig({
+          SUPABASE_URL: "https://example.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test",
+        }),
+      ).toThrow(/browser/i);
+    } finally {
+      delete (globalThis as unknown as { window?: unknown }).window;
+    }
   });
 
   it("strips Authorization Bearer on sb_secret_ keys and calls RPCs with typed args", async () => {
