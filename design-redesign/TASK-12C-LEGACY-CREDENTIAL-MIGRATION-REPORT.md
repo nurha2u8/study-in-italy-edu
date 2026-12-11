@@ -31,7 +31,7 @@ Inspected `src/lib/portal-credentials-crypto.ts`, `src/lib/portal-api.ts`, and `
   - `ct: string` (Base64-encoded ciphertext + 16-byte GCM authentication tag)
 - **AES-GCM key format:** 32-byte symmetric key supplied via `PORTAL_CREDENTIALS_ENCRYPTION_KEY` (64-character hex string or Base64 encoding of 32 bytes).
 - **IV generation:** `crypto.getRandomValues(new Uint8Array(12))` per encryption call.
-- **AAD construction:** UTF-8 bytes of `eb-portal-cred:v1:${studentId}:${credentialId}`, binding each ciphertext to both the owning student ID and credential entry ID.
+- **AAD construction:** UTF-8 bytes of `eb-portal-cred-v1:${studentId}:${credId}`, binding each ciphertext to both the owning student ID and credential entry ID.
 - **Credential ID & Student ID requirements:** Both `studentId` and `credential.id` must be non-empty strings so AAD binding is deterministic and tamper-evident.
 - **Decryption & Legacy handling:** `decryptCredentialPassword()` decrypts valid `v: 1` envelopes with matching AAD and transparently returns legacy plaintext strings when the stored value is not an encrypted envelope.
 

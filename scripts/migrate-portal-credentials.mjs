@@ -24,10 +24,23 @@ function parseArgs(argv) {
 
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--remote" || a === "--prod" || a === "--production") {
+    if (
+      a === "--remote" ||
+      a.startsWith("--remote=") ||
+      a === "--prod" ||
+      a.startsWith("--prod=") ||
+      a === "--production"
+    ) {
       fail(`Forbidden flag '${a}': remote and production migrations are strictly disabled.`);
     }
-    if (a === "--key" || a === "--encryption-key" || a === "--secret" || a.startsWith("--key=")) {
+    if (
+      a === "--key" ||
+      a === "--encryption-key" ||
+      a === "--secret" ||
+      a.startsWith("--key=") ||
+      a.startsWith("--encryption-key=") ||
+      a.startsWith("--secret=")
+    ) {
       fail("Encryption key must be passed via PORTAL_CREDENTIALS_ENCRYPTION_KEY env var, never CLI args.");
     }
     if (a === "--local") args.local = true;
@@ -57,12 +70,29 @@ function assertNotProductionEnv() {
     process.env.NODE_ENV,
     process.env.ENVIRONMENT,
     process.env.APP_ENV,
+    process.env.WORKERS_ENV,
   ]
     .filter(Boolean)
     .map((v) => String(v).trim().toLowerCase());
 
   if (envVals.includes("production") || envVals.includes("prod")) {
     fail("Refusing to run in production environment.");
+  }
+}
+
+function assertPortalStudentsSchema(db, label = "Target database") {
+  const tableRow = db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'portal_students'")
+    .get();
+  if (!tableRow) {
+    fail(`${label} is missing required 'portal_students' table.`);
+  }
+  const cols = db.prepare("PRAGMA table_info(portal_students)").all();
+  const colNames = new Set(cols.map((c) => String(c.name ?? "")));
+  for (const requiredCol of ["id", "updated_at", "data"]) {
+    if (!colNames.has(requiredCol)) {
+      fail(`${label} 'portal_students' table is missing required column '${requiredCol}'.`);
+    }
   }
 }
 
@@ -182,6 +212,7 @@ function createBackup(sqlitePath, backupDir) {
   const backupPath = path.join(resolvedBackupDir, `portal-d1-backup-${stamp}.sqlite`);
 
   const db = new DatabaseSync(sqlitePath);
+  assertPortalStudentsSchema(db, "Source database");
   db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
   const rowCount = db.prepare("SELECT COUNT(*) AS cnt FROM portal_students").get()?.cnt ?? 0;
   db.close();
@@ -203,11 +234,15 @@ async function main() {
     if (!args.backupFile) fail("--rollback requires --backup <backup-file>.");
     const backupPath = path.resolve(args.backupFile);
     if (!fs.existsSync(backupPath)) fail(`Backup file not found: ${backupPath}`);
+    const checkBackupDb = new DatabaseSync(backupPath, { readOnly: true });
+    assertPortalStudentsSchema(checkBackupDb, "Backup database");
+    checkBackupDb.close();
     for (const suffix of ["-wal", "-shm"]) {
       if (fs.existsSync(sqlitePath + suffix)) fs.unlinkSync(sqlitePath + suffix);
     }
     fs.copyFileSync(backupPath, sqlitePath);
     const db = new DatabaseSync(sqlitePath);
+    assertPortalStudentsSchema(db, "Restored database");
     const cnt = db.prepare("SELECT COUNT(*) AS cnt FROM portal_students").get()?.cnt ?? 0;
     db.close();
     console.log(
@@ -228,6 +263,7 @@ async function main() {
   }
 
   const db = new DatabaseSync(sqlitePath, { readOnly: !apply });
+  assertPortalStudentsSchema(db, "Target database");
   const countsByState = {
     LEGACY_PLAINTEXT: 0,
     ALREADY_ENCRYPTED: 0,
@@ -240,6 +276,8 @@ async function main() {
   };
   const issues = [];
   let studentsScanned = 0;
+  let credentialEntriesScanned = 0;
+  let rowLevelFailures = 0;
   let migratedCount = 0;
   let verifiedCount = 0;
   const modifiedIds = new Set();
@@ -250,6 +288,7 @@ async function main() {
       studentsScanned++;
       const studentId = String(row.id ?? "").trim();
       if (!studentId) {
+        rowLevelFailures++;
         countsByState.MISSING_STUDENT_ID++;
         issues.push({ studentId: "(missing)", state: "MISSING_STUDENT_ID" });
         continue;
@@ -260,6 +299,7 @@ async function main() {
         parsed = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("bad");
       } catch {
+        rowLevelFailures++;
         countsByState.INVALID_RECORD++;
         issues.push({ studentId, state: "INVALID_RECORD" });
         continue;
@@ -268,6 +308,7 @@ async function main() {
       const credsRaw = parsed.universityCredentials;
       if (credsRaw === undefined) continue;
       if (!Array.isArray(credsRaw)) {
+        rowLevelFailures++;
         countsByState.INVALID_RECORD++;
         issues.push({ studentId, state: "INVALID_RECORD" });
         continue;
@@ -276,6 +317,7 @@ async function main() {
       let rowChanged = false;
       const nextCreds = [];
       for (const rawItem of credsRaw) {
+        credentialEntriesScanned++;
         if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) {
           countsByState.INVALID_RECORD++;
           issues.push({ studentId, state: "INVALID_RECORD" });
@@ -367,6 +409,8 @@ async function main() {
         studentsScanned,
         studentsModified: modifiedIds.size,
         studentsWithIssues: new Set(issues.map((i) => i.studentId)).size,
+        credentialEntriesScanned,
+        rowLevelFailures,
         countsByState,
         migratedCount,
         verifiedCount,

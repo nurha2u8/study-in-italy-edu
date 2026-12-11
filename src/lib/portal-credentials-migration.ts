@@ -46,6 +46,8 @@ export interface MigrationReport {
   studentsScanned: number;
   studentsModified: number;
   studentsWithIssues: number;
+  credentialEntriesScanned: number;
+  rowLevelFailures: number;
   countsByState: Record<CredentialMigrationState, number>;
   migratedCount: number;
   verifiedCount: number;
@@ -93,6 +95,8 @@ export async function migrateStudentCredentialsRows(
   const issues: MigrationIssue[] = [];
   let studentsScanned = 0;
   let studentsModified = 0;
+  let credentialEntriesScanned = 0;
+  let rowLevelFailures = 0;
   let migratedCount = 0;
   let verifiedCount = 0;
 
@@ -104,6 +108,7 @@ export async function migrateStudentCredentialsRows(
       studentsScanned++;
       const studentId = String(row.id ?? "").trim();
       if (!studentId) {
+        rowLevelFailures++;
         countsByState.MISSING_STUDENT_ID++;
         issues.push({
           studentId: "(missing-student-id)",
@@ -121,6 +126,7 @@ export async function migrateStudentCredentialsRows(
         }
         parsed = raw as Record<string, unknown>;
       } catch {
+        rowLevelFailures++;
         countsByState.INVALID_RECORD++;
         issues.push({
           studentId,
@@ -135,6 +141,7 @@ export async function migrateStudentCredentialsRows(
         continue;
       }
       if (!Array.isArray(credsRaw)) {
+        rowLevelFailures++;
         countsByState.INVALID_RECORD++;
         issues.push({
           studentId,
@@ -148,6 +155,7 @@ export async function migrateStudentCredentialsRows(
       const nextCreds: unknown[] = [];
 
       for (const rawItem of credsRaw) {
+        credentialEntriesScanned++;
         if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) {
           countsByState.INVALID_RECORD++;
           issues.push({
@@ -291,6 +299,8 @@ export async function migrateStudentCredentialsRows(
     studentsScanned,
     studentsModified,
     studentsWithIssues,
+    credentialEntriesScanned,
+    rowLevelFailures,
     countsByState,
     migratedCount,
     verifiedCount,

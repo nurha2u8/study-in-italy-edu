@@ -1,8 +1,12 @@
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import {
   decryptCredentialSecret,
+  decryptCredentialsForOwner,
   encryptCredentialSecret,
   resolveCredentialsEncryptionKey,
 } from "./portal-credentials-crypto";
@@ -185,16 +189,21 @@ describe("Task 12C Legacy Credential Migration Engine", () => {
     });
 
     expect(report.overallSuccess).toBe(false);
+    expect(report.studentsScanned).toBe(4);
+    expect(report.rowLevelFailures).toBe(2);
+    expect(report.credentialEntriesScanned).toBe(3);
     expect(report.countsByState.MISSING_STUDENT_ID).toBe(1);
     expect(report.countsByState.INVALID_RECORD).toBe(1);
     expect(report.countsByState.MISSING_CREDENTIAL_ID).toBe(1);
     expect(report.countsByState.UNSUPPORTED_ENVELOPE_VERSION).toBe(1);
     expect(report.countsByState.DECRYPTION_FAILED).toBe(1);
+    const totalClassified = Object.values(report.countsByState).reduce((a, b) => a + b, 0);
+    expect(totalClassified).toBe(report.credentialEntriesScanned + report.rowLevelFailures);
     expect(updateSpy).not.toHaveBeenCalled();
     expect(rows[1]!.data).toBe("{not-valid-json");
   });
 
-  it("rejects remote, production, and CLI-key flags in the migration script", () => {
+  it("rejects remote, production, and CLI-key flags and missing schema in the migration script", () => {
     const scriptPath = path.resolve(
       import.meta.dirname,
       "..",
@@ -209,5 +218,110 @@ describe("Task 12C Legacy Credential Migration Engine", () => {
     expect(() =>
       execFileSync(process.execPath, [scriptPath, "--local", "--key", "abc"], { stdio: "pipe" }),
     ).toThrow();
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "eb-mig-schema-"));
+    const badDbPath = path.join(tmpDir, "missing-schema.sqlite");
+    const badDb = new DatabaseSync(badDbPath);
+    badDb.exec("CREATE TABLE other_table (id TEXT PRIMARY KEY);");
+    badDb.close();
+
+    try {
+      expect(() =>
+        execFileSync(
+          process.execPath,
+          [scriptPath, "--local", "--db", badDbPath, "--dry-run"],
+          { stdio: "pipe", env: { ...process.env, NODE_ENV: "test" } },
+        ),
+      ).toThrow();
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("produces CLI-migrated ciphertext readable by Task 12B application crypto helpers", async () => {
+    const scriptPath = path.resolve(
+      import.meta.dirname,
+      "..",
+      "..",
+      "scripts",
+      "migrate-portal-credentials.mjs",
+    );
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "eb-mig-compat-"));
+    const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), "eb-mig-bak-"));
+    const dbPath = path.join(tmpDir, "compat.sqlite");
+
+    const db = new DatabaseSync(dbPath);
+    db.exec(`
+      CREATE TABLE portal_students (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        data TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `);
+    db.prepare(
+      "INSERT INTO portal_students (id, email, password_hash, data, updated_at) VALUES (?, ?, ?, ?, ?)",
+    ).run(
+      "EB-COMPAT-1",
+      "compat@example.test",
+      "hash-placeholder",
+      JSON.stringify({
+        id: "EB-COMPAT-1",
+        universityCredentials: [
+          { id: "cred-compat-1", universitySlug: "polimi", password: "syn-compat-secret" },
+        ],
+      }),
+      "2026-12-01T00:00:00Z",
+    );
+    db.close();
+
+    try {
+      const stdout = execFileSync(
+        process.execPath,
+        [scriptPath, "--local", "--db", dbPath, "--apply", "--backup-dir", backupDir],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            NODE_ENV: "test",
+            PORTAL_CREDENTIALS_ENCRYPTION_KEY: SYNTHETIC_KEY_HEX,
+          },
+        },
+      );
+      const cliResult = JSON.parse(stdout);
+      expect(cliResult.migratedCount).toBe(1);
+      expect(cliResult.credentialEntriesScanned).toBe(1);
+      expect(cliResult.rowLevelFailures).toBe(0);
+
+      const verifyDb = new DatabaseSync(dbPath, { readOnly: true });
+      const row = verifyDb.prepare("SELECT data FROM portal_students WHERE id = ?").get("EB-COMPAT-1") as {
+        data: string;
+      };
+      verifyDb.close();
+
+      const stored = JSON.parse(row.data);
+      expect(stored.universityCredentials[0].password).toBeUndefined();
+
+      const key = (await resolveCredentialsEncryptionKey({
+        PORTAL_CREDENTIALS_ENCRYPTION_KEY: SYNTHETIC_KEY_HEX,
+      }))!;
+      const directDecrypted = await decryptCredentialSecret(
+        stored.universityCredentials[0].passwordEncrypted,
+        key,
+        { studentId: "EB-COMPAT-1", credId: "cred-compat-1" },
+      );
+      expect(directDecrypted).toBe("syn-compat-secret");
+
+      const recordDecrypted = await decryptCredentialsForOwner(
+        stored.universityCredentials,
+        "EB-COMPAT-1",
+        { PORTAL_CREDENTIALS_ENCRYPTION_KEY: SYNTHETIC_KEY_HEX },
+      );
+      expect(recordDecrypted[0]?.["password"]).toBe("syn-compat-secret");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(backupDir, { recursive: true, force: true });
+    }
   });
 });
