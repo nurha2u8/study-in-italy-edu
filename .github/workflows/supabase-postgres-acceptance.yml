@@ -1,0 +1,140 @@
+name: Supabase PostgreSQL Acceptance
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - "package.json"
+      - "package-lock.json"
+      - "src/integrations/supabase/**"
+      - "src/lib/supabase-server.ts"
+      - ".github/workflows/supabase-postgres-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  supabase-postgres-acceptance:
+    name: Ephemeral Local Supabase PostgreSQL Acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify pinned Supabase CLI, Docker Engine, and local-only isolation
+        run: |
+          set -euo pipefail
+          CLI_VER="$(npx supabase --version | tr -d '[:space:]')"
+          echo "Supabase CLI version: ${CLI_VER}"
+          if [[ "${CLI_VER}" != "3.6.0" ]]; then
+            echo "::error::Expected pinned Supabase CLI 3.6.0, found ${CLI_VER}"
+            exit 1
+          fi
+
+          docker info --format 'Docker Engine: {{.ServerVersion}}'
+
+          if [[ -n "${SUPABASE_ACCESS_TOKEN:-}" || -n "${SUPABASE_DB_URL:-}" || -n "${SUPABASE_PROJECT_REF:-}" ]]; then
+            echo "::error::Remote Supabase environment variables must never be set in this workflow."
+            exit 1
+          fi
+          if [[ -f "supabase/.temp/project-ref" ]]; then
+            echo "::error::Hosted project link file supabase/.temp/project-ref must not exist."
+            exit 1
+          fi
+
+      - name: Start minimal local Supabase stack
+        run: |
+          set -euo pipefail
+          npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Replay migrations from empty local PostgreSQL database
+        run: |
+          set -euo pipefail
+          npx supabase db reset --local
+
+      - name: Run pgTAP schema, RLS, and RPC security tests
+        run: |
+          set -euo pipefail
+          npx supabase test db
+
+      - name: Verify local PostgREST API roles and RPC boundaries (without printing keys)
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const raw = execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" });
+            const status = JSON.parse(raw);
+            const apiUrl = status.API_URL;
+            const anonKey = status.ANON_KEY;
+            const serviceKey = status.SERVICE_ROLE_KEY;
+            if (!apiUrl || !anonKey || !serviceKey) {
+              throw new Error("Missing ephemeral local Supabase status fields");
+            }
+            (async () => {
+              // 1. Anon cannot read private tables
+              for (const priv of ["portal_students", "student_documents", "notification_outbox"]) {
+                const res = await fetch(`${apiUrl}/rest/v1/${priv}?select=*`, {
+                  headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+                });
+                const body = await res.json();
+                if (res.status !== 401 && res.status !== 403 && !(Array.isArray(body) && body.length === 0)) {
+                  throw new Error(`Unexpected anon access on ${priv}: status=${res.status}`);
+                }
+              }
+              // 2. Anon can read public university_deadlines
+              const pubRes = await fetch(`${apiUrl}/rest/v1/university_deadlines?select=id&limit=1`, {
+                headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+              });
+              if (pubRes.status !== 200) {
+                throw new Error(`Expected 200 on public university_deadlines, got ${pubRes.status}`);
+              }
+              // 3. Anon cannot invoke service_role RPC
+              const rpcAnon = await fetch(`${apiUrl}/rest/v1/rpc/claim_notification_outbox`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  apikey: anonKey,
+                  Authorization: `Bearer ${anonKey}`,
+                },
+                body: JSON.stringify({ p_limit: 1 }),
+              });
+              if (rpcAnon.status < 400) {
+                throw new Error(`Anon should not execute claim_notification_outbox: ${rpcAnon.status}`);
+              }
+              // 4. Service role can invoke claim_notification_outbox
+              const rpcSvc = await fetch(`${apiUrl}/rest/v1/rpc/claim_notification_outbox`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  apikey: serviceKey,
+                  Authorization: `Bearer ${serviceKey}`,
+                },
+                body: JSON.stringify({ p_limit: 1 }),
+              });
+              if (rpcSvc.status !== 200) {
+                throw new Error(`Service role RPC failed: ${rpcSvc.status}`);
+              }
+              console.log("Local PostgREST API role and RPC verification passed.");
+            })().catch((err) => { console.error(err); process.exit(1); });
+          '
+
+      - name: Verify migration reset reproducibility
+        run: |
+          set -euo pipefail
+          npx supabase db reset --local
+          npx supabase test db
+
+      - name: Stop ephemeral local Supabase stack
+        if: always()
+        run: npx supabase stop --no-backup || true
