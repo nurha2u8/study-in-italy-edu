@@ -501,7 +501,7 @@ describe("notification acceptance response validation", () => {
       config: resolved.config,
       staffPhone: resolved.config.staffPhones[0]!,
     });
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({ ok: false, permanent: body === "not json" || body === "{}" ? false : true, errorCode: body === "not json" ? "wacrm_invalid_response" : body === "{}" ? "wacrm_missing_message_id" : "wacrm_provider_rejected" });
     expect(JSON.stringify(result)).not.toContain("synthetic private detail");
   });
   it.each([

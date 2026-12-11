@@ -78,7 +78,8 @@ export function resolveWacrmStaffNotificationConfig(
       const trimmed = part.trim();
       if (!trimmed) continue;
       const normalized = normalizeSeatAlertPhone(trimmed);
-      if (normalized.ok && !staffPhones.includes(normalized.phone)) {
+      if (!normalized.ok) return { ok: false, reason: "staff_recipient_not_configured" };
+      if (!staffPhones.includes(normalized.phone)) {
         staffPhones.push(normalized.phone);
       }
     }
@@ -182,9 +183,12 @@ export async function sendStaffDocumentAlertViaWacrm(params: {
     let messageId: string | null = null;
     try {
       const parsed = JSON.parse(text) as { error?: unknown; success?: boolean; ok?: boolean; data?: { whatsapp_message_id?: string } };
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return { ok: false, permanent: false, errorCode: "wacrm_invalid_response" };
+      }
       if (parsed.error || parsed.success === false || parsed.ok === false) {
         const classified = classifyWacrmError(res.status, text);
-        return { ok: false, permanent: classified.permanent, errorCode: classified.code };
+        return { ok: false, permanent: true, errorCode: classified.permanent ? classified.code : "wacrm_provider_rejected" };
       }
       if (typeof parsed?.data?.whatsapp_message_id === "string" && parsed.data.whatsapp_message_id.trim()) {
         messageId = parsed.data.whatsapp_message_id.trim();
@@ -335,7 +339,7 @@ export async function dispatchNotificationOutbox(
       }
     }
 
-    if (anySuccess) {
+    if (anySuccess && messageIds.length === cfgResult.config.staffPhones.length) {
       const { data: settled, error: settleErr } = await supabase.rpc(
         "settle_notification_outbox",
         {
@@ -354,14 +358,15 @@ export async function dispatchNotificationOutbox(
       continue;
     }
 
-    const shouldDeadLetter = allPermanent || rawRow.attempt_count >= MAX_OUTBOX_ATTEMPTS;
+    // Without durable recipient state, partial success requires manual review to avoid resending accepted recipients.
+    const shouldDeadLetter = anySuccess || allPermanent || rawRow.attempt_count >= MAX_OUTBOX_ATTEMPTS;
     const nextStatus = shouldDeadLetter ? "dead_letter" : "failed";
     const { data: settled, error: settleErr } = await supabase.rpc(
       "settle_notification_outbox",
       {
         p_outbox_id: rawRow.id,
         p_status: nextStatus,
-        p_error_code: lastErrorCode,
+        p_error_code: anySuccess ? "partial_acceptance_requires_review" : lastErrorCode,
         ...(shouldDeadLetter ? {} : { p_next_retry_at: computeOutboxBackoffIso(rawRow.attempt_count) }),
       },
     );
