@@ -6,6 +6,7 @@ import { handleBotApiRequest } from "./lib/bot-api";
 import { handleDeadlinesApiRequest } from "./lib/deadlines-api";
 import { handleSeatAlertsApiRequest, syncCisiaSeatsAndNotify, type SeatAlertsEnv } from "./lib/seat-alerts-api";
 import { handlePortalApiRequest, parseSessionCookie, verifySessionToken } from "./lib/portal-api";
+import { handleStudentDocumentsApiRequest } from "./lib/student-documents-api";
 import { handleAnalyticsApiRequest } from "./lib/analytics-api";
 import { handleReadinessLeadRequest } from "./lib/readiness-api";
 import { handleAdminCmsApiRequest } from "./lib/admin-api";
@@ -136,24 +137,26 @@ export default {
       if (!isAllowedRequestOrigin(request)) {
         return applySecurityHeaders(new Response("Forbidden", { status: 403 }));
       }
-      try {
-        const maxBytes = new URL(request.url).pathname === "/api/bot" ? 16384 : 100 * 1024;
-        const body = await readLimitedBody(request.clone(), maxBytes);
-        const headers = new Headers(request.headers);
-        headers.delete("content-length");
-        request = new Request(request.url, {
-          method: request.method,
-          headers,
-          body,
-          signal: request.signal,
-          redirect: request.redirect,
-        });
-      } catch (error) {
-        console.error("Request boundary failure", error instanceof Error ? error.name + ": " + error.message : "Unknown error");
-        return applySecurityHeaders(new Response(error instanceof RequestBodyError ? error.message : "Invalid request body", {
-          status: error instanceof RequestBodyError ? error.status : 400,
-          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
-        }));
+      if (url.pathname !== "/api/portal/documents/upload") {
+        try {
+          const maxBytes = url.pathname === "/api/bot" ? 16384 : 100 * 1024;
+          const body = await readLimitedBody(request.clone(), maxBytes);
+          const headers = new Headers(request.headers);
+          headers.delete("content-length");
+          request = new Request(request.url, {
+            method: request.method,
+            headers,
+            body,
+            signal: request.signal,
+            redirect: request.redirect,
+          });
+        } catch (error) {
+          console.error("Request boundary failure", error instanceof Error ? error.name + ": " + error.message : "Unknown error");
+          return applySecurityHeaders(new Response(error instanceof RequestBodyError ? error.message : "Invalid request body", {
+            status: error instanceof RequestBodyError ? error.status : 400,
+            headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+          }));
+        }
       }
     }
 
@@ -261,6 +264,17 @@ export default {
     if (url.pathname.startsWith("/api/analytics/")) {
       const analyticsResponse = await handleAnalyticsApiRequest(request, resolvedEnv, resolvedCtx);
       return applySecurityHeaders(analyticsResponse);
+    }
+
+    // Student Document Upload & Admin Proxy Stream (Google Drive + Supabase Metadata)
+    if (
+      url.pathname === "/api/portal/documents/upload" ||
+      url.pathname === "/api/portal/documents" ||
+      /^\/api\/portal\/admin\/students\/[^/]+\/documents(\/[^/]+\/content)?$/.test(url.pathname) ||
+      url.pathname.startsWith("/api/portal/admin/google-drive/oauth/")
+    ) {
+      const docResponse = await handleStudentDocumentsApiRequest(request, resolvedEnv);
+      if (docResponse) return applySecurityHeaders(docResponse);
     }
 
     // Direct High-Speed API Route: /api/portal/*, /api/auth/login, /api/admin/users, /api/admin/students/* & /api/cms/config

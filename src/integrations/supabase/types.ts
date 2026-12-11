@@ -838,6 +838,35 @@ export type Database = {
           },
         ]
       }
+      student_drive_folders: {
+        Row: {
+          created_at: string
+          drive_folder_id: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          drive_folder_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          drive_folder_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_drive_folders_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "portal_students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       university_deadlines: {
         Row: {
           application_fee: string | null
@@ -1000,6 +1029,16 @@ export type Database = {
           p_status: string
         }
         Returns: boolean
+      }
+      upsert_student_drive_folder: {
+        Args: {
+          p_drive_folder_id: string
+          p_student_id: string
+        }
+        Returns: {
+          created: boolean
+          drive_folder_id: string
+        }[]
       }
     }
     Enums: {

@@ -32,8 +32,16 @@ const MIGRATION_3_PATH = path.resolve(
   "migrations",
   "20261211000003_student_documents_and_outbox.sql",
 );
+const MIGRATION_4_PATH = path.resolve(
+  import.meta.dirname,
+  "..",
+  "..",
+  "supabase",
+  "migrations",
+  "20261211000004_student_drive_folders.sql",
+);
 
-const ALL_26_TABLES = [
+const ALL_27_TABLES = [
   "user_roles",
   "application_calls",
   "regional_scholarships",
@@ -59,36 +67,39 @@ const ALL_26_TABLES = [
   "site_daily_visitors",
   "site_page_daily_stats",
   "student_documents",
+  "student_drive_folders",
   "notification_outbox",
 ] as const;
 
-const ALL_6_RPCS = [
+const ALL_7_RPCS = [
   "record_site_visit",
   "claim_seat_alert_attempt",
   "replace_university_deadlines",
   "register_student_document_with_outbox",
   "claim_notification_outbox",
   "settle_notification_outbox",
+  "upsert_student_drive_folder",
 ] as const;
 
 describe("Task 12F.1 Supabase SQL migrations (static validation)", () => {
   const sql1 = fs.readFileSync(MIGRATION_1_PATH, "utf8");
   const sql2 = fs.readFileSync(MIGRATION_2_PATH, "utf8");
   const sql3 = fs.readFileSync(MIGRATION_3_PATH, "utf8");
-  const combinedSql = `${sql1}\n${sql2}\n${sql3}`;
+  const sql4 = fs.readFileSync(MIGRATION_4_PATH, "utf8");
+  const combinedSql = `${sql1}\n${sql2}\n${sql3}\n${sql4}`;
 
-  it("defines all 26 tables and enables Row-Level Security on every table", () => {
-    for (const table of ALL_26_TABLES) {
+  it("defines all 27 tables and enables Row-Level Security on every table", () => {
+    for (const table of ALL_27_TABLES) {
       expect(combinedSql).toContain(`CREATE TABLE IF NOT EXISTS public.${table}`);
       expect(combinedSql).toContain(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`);
     }
   });
 
-  it("restricts all 6 SECURITY DEFINER RPC functions to service_role with empty search_path", () => {
+  it("restricts all 7 SECURITY DEFINER RPC functions to service_role with empty search_path", () => {
     expect(combinedSql).toContain(
       "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;",
     );
-    for (const fn of ALL_6_RPCS) {
+    for (const fn of ALL_7_RPCS) {
       expect(combinedSql).toContain(`CREATE OR REPLACE FUNCTION public.${fn}`);
       expect(combinedSql).toContain(`REVOKE ALL ON FUNCTION public.${fn}`);
       expect(combinedSql).toContain("FROM PUBLIC, anon, authenticated;");
