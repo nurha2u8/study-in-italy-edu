@@ -136,14 +136,28 @@ describe.skipIf(!runtime)("actual SQL and application synthetic workflow", () =>
         const payload = (await req.json()) as Record<string, unknown>;
         requests.push(payload);
         return payload["to"] === "+447700900002" && round === 1
-          ? Response.json({ error: "synthetic transient" }, { status: 503 })
-          : Response.json({ data: { whatsapp_message_id: "synthetic-accepted" } });
+          ? Response.json(
+              { error: { code: "rate_limited" } },
+              { status: 429, headers: { "Retry-After": "1" } },
+            )
+          : Response.json(
+              {
+                data: {
+                  message_id: "40000000-0000-4000-8000-000000000001",
+                  whatsapp_message_id: "synthetic-accepted",
+                },
+              },
+              { status: 201 },
+            );
       }),
     };
     const run = () =>
       dispatchNotificationOutbox(
         { ...env, WACRM: binding },
-        { transport: sendStaffDocumentAlertViaWacrm },
+        {
+          transport: (params) =>
+            sendStaffDocumentAlertViaWacrm({ ...params, fetcher: binding.fetch }),
+        },
       );
     expect((await run()).failed).toBe(1);
     const state = (
@@ -233,4 +247,73 @@ describe.skipIf(!runtime)("actual SQL and application synthetic workflow", () =>
     ).toBe(0);
     expect(JSON.stringify(rpcBodies)).not.toContain("+447700");
   }, 60000);
+  it("actual SQL never reopens uncertainty holds through ordinary manual requeue", async () => {
+    await db.exec("BEGIN");
+    try {
+      await db.exec(
+        "INSERT INTO public.portal_staff(id,role,active) VALUES('synthetic-hold-admin','admin',true); INSERT INTO public.portal_students(id,active) VALUES('synthetic-hold-student',true)",
+      );
+      const event = (
+        await db.query(
+          "SELECT * FROM public.register_student_document_with_outbox('synthetic-hold-student','academic','synthetic-hold-drive','synthetic.pdf','application/pdf',10,NULL,'synthetic-hold-key')",
+        )
+      ).rows[0]!;
+      const id = event["outbox_id"];
+      const claim = (await db.query("SELECT * FROM public.claim_notification_outbox_v2(1)"))
+        .rows[0]!;
+      expect(claim["id"]).toBe(id);
+      const token = claim["lease_token"];
+      await db.query("SELECT public.authorize_notification_recipient_v2($1,$2,$3)", [id, token, A]);
+      await db.query(
+        "SELECT public.record_notification_recipient_outcome_v2($1,$2,$3,'permanent_failure','wacrm_timeout')",
+        [id, token, A],
+      );
+      await db.query("SELECT public.settle_notification_outbox_v2($1,$2)", [id, token]);
+      // B is still eligible, so a new cycle is allowed; A must remain held.
+      await db.query(
+        "SELECT public.requeue_notification_outbox_v2($1,'synthetic-hold-admin','transient_recovery',0,$2)",
+        [id, crypto.randomUUID()],
+      );
+      expect(
+        (
+          await db.query(
+            "SELECT state,error_code FROM public.notification_recipients WHERE event_id=$1 AND recipient_id=$2",
+            [id, A],
+          )
+        ).rows[0],
+      ).toEqual({ state: "permanent_failure", error_code: "wacrm_timeout" });
+      const retry = (await db.query("SELECT * FROM public.claim_notification_outbox_v2(1)"))
+        .rows[0]!;
+      expect(
+        (
+          await db.query("SELECT public.authorize_notification_recipient_v2($1,$2,$3) allowed", [
+            id,
+            retry["lease_token"],
+            A,
+          ])
+        ).rows[0]?.["allowed"],
+      ).toBe(false);
+      await db.query("SELECT public.authorize_notification_recipient_v2($1,$2,$3)", [
+        id,
+        retry["lease_token"],
+        B,
+      ]);
+      await db.query(
+        "SELECT public.record_notification_recipient_outcome_v2($1,$2,$3,'permanent_failure','wacrm_network_error')",
+        [id, retry["lease_token"], B],
+      );
+      await db.query("SELECT public.settle_notification_outbox_v2($1,$2)", [
+        id,
+        retry["lease_token"],
+      ]);
+      await expect(
+        db.query(
+          "SELECT public.requeue_notification_outbox_v2($1,'synthetic-hold-admin','transient_recovery',1,$2)",
+          [id, crypto.randomUUID()],
+        ),
+      ).rejects.toThrow();
+    } finally {
+      await db.exec("ROLLBACK");
+    }
+  });
 });

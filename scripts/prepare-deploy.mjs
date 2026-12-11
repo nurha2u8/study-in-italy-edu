@@ -25,12 +25,9 @@ if (fs.existsSync(serverWranglerPath)) {
       database_id: 'ccc0016a-b04b-4de5-a5b5-6866d690454b'
     }
   ];
-  content.services = [
-    {
-      binding: 'WACRM',
-      service: 'whatsapp-automations-bot'
-    }
-  ];
+  // WACRM is the owner's Render Docker service, not a proven Worker binding.
+  // Preserve unrelated bindings; notification transport uses server-side HTTPS.
+  content.services = (content.services ?? []).filter(({ binding }) => binding !== 'WACRM');
 
   fs.writeFileSync(serverWranglerPath, JSON.stringify(content, null, 2) + '\n', 'utf8');
   console.log(`✓ Configured .output/server/wrangler.json with name: 'study-in-italy-edu', compatibility_date: ${nowUtc}, and crons: ["*/15 * * * *", "0 */6 * * *"]`);

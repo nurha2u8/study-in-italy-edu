@@ -61,7 +61,10 @@ function harness(
       sends.push(await request.json());
       return options.permanent
         ? new Response('{"error":"rejected"}', { status: 400 })
-        : new Response('{"data":{"whatsapp_message_id":"synthetic-message"}}');
+        : new Response(
+            '{"data":{"message_id":"40000000-0000-4000-8000-000000000001","whatsapp_message_id":"synthetic-message"}}',
+            { status: 201 },
+          );
     }),
   };
   globalThis.fetch = vi.fn(async (input, init) => {
@@ -101,7 +104,10 @@ function harness(
             ? { WACRM_STAFF_RECIPIENTS: JSON.stringify({ [A]: "01711111111" }) }
             : {}),
         }),
-        { transport: sendStaffDocumentAlertViaWacrm },
+        {
+          transport: (params) =>
+            sendStaffDocumentAlertViaWacrm({ ...params, fetcher: binding.fetch }),
+        },
       ),
   };
 }
@@ -158,12 +164,12 @@ describe("v2 fenced recipient dispatcher", () => {
     expect(recorded.every((c) => c.args["p_outcome"] === "permanent_failure")).toBe(true);
     expect(JSON.stringify(recorded)).not.toContain("synthetic-message");
   });
-  it("requires reviewed binding and never falls back to live public fetch", async () => {
+  it("requires activation review and never calls HTTPS while blocked", async () => {
     globalThis.fetch = vi.fn(() => {
       throw new Error("Network forbidden");
     });
     const result = await dispatchNotificationOutbox(env());
-    expect(result.reason).toBe("wacrm_binding_unverified");
+    expect(result.reason).toBe("wacrm_activation_unverified");
     expect(fetch).not.toHaveBeenCalled();
   });
   it("a configuration marker cannot override missing actual Worker contract evidence", async () => {
@@ -172,49 +178,40 @@ describe("v2 fenced recipient dispatcher", () => {
     const result = await dispatchNotificationOutbox(
       env({ WACRM: binding, WACRM_OUTBOX_CONTRACT: "messages-v1-reviewed", transport: "forged" }),
     );
-    expect(result.reason).toBe("wacrm_binding_unverified");
+    expect(result.reason).toBe("wacrm_activation_unverified");
     expect(fetch).not.toHaveBeenCalled();
     expect(binding.fetch).not.toHaveBeenCalled();
   });
-  it("candidate adapter refuses public fallback and times out a mock binding", async () => {
-    globalThis.fetch = vi.fn();
+  it("uses HTTPS as primary transport and holds a timeout", async () => {
     const cfg = resolveWacrmStaffNotificationConfig(env());
     if (!cfg.ok) throw new Error();
-    expect(
-      await sendStaffDocumentAlertViaWacrm({ config: cfg.config, staffPhone: "+447700900001" }),
-    ).toMatchObject({ ok: false, errorCode: "wacrm_binding_unverified" });
-    expect(fetch).not.toHaveBeenCalled();
     vi.useFakeTimers();
     try {
       const result = sendStaffDocumentAlertViaWacrm({
         config: cfg.config,
-        staffPhone: "+447700900001",
-        env: {
-          WACRM: {
-            fetch: async (req: Request) =>
-              new Promise<Response>((_, reject) =>
-                req.signal.addEventListener("abort", () =>
-                  reject(new DOMException("synthetic", "AbortError")),
-                ),
-              ),
-          },
-        },
+        staffPhone: "+8801711111111",
+        fetcher: () => new Promise<Response>(() => {}),
       });
       await vi.advanceTimersByTimeAsync(8000);
-      expect(await result).toMatchObject({ ok: false, errorCode: "wacrm_timeout" });
+      expect(await result).toMatchObject({
+        ok: false,
+        permanent: true,
+        ambiguous: true,
+        errorCode: "wacrm_timeout",
+      });
     } finally {
       vi.useRealTimers();
     }
   });
-  it("bounds a binding that ignores AbortSignal", async () => {
+  it("bounds HTTPS even when the transport ignores AbortSignal", async () => {
     const cfg = resolveWacrmStaffNotificationConfig(env());
     if (!cfg.ok) throw new Error();
     vi.useFakeTimers();
     try {
       const result = sendStaffDocumentAlertViaWacrm({
         config: cfg.config,
-        staffPhone: "+447700900001",
-        env: { WACRM: { fetch: () => new Promise<Response>(() => {}) } },
+        staffPhone: "+8801711111111",
+        fetcher: () => new Promise<Response>(() => {}),
       });
       await vi.advanceTimersByTimeAsync(8000);
       expect(await result).toMatchObject({ ok: false, errorCode: "wacrm_timeout" });
@@ -252,7 +249,7 @@ describe("v2 fenced recipient dispatcher", () => {
     const result = await sendStaffDocumentAlertViaWacrm({
       config: config.config,
       staffPhone: "+8801711111111",
-      env: { WACRM: { fetch: async () => new Response(body) } },
+      fetcher: async () => new Response(body, { status: 201 }),
     });
     expect(result.ok).toBe(false);
   });

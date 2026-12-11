@@ -1,3 +1,8 @@
+import {
+  parseWacrmMessageResponse,
+  uncertainWacrmResult,
+  type WacrmMessageResult,
+} from "./wacrm-message-contract";
 import { type SeatAlertsEnv } from "./seat-alerts-api";
 import { parseRecipientPhoneMap, recipientRegistryMatches } from "./outbox-recipients";
 import { requireOutboxAdmin } from "./outbox-admin";
@@ -17,11 +22,11 @@ export type OutboxConfigBlockReason =
   | "template_not_configured"
   | "supabase_not_configured"
   | "recipient_registry_mismatch"
-  | "wacrm_binding_unverified";
+  | "wacrm_activation_unverified";
 
-// Matching local Worker source has no messages-v1 route. No config flag can establish a contract.
-// Change only after authoritative deployed-source/route/auth/schema evidence is reviewed.
-export const WACRM_BOUND_CONTRACT_VERIFIED = false;
+// Source contract confirmed in owner-supplied wacrm checkout (3181c7a).
+// Deployed identity, narrow capability and crash-safe deduplication remain unverified.
+export const WACRM_DELIVERY_ACTIVATION_REVIEWED = false;
 
 export interface WacrmStaffNotificationConfig {
   apiKey: string;
@@ -68,7 +73,7 @@ export function resolveWacrmStaffNotificationConfig(
   }
 
   const apiKey = readServerConfigValue(env, "WACRM_API_KEY");
-  if (!apiKey) {
+  if (!/^[\x21-\x7e]{1,512}$/.test(apiKey)) {
     return { ok: false, reason: "wacrm_not_configured" };
   }
 
@@ -123,42 +128,20 @@ export function resolveWacrmStaffNotificationConfig(
   };
 }
 
-function classifyWacrmError(
-  httpStatus: number,
-  rawBody: string,
-): { permanent: boolean; code: string } {
-  const lower = rawBody.toLowerCase();
-  if (
-    lower.includes("132001") ||
-    lower.includes("132012") ||
-    lower.includes("131058") ||
-    (lower.includes("template") &&
-      (lower.includes("not found") ||
-        lower.includes("unapproved") ||
-        lower.includes("paused") ||
-        lower.includes("rejected")))
-  ) {
-    return { permanent: true, code: `wacrm_template_rejected_${httpStatus}` };
-  }
-  if (httpStatus === 401 || httpStatus === 403) {
-    return { permanent: true, code: `wacrm_auth_${httpStatus}` };
-  }
-  if (httpStatus === 400 || httpStatus === 404 || httpStatus === 422) {
-    return { permanent: true, code: `wacrm_permanent_${httpStatus}` };
-  }
-  if (httpStatus === 408 || httpStatus === 429 || httpStatus >= 500) {
-    return { permanent: false, code: `wacrm_transient_${httpStatus}` };
-  }
-  return { permanent: false, code: `wacrm_http_${httpStatus}` };
-}
-
 export async function sendStaffDocumentAlertViaWacrm(params: {
   env?: SeatAlertsEnv;
   config: WacrmStaffNotificationConfig;
   staffPhone: string;
-}): Promise<
-  { ok: true; messageId: string | null } | { ok: false; permanent: boolean; errorCode: string }
-> {
+  fetcher?: (request: Request) => Promise<Response>;
+}): Promise<WacrmMessageResult> {
+  if (
+    !/^[\x21-\x7e]{1,512}$/.test(params.config.apiKey) ||
+    !params.config.staffPhones.includes(params.staffPhone) ||
+    !/^\+[1-9][0-9]{7,14}$/.test(params.staffPhone) ||
+    !/^[a-z0-9_]{1,512}$/.test(params.config.templateName) ||
+    !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(params.config.templateLang)
+  )
+    return { ok: false, permanent: true, errorCode: "wacrm_permanent_400" };
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout>;
   const deadline = new Promise<never>((_, reject) => {
@@ -170,14 +153,13 @@ export async function sendStaffDocumentAlertViaWacrm(params: {
 
   try {
     // Strictly generic template payload — never include student PII, Drive IDs, or filenames.
-    // Candidate messages-v1 adapter is exercised only with a mock transport until verified.
-    // Binding only: never silently fall back to a public endpoint.
-    if (!params.env?.WACRM || typeof params.env.WACRM.fetch !== "function")
-      return { ok: false, permanent: false, errorCode: "wacrm_binding_unverified" };
+    // Confirmed source contract; deployed revision is still gated.
+    // Render Docker service: HTTPS is the primary transport. Ignore legacy Worker bindings.
     const res = await Promise.race([
-      params.env.WACRM.fetch(
+      (params.fetcher ?? fetch)(
         new Request(`${params.config.baseUrl}/api/v1/messages`, {
           method: "POST",
+          redirect: "error",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${params.config.apiKey}`,
@@ -197,52 +179,10 @@ export async function sendStaffDocumentAlertViaWacrm(params: {
     ]);
 
     const text = await Promise.race([res.text().catch(() => ""), deadline]);
-    if (!res.ok) {
-      const classified = classifyWacrmError(res.status, text);
-      return {
-        ok: false,
-        permanent: classified.permanent,
-        errorCode: classified.code,
-      };
-    }
-
-    let messageId: string | null = null;
-    try {
-      const parsed = JSON.parse(text) as {
-        error?: unknown;
-        success?: boolean;
-        ok?: boolean;
-        data?: { whatsapp_message_id?: string };
-      };
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        return { ok: false, permanent: false, errorCode: "wacrm_invalid_response" };
-      }
-      if (parsed.error || parsed.success === false || parsed.ok === false) {
-        const classified = classifyWacrmError(res.status, text);
-        return {
-          ok: false,
-          permanent: true,
-          errorCode: classified.permanent ? classified.code : "wacrm_provider_rejected",
-        };
-      }
-      if (
-        typeof parsed?.data?.whatsapp_message_id === "string" &&
-        parsed.data.whatsapp_message_id.trim()
-      ) {
-        messageId = parsed.data.whatsapp_message_id.trim();
-      }
-    } catch {
-      return { ok: false, permanent: false, errorCode: "wacrm_invalid_response" };
-    }
-    if (!messageId) return { ok: false, permanent: false, errorCode: "wacrm_missing_message_id" };
-    return { ok: true, messageId };
+    return parseWacrmMessageResponse(res.status, text, res.headers.get("Retry-After"));
   } catch (err) {
     const isTimeout = err instanceof Error && err.name === "AbortError";
-    return {
-      ok: false,
-      permanent: false,
-      errorCode: isTimeout ? "wacrm_timeout" : "wacrm_network_error",
-    };
+    return uncertainWacrmResult(isTimeout ? "wacrm_timeout" : "wacrm_network_error");
   } finally {
     clearTimeout(timer!);
   }
@@ -334,12 +274,10 @@ export async function dispatchNotificationOutbox(
   // This task does not provision the marker or enable real delivery.
   if (
     !options?.transport &&
-    (!WACRM_BOUND_CONTRACT_VERIFIED ||
-      readServerConfigValue(env, "WACRM_OUTBOX_CONTRACT") !== "messages-v1-reviewed" ||
-      !env?.["WACRM"] ||
-      typeof (env["WACRM"] as { fetch?: unknown }).fetch !== "function")
+    (!WACRM_DELIVERY_ACTIVATION_REVIEWED ||
+      readServerConfigValue(env, "WACRM_OUTBOX_CONTRACT") !== "messages-v1-reviewed")
   ) {
-    return { ...summary, reason: "wacrm_binding_unverified" };
+    return { ...summary, reason: "wacrm_activation_unverified" };
   }
   let client: RpcClient;
   try {
@@ -550,8 +488,8 @@ export async function handleNotificationOutboxAdminRequest(
     return json(
       {
         ok: true,
-        configured: cfg.ok && WACRM_BOUND_CONTRACT_VERIFIED,
-        configStatus: cfg.ok ? "wacrm_binding_unverified" : cfg.reason,
+        configured: cfg.ok && WACRM_DELIVERY_ACTIVATION_REVIEWED,
+        configStatus: cfg.ok ? "wacrm_activation_unverified" : cfg.reason,
         counts,
         events: rows,
       },

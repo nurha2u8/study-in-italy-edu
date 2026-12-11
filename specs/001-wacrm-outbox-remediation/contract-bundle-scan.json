@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-12",
+  "clientJsFiles": 81,
+  "matches": [],
+  "generatedWacrmBindings": 0,
+  "payloadKeys": [
+    "to",
+    "type",
+    "template.name",
+    "template.language"
+  ],
+  "liveWacrmRequestsPerformed": 0
+}

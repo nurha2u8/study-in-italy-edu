@@ -24,3 +24,20 @@ Unique document event partial index; recipient PK; history(event_id,occurred_at,
 
 ## Operational readiness projection
 20261212000002 adds notification_active_recipient_registry_v2(): stable service-only read of active registry UUID/status, ordered LIMIT21. No new entity, fields, history write or backfill; existing private table ACLs remain unchanged. Adapter requires exactly 1–20 configured active UUIDs before claims. Current identity parity reads only id/role/active from existing D1/Supabase staff; no phone or password data is queried or copied.
+
+## Task12F.3.4 compatibility constraints
+No repository schema migration or remote database write in this task. Existing notification_recipients.state remains pending/accepted/transient_failure/permanent_failure. Observed ambiguous send results use permanent_failure as a non-retryable review hold with wacrm_timeout/network_error/invalid_response/missing_message_id/provider_rejected; long/invalid Retry-After uses wacrm_permanent_429. These already satisfy accepted SQL error constraints. No reference/phone/response-body persistence added. New durable ambiguous state, request reservation identity, restart-safe send_started disposition and long retry not-before controls are proposals only, requiring separate reviewed forward-only migration and synthetic verification. All existing retention/cancellation/UUID/lease/cycle constraints remain authoritative.
+
+## Canonical contract fields introduced by Task12F.3.4
+These are TypeScript/wire or PROPOSED capability-core fields, never assertions about applied PostgreSQL columns.
+
+| Field | Constraint and source |
+|---|---|
+| WacrmAcceptance.internalMessageId | Required UUID-shaped data.message_id; ephemeral only, no local notification-history persistence. src/lib/wacrm-message-contract.ts. |
+| WacrmAcceptance.messageId | Required data.whatsapp_message_id, visible ASCII length1..512, ephemeral only; accepted only with HTTP201 and both references. Same source. |
+| StaffNotificationRequest.recipient_id | PROPOSED permanent random lowercase UUIDv4; exact existing registry/private mapping projection, no phone-derived identity. design-redesign/wacrm-contract-patch/staff-notification-capability.ts. |
+| StaffNotificationRequest.request_id | PROPOSED opaque random lowercase UUIDv4; immutable per event-recipient across cycles; exact body keys recipient_id/request_id only. Same core source. Durable local persistence is T036, not implemented. |
+| StaffNotificationTemplate.version | PROPOSED64 lowercase hex characters, digest of immutable approved generic template snapshot; passed to reserve from the same snapshot used to send, no second config read. Same core source. |
+| NotificationReservation.state | PROPOSED reserved/accepted/in_flight/ambiguous/conflict; no in-flight expiry-to-resend. Core dependency contract/model only, real private store/schema/retention remain T036. |
+
+Read-only accepted replay for an active matching recipient precedes current-template availability; returns original references without reserving or sending. New reservation requires APPROVED exact fixed server template and its version. Ordinary local requeue increments only parent cycle and never resets accepted/permanent_failure recipient state (verified with source-backed isolated SQL).

@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-12",
+  "baseline": "241bd7b687a555be20b9cea8b1cc8635c1e96804",
+  "checks": {
+    "typescript": {
+      "status": "PASS",
+      "exit": 0,
+      "command": "npx tsc --noEmit"
+    },
+    "lint": {
+      "status": "PASS",
+      "exit": 0,
+      "errors": 0,
+      "existingWarnings": 7
+    },
+    "focused": {
+      "status": "PASS",
+      "exit": 0,
+      "files": 4,
+      "tests": 76,
+      "skipped": 0,
+      "workers": 1,
+      "includes": "actual source-backed SQL requeue/uncertainty hold verification"
+    },
+    "full": {
+      "status": "PASS",
+      "exit": 0,
+      "files": 47,
+      "tests": 477,
+      "skipped": 0,
+      "workers": 2
+    },
+    "build": {
+      "status": "PASS",
+      "exit": 0,
+      "deployed": false
+    },
+    "clientScan": {
+      "status": "PASS",
+      "javascriptFiles": 81,
+      "matches": 0
+    },
+    "unappliedWacrmPatch": {
+      "status": "PASS",
+      "gitApplyCheckExit": 0,
+      "applied": false
+    },
+    "specKit": {
+      "status": "PASS assessment",
+      "functionalRequirements": 15,
+      "successCriteria": 5,
+      "userStories": 4,
+      "constitutionPrinciples": 7,
+      "coveragePercent": 100,
+      "remainingTasks": [
+        "T036",
+        "T037"
+      ],
+      "globallyConverged": false
+    },
+    "review": {
+      "runs": 2,
+      "status": "completed",
+      "initialMinorFindings": 3,
+      "initialUnverifiedConcerns": 1,
+      "followupConfirmedFindings": 0,
+      "followupUnverifiedConcerns": 3,
+      "disposition": "Verified minor issues fixed; initial requeue concern refuted against actual SQL and isolated test; follow-up concerns locally hardened with regressions. No endless review loop."
+    }
+  },
+  "sourceMatch": "PASS — owner-reported Render screenshot commit equals repository/fetched main; ZIP contract matches",
+  "currentLiveRenderRevision": "NOT VERIFIED",
+  "activation": "BLOCKED — hard gate false; durable reservation, narrow endpoint/store and owner provisioning/approval outstanding",
+  "retentionAndSchema": "No remote DB/schema change; accepted evidence unchanged",
+  "preservation": {
+    "protectedPaths": 24,
+    "untrackedReports": 14,
+    "originalAdoptionAndChecklists": 8,
+    "tempFiles": 2,
+    "changed": 0
+  },
+  "intermediateFailure": "One concurrent focused run exceeded existing 60-second SQL beforeAll limit, skipping two SQL tests; final single-worker focused run passes all 76, full final run all 477. No weakened timeout/assertion.",
+  "prohibitedActions": {
+    "liveWacrmRequests": 0,
+    "whatsAppMessages": 0,
+    "deployments": 0,
+    "remoteDatabaseWrites": 0,
+    "secretChanges": 0,
+    "driveOperations": 0
+  }
+}
