@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { signSessionToken } from "./portal-api";
+import { MAX_DOCUMENT_UPLOAD_REQUEST_BYTES, MAX_STUDENT_DOCUMENT_BYTES } from "./student-documents";
 import { handleStudentDocumentsApiRequest } from "./student-documents-api";
 
 const TEST_ENV = {
@@ -403,5 +404,199 @@ describe("Task 12F.2 Student Documents & Personal Google Drive Upload", () => {
     expect(adminRes?.headers.get("Cache-Control")).toBe("private, no-store");
     expect(adminRes?.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(adminRes?.headers.get("Content-Type")).toBe("application/pdf");
+  });
+
+  it("enforces upload body-size limits, stream caps, Content-Length validation, single-file rule, and malformed multipart rejection", async () => {
+    // 1. Request exceeds total-body limit via Content-Length (rejected before reading stream)
+    const cookieTotal = await makeStudentCookie("EB-STU-LIMIT-1");
+    const overTotalRes = await handleStudentDocumentsApiRequest(
+      new Request("https://it.alii.uk/api/portal/documents/upload", {
+        method: "POST",
+        headers: {
+          cookie: cookieTotal,
+          "content-type": "multipart/form-data; boundary=----testboundary",
+          "content-length": String(MAX_DOCUMENT_UPLOAD_REQUEST_BYTES + 1),
+        },
+        body: "placeholder",
+      }),
+      TEST_ENV,
+    );
+    expect(overTotalRes?.status).toBe(413);
+
+    // 2. Individual file exceeds 10 MiB limit (even when total multipart is <= MAX_DOCUMENT_UPLOAD_REQUEST_BYTES)
+    const cookieFile = await makeStudentCookie("EB-STU-LIMIT-2");
+    const oversizedPdf = new Uint8Array(MAX_STUDENT_DOCUMENT_BYTES + 1024);
+    oversizedPdf.set(PDF_BYTES, 0);
+    const overFileRes = await handleStudentDocumentsApiRequest(
+      makeUploadRequest({
+        cookie: cookieFile,
+        filename: "huge.pdf",
+        mimeType: "application/pdf",
+        bytes: oversizedPdf,
+      }),
+      TEST_ENV,
+    );
+    expect(overFileRes?.status).toBe(413);
+
+    // 3. Missing Content-Length with oversized streamed body (must abort mid-stream at 413)
+    const cookieStream = await makeStudentCookie("EB-STU-LIMIT-3");
+    let chunksPulled = 0;
+    const oversizedStream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksPulled++;
+        if (chunksPulled > 25) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(new Uint8Array(512 * 1024)); // 512 KiB chunks -> > 10.25 MiB at chunk 21
+      },
+    });
+    const streamRes = await handleStudentDocumentsApiRequest(
+      new Request("https://it.alii.uk/api/portal/documents/upload", {
+        method: "POST",
+        headers: {
+          cookie: cookieStream,
+          "content-type": "multipart/form-data; boundary=----streamboundary",
+        },
+        body: oversizedStream,
+        duplex: "half",
+      } as RequestInit),
+      TEST_ENV,
+    );
+    expect(streamRes?.status).toBe(413);
+    expect(chunksPulled).toBeLessThan(25);
+
+    // 4a. Incorrect non-numeric Content-Length -> 400
+    const badLenRes = await handleStudentDocumentsApiRequest(
+      new Request("https://it.alii.uk/api/portal/documents/upload", {
+        method: "POST",
+        headers: {
+          cookie: cookieStream,
+          "content-type": "multipart/form-data; boundary=----b",
+          "content-length": "not-a-number",
+        },
+        body: "abc",
+      }),
+      TEST_ENV,
+    );
+    expect(badLenRes?.status).toBe(400);
+
+    // 4b. Spoofed small Content-Length with oversized streamed body -> 413
+    const spoofedStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < 22; i++) {
+          controller.enqueue(new Uint8Array(512 * 1024));
+        }
+        controller.close();
+      },
+    });
+    const spoofedReq = new Request("https://it.alii.uk/api/portal/documents/upload", {
+      method: "POST",
+      headers: {
+        cookie: cookieStream,
+        "content-type": "multipart/form-data; boundary=----spoof",
+      },
+      body: spoofedStream,
+      duplex: "half",
+    } as RequestInit);
+    // Inject spoofed small content-length via headers override wrapper
+    const spoofedWithHeader = new Request(spoofedReq, {
+      headers: {
+        cookie: cookieStream,
+        "content-type": "multipart/form-data; boundary=----spoof",
+        "content-length": "128",
+      },
+    });
+    const spoofedRes = await handleStudentDocumentsApiRequest(spoofedWithHeader, TEST_ENV);
+    expect(spoofedRes?.status).toBe(413);
+
+    // 5. Multiple file parts rejected
+    const cookieMulti = await makeStudentCookie("EB-STU-LIMIT-5");
+    const multiForm = new FormData();
+    multiForm.set("category", "identity");
+    multiForm.append("file", new File([PDF_BYTES], "a.pdf", { type: "application/pdf" }));
+    multiForm.append("extraFile", new File([PNG_BYTES], "b.png", { type: "image/png" }));
+    const multiRes = await handleStudentDocumentsApiRequest(
+      new Request("https://it.alii.uk/api/portal/documents/upload", {
+        method: "POST",
+        headers: { cookie: cookieMulti },
+        body: multiForm,
+      }),
+      TEST_ENV,
+    );
+    expect(multiRes?.status).toBe(400);
+
+    // 6. Malformed multipart input -> 400
+    const malformedRes = await handleStudentDocumentsApiRequest(
+      new Request("https://it.alii.uk/api/portal/documents/upload", {
+        method: "POST",
+        headers: {
+          cookie: cookieMulti,
+          "content-type": "multipart/form-data; boundary=----brokenboundary",
+        },
+        body: "not-a-valid-multipart-payload",
+      }),
+      TEST_ENV,
+    );
+    expect(malformedRes?.status).toBe(400);
+  });
+
+  it("enforces student ownership on GET /api/portal/documents and single-use OAuth state without returning tokens", async () => {
+    const cookieA = await makeStudentCookie("EB-STU-OWN-A");
+    const crossList = await handleStudentDocumentsApiRequest(
+      new Request("https://it.alii.uk/api/portal/documents?studentId=EB-STU-OWN-B", {
+        headers: { cookie: cookieA },
+      }),
+      TEST_ENV,
+    );
+    expect(crossList?.status).toBe(403);
+
+    const adminCookie = await makeAdminCookie();
+    const startRes = await handleStudentDocumentsApiRequest(
+      new Request("https://it.alii.uk/api/portal/admin/google-drive/oauth/start", {
+        headers: { cookie: adminCookie },
+      }),
+      {
+        ...TEST_ENV,
+        GOOGLE_REDIRECT_URI: "https://it.alii.uk/api/portal/admin/google-drive/oauth/callback",
+      },
+    );
+    expect(startRes?.status).toBe(200);
+    const setCookie = startRes?.headers.get("Set-Cookie") ?? "";
+    const stateMatch = setCookie.match(/eb_gdrive_oauth_state=([^;]+)/);
+    expect(stateMatch?.[1]).toBeTruthy();
+
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          access_token: "ya29.never-return-me",
+          refresh_token: "1//never-return-me",
+          expires_in: 3600,
+          scope: "https://www.googleapis.com/auth/drive.file",
+        }),
+        { status: 200 },
+      ),
+    ) as typeof fetch;
+
+    const cbRes = await handleStudentDocumentsApiRequest(
+      new Request(
+        `https://it.alii.uk/api/portal/admin/google-drive/oauth/callback?state=${stateMatch![1]}&code=auth-code-123`,
+        {
+          headers: {
+            cookie: `${adminCookie}; eb_gdrive_oauth_state=${stateMatch![1]}`,
+          },
+        },
+      ),
+      {
+        ...TEST_ENV,
+        GOOGLE_REDIRECT_URI: "https://it.alii.uk/api/portal/admin/google-drive/oauth/callback",
+      },
+    );
+    expect(cbRes?.status).toBe(200);
+    expect(cbRes?.headers.get("Set-Cookie")).toContain("Max-Age=0");
+    const cbBody = await cbRes?.json();
+    expect(cbBody.hasRefreshToken).toBe(true);
+    expect(JSON.stringify(cbBody)).not.toContain("ya29.never-return-me");
+    expect(JSON.stringify(cbBody)).not.toContain("1//never-return-me");
   });
 });

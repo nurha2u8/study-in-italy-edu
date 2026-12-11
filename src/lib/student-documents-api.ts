@@ -14,9 +14,13 @@ import {
 } from "./google-drive";
 import { parseSessionCookie, verifySessionToken } from "./portal-api";
 import { checkRateLimit, SECURITY_TIERS } from "./rate-limiter";
+import { readLimitedBody, RequestBodyError } from "./request-security";
+import { getServerEnv } from "./server-env";
 import {
   DocumentValidationError,
   isAllowedDocumentCategory,
+  MAX_DOCUMENT_UPLOAD_REQUEST_BYTES,
+  sanitizeDocumentFilename,
   validateUploadedDocumentFile,
 } from "./student-documents";
 import { createSupabaseServerClient, SupabaseConfigError } from "./supabase-server";
@@ -116,9 +120,30 @@ export async function handleStudentDocumentsApiRequest(
       );
     }
 
+    const contentType = request.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("multipart/form-data")) {
+      return json({ ok: false, error: "Content-Type must be multipart/form-data." }, 400);
+    }
+
+    let limitedBody: ArrayBuffer;
+    try {
+      limitedBody = await readLimitedBody(request, MAX_DOCUMENT_UPLOAD_REQUEST_BYTES, 20_000);
+    } catch (err) {
+      if (err instanceof RequestBodyError) {
+        return json({ ok: false, error: err.message }, err.status);
+      }
+      return json({ ok: false, error: "Invalid request body." }, 400);
+    }
+
     let formData: FormData;
     try {
-      formData = await request.formData();
+      const boundedHeaders = new Headers({ "content-type": contentType });
+      const boundedRequest = new Request(request.url, {
+        method: "POST",
+        headers: boundedHeaders,
+        body: limitedBody,
+      });
+      formData = await boundedRequest.formData();
     } catch {
       return json({ ok: false, error: "Invalid multipart form-data request." }, 400);
     }
@@ -131,6 +156,16 @@ export async function handleStudentDocumentsApiRequest(
     const rawCategory = String(formData.get("category") ?? "").trim().toLowerCase();
     if (!isAllowedDocumentCategory(rawCategory)) {
       return json({ ok: false, error: "Invalid document category." }, 400);
+    }
+
+    let filePartCount = 0;
+    for (const [, entry] of formData.entries()) {
+      if (typeof entry !== "string" && typeof entry.arrayBuffer === "function") {
+        filePartCount++;
+      }
+    }
+    if (filePartCount > 1) {
+      return json({ ok: false, error: "Only one file may be uploaded per request." }, 400);
     }
 
     const fileEntry = formData.get("file");
@@ -381,7 +416,7 @@ export async function handleStudentDocumentsApiRequest(
         status: 200,
         headers: {
           "Content-Type": doc.mime_type,
-          "Content-Disposition": `inline; filename="${doc.original_filename}"`,
+          "Content-Disposition": `inline; filename="${sanitizeDocumentFilename(doc.original_filename)}"`,
           "Cache-Control": "private, no-store",
           "X-Content-Type-Options": "nosniff",
         },
@@ -405,6 +440,13 @@ export async function handleStudentDocumentsApiRequest(
       const { clientId } = resolveGoogleOAuthClientConfig(env);
       const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
       const redirectUri = `${url.origin}/api/portal/admin/google-drive/oauth/callback`;
+      const configuredRedirect =
+        (env && typeof env["GOOGLE_REDIRECT_URI"] === "string"
+          ? (env["GOOGLE_REDIRECT_URI"] as string)
+          : getServerEnv("GOOGLE_REDIRECT_URI"))?.trim() ?? "";
+      if (configuredRedirect && configuredRedirect !== redirectUri) {
+        return json({ ok: false, error: "OAuth redirect URI mismatch." }, 400);
+      }
       const forceConsent = url.searchParams.get("consent") === "1";
       const authUrl = buildGoogleOAuthAuthorizeUrl({
         clientId,
@@ -432,23 +474,42 @@ export async function handleStudentDocumentsApiRequest(
     if (!session) return json({ ok: false, error: "Unauthorized" }, 401);
     if (session.role !== "admin") return json({ ok: false, error: "Forbidden" }, 403);
 
+    const isHttps = url.protocol === "https:";
+    const clearStateCookie = `${OAUTH_STATE_COOKIE}=; HttpOnly; Path=/api/portal/admin/google-drive/oauth; SameSite=Lax; Max-Age=0${isHttps ? "; Secure" : ""}`;
+    const jsonClearState = (data: unknown, status: number) =>
+      new Response(JSON.stringify(data), {
+        status,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Set-Cookie": clearStateCookie,
+        },
+      });
+
     const stateParam = url.searchParams.get("state") ?? "";
     const codeParam = url.searchParams.get("code") ?? "";
     const stateCookie = parseCookieValue(request, OAUTH_STATE_COOKIE) ?? "";
     if (!stateParam || !stateCookie || stateParam !== stateCookie || !codeParam) {
-      return json({ ok: false, error: "Invalid or expired OAuth state." }, 400);
+      return jsonClearState({ ok: false, error: "Invalid or expired OAuth state." }, 400);
     }
 
     try {
       const { clientId, clientSecret } = resolveGoogleOAuthClientConfig(env);
       const redirectUri = `${url.origin}/api/portal/admin/google-drive/oauth/callback`;
+      const configuredRedirect =
+        (env && typeof env["GOOGLE_REDIRECT_URI"] === "string"
+          ? (env["GOOGLE_REDIRECT_URI"] as string)
+          : getServerEnv("GOOGLE_REDIRECT_URI"))?.trim() ?? "";
+      if (configuredRedirect && configuredRedirect !== redirectUri) {
+        return jsonClearState({ ok: false, error: "OAuth redirect URI mismatch." }, 400);
+      }
       const exchanged = await exchangeGoogleOAuthCode({
         code: codeParam,
         clientId,
         clientSecret,
         redirectUri,
       });
-      return json(
+      return jsonClearState(
         {
           ok: true,
           scope: exchanged.scope,
@@ -458,7 +519,7 @@ export async function handleStudentDocumentsApiRequest(
         200,
       );
     } catch {
-      return json({ ok: false, error: "Google OAuth code exchange failed." }, 502);
+      return jsonClearState({ ok: false, error: "Google OAuth code exchange failed." }, 502);
     }
   }
 

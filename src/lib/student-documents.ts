@@ -1,4 +1,7 @@
 export const MAX_STUDENT_DOCUMENT_BYTES = 10 * 1024 * 1024; // 10 MiB
+export const MAX_MULTIPART_OVERHEAD_BYTES = 256 * 1024; // 256 KiB for boundaries and metadata fields
+export const MAX_DOCUMENT_UPLOAD_REQUEST_BYTES =
+  MAX_STUDENT_DOCUMENT_BYTES + MAX_MULTIPART_OVERHEAD_BYTES;
 
 export const ALLOWED_DOCUMENT_CATEGORIES = [
   "academic",
