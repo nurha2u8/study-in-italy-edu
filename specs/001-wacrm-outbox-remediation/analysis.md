@@ -213,3 +213,18 @@ This is a scoped T051 source/tooling/documentation consistency review, not a fre
 | Full Supabase extension/history acceptance | BLOCKED | No engine, stack, migrations, real pgvector/history or full-platform 063/064 verification. Previous focused tests remain historical. |
 
 This is a scoped readiness/source/documentation consistency update, not a fresh full-feature analyze/converge or application test/build certificate. The new [report](../../design-redesign/T051-WINDOWS-RUNTIME-READINESS.md) and WACRM report/runbook/JSON distinguish current observations, official requirements, conditional future instructions and owner-controlled blockers. No architecture, retention, recipient, RPC, migration or activation decision changes. All prior findings, including the historical transmitted Meta 401/no observed successful provider acceptance, remain unchanged. No paid, remote, production, provider, Drive, secret or deployment action occurred. Stop after readiness.
+
+
+## Owner T054 — scoped zero-cost CI consistency review (2026-12-12)
+
+| Finding | Status | Evidence / consequence |
+|---|---|---|
+| Study public standard compute | PASS eligibility only | API 200 confirms public/User owner, active workflow and two failed historical runs; GitHub documents free standard-public compute. Artifact storage/access/source transfer are separate gates. |
+| WACRM visibility/Actions/access | NOT VERIFIED | Unauthenticated repo/workflow/run 404; no usable CLI/token/credential helper auth. Do not infer private/absent/zero usage. |
+| Private compute and required artifact cost | BLOCKED | Account plan/December 2026 usage/summary 401; actual remaining balance/current-cycle/hard stop/storage entitlement unknown. Published Free allowance is not account-specific evidence. |
+| Runner/CLI approach | DESIGN ONLY | ubuntu-24.04 standard Docker preferred, exact WACRM 2.113.0/Study 3.6.0 and TOML/locks unchanged; no hosted execution or native-version experiment. |
+| Source publication / dispatch | BLOCKED | Supplied Study SHA unavailable via public API 422; WACRM 404; no push approval or authenticated dispatch. Manual workflow must exist on default branch. No new executable workflow. |
+| Full replay/notification/Drive acceptance | NOT RUN / NOT VERIFIED | No job, SQL, real extension/history or full-platform test; current native harness cannot certify full stack. Preserve original limitations. |
+| Task registry | PASS | 53 prior unique declarations through T053 inspected; new T054 assigned once and unchecked; old tasks unchanged. |
+
+This scoped source/documentation review is not a fresh whole-feature analyze/converge, test/build or migration acceptance certificate. See [T054 report](../../design-redesign/T054-GITHUB-ACTIONS-READINESS.md), WACRM audit/design/JSON for observed APIs, published rules, estimates and blockers. No production, remote Supabase, billing/visibility/secret, provider/Drive or deployment action; no push/workflow execution. Current task stops at verified zero-cost/access boundary. Historical tests/security findings, separate databases and privacy/retention/recipient decisions stay intact.
