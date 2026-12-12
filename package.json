@@ -13,8 +13,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "node scripts/run-tests.mjs run",
+    "test:watch": "node scripts/run-tests.mjs",
     "portal:credentials:migrate": "node scripts/migrate-portal-credentials.mjs"
   },
   "overrides": {

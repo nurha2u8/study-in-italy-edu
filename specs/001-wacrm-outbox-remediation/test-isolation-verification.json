@@ -1,0 +1,348 @@
+{
+  "task": "12F.3.6.1",
+  "date": "2026-12-12",
+  "timeZone": "Asia/Dhaka",
+  "studyEvidenceCommit": "57bae8df9d71d9f328a5a5328533dd6306aecfe2",
+  "source": {
+    "studyBase": "57bae8df9d71d9f328a5a5328533dd6306aecfe2",
+    "wacrmBase": "921b7db76b07ee693ec3a85f2248f0928bab3da7"
+  },
+  "guard": {
+    "defaultExternalAccess": false,
+    "inheritedProviderSettingsRemoved": true,
+    "forceTestMode": true,
+    "directVitestProtected": true,
+    "nodeDescendantsPreloaded": true,
+    "knownLiveProvidersAlwaysDenied": true,
+    "externalOptIn": [
+      "TEST_ALLOW_EXTERNAL_NETWORK=1",
+      "TEST_EXTERNAL_HOSTS exact allowlist"
+    ],
+    "unexpectedRequestsFailTestsAndTeardown": true,
+    "osFirewall": false
+  },
+  "review": {
+    "tool": "CodeRabbit",
+    "completed": true,
+    "findings": {
+      "study": {
+        "major": 1,
+        "minor": 1,
+        "unverified": 1
+      },
+      "wacrm": {
+        "major": 1,
+        "minor": 1,
+        "unverified": 3
+      }
+    },
+    "resolved": [
+      "Node numeric-port coercion before IPC exemption",
+      "Validated 127.0.0.0/8 local socket handling",
+      "Final afterAll inspection with stack hook ordering"
+    ],
+    "regressions": "Native deny-before-DNS; sentinel IPC/loopback; nested Vitest caught-afterAll must fail",
+    "unverifiedDisposition": [
+      "Direct Vitest propagates NODE_OPTIONS and passed child test without launcher",
+      "Node engines >=22.12; Node20 is unsupported",
+      "WACRM setup supplies synthetic encryption/signature fixtures before test import; focused and full suites pass"
+    ],
+    "developmentFindingsResolved": [
+      "Plural notification activation flag scrub coverage regression caught and fixed",
+      "Next.js ProcessEnv.NODE_ENV required typing corrected with Partial fixture overrides"
+    ]
+  },
+  "incident": {
+    "historicalRealMetaRequests": 1,
+    "historicalResponse": 401,
+    "historicalProviderAcceptanceObserved": false,
+    "historicalOfflineRerunPassed": true,
+    "originalEvidenceChanged": false,
+    "currentVerificationUsesSyntheticValuesOnly": true,
+    "pastedProductionSecretsUsed": false
+  },
+  "preservation": {
+    "manifestFiles": 5544,
+    "mismatches": []
+  },
+  "browserScan": {
+    "study": {
+      "files": 81,
+      "matches": []
+    },
+    "wacrm": {
+      "files": 65,
+      "matches": []
+    }
+  },
+  "infrastructure": {
+    "T045": "BLOCKED",
+    "T046": "BLOCKED",
+    "T047": "BLOCKED",
+    "reason": "Dedicated isolated WACRM staging project/service/configuration not supplied; newly supplied identities are excluded production",
+    "productionTargetsNotUsed": [
+      "gwazbigafcwvulorfgnm",
+      "wp.alii.uk"
+    ],
+    "remoteAcceptance": "NOT VERIFIED"
+  },
+  "boundaries": {
+    "databaseConnections": 0,
+    "sqlApplied": 0,
+    "deployments": 0,
+    "secretChanges": 0,
+    "cronChanges": 0,
+    "liveProviderCallsObserved": 0,
+    "realWhatsAppSends": 0,
+    "realDriveUploads": 0,
+    "pushes": 0
+  },
+  "checks": {
+    "study": {
+      "full": {
+        "exit": 0,
+        "files": 49,
+        "tests": 492,
+        "skipped": 0,
+        "pglite": true
+      },
+      "additionalScriptGate": {
+        "exit": 0,
+        "files": 1,
+        "tests": 1
+      },
+      "seatAlertFinal": {
+        "exit": 0,
+        "files": 1,
+        "tests": 36
+      },
+      "directVitestWithLeakedSyntheticEnvironment": {
+        "exit": 0,
+        "files": 3,
+        "tests": 44
+      },
+      "finalSafety": {
+        "exit": 0,
+        "files": 2,
+        "tests": 10
+      },
+      "lint": {
+        "exit": 0,
+        "errors": 0,
+        "existingWarnings": 7,
+        "changedSource": 0
+      },
+      "build": {
+        "exit": 0
+      },
+      "typecheck": {
+        "exit": 0
+      }
+    },
+    "wacrm": {
+      "full": {
+        "exit": 0,
+        "files": 168,
+        "tests": 1842,
+        "skipped": 0
+      },
+      "lint": {
+        "exit": 0,
+        "errors": 0,
+        "existingWarnings": 40,
+        "changedSource": 0
+      },
+      "typecheck": {
+        "exit": 0
+      },
+      "build": {
+        "exit": 0
+      }
+    }
+  },
+  "logs": [
+    {
+      "name": "study-full",
+      "bytes": 1294,
+      "sha256": "142f5897b7b6284e6828f335c6e555822debd08f9db6cde600a9bdca12bbc745"
+    },
+    {
+      "name": "study-full-final",
+      "bytes": 1378,
+      "sha256": "8d73c7b5e975c75d6b4768454880665b6487ff2038666a472caf6efe08f50164"
+    },
+    {
+      "name": "study-types",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "study-types-final",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "study-types-complete",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "study-lint",
+      "bytes": 1700,
+      "sha256": "40c230588c5deaf52fe2a168bc3e629d45660096d4f7a7da1f4f30513f582c49"
+    },
+    {
+      "name": "study-changed-lint",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "study-extra-lint",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "study-direct",
+      "bytes": 548,
+      "sha256": "11757a4eb4b5bede5b526eedbebc71ac22254e0f42ee584082c5805ee6486b76"
+    },
+    {
+      "name": "study-safety-final",
+      "bytes": 548,
+      "sha256": "3463b7d5acd6cb9b566b7e20bb87891173205c855ca636bb6175fd8ee7dde1dd"
+    },
+    {
+      "name": "study-seat-alert-final",
+      "bytes": 547,
+      "sha256": "d1f0520a8478cc9b3454197d959678287da19828c0f88362d191310a4bce60c9"
+    },
+    {
+      "name": "study-script-gates",
+      "bytes": 542,
+      "sha256": "0d64baddd9200202ad624b5353290c5b713d0886591587c0ca2789746abdc18a"
+    },
+    {
+      "name": "study-build",
+      "bytes": 31555,
+      "sha256": "6c04c09a7b674bde5f01e5ddd7ed7e0ba385bbbcdbae668fb5ce4db2a70913d3"
+    },
+    {
+      "name": "wacrm-full",
+      "bytes": 898,
+      "sha256": "c463300d6fd925cc0f42a6e0f224a2e53a0b3d28e2226219b1422d100cb99f4b"
+    },
+    {
+      "name": "wacrm-full-final",
+      "bytes": 971,
+      "sha256": "4dc8eea7c616ee45459fdbe896b9fd322a22c80b94889ccadab146b9ae431080"
+    },
+    {
+      "name": "wacrm-types",
+      "bytes": 1961,
+      "sha256": "2a2f8ac41585770b58bdf6641ffb1bbcf1bad04852dccc91b7db9a4978cb50ea"
+    },
+    {
+      "name": "wacrm-types-final",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "wacrm-types-postreview",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "wacrm-lint",
+      "bytes": 9146,
+      "sha256": "dcae866612db4a43fcc0487eb94fb7d1fe4d4f385494d694cb7d42794efb8b54"
+    },
+    {
+      "name": "wacrm-changed-lint",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "wacrm-build",
+      "bytes": 4451,
+      "sha256": "ec3b713a73be6f1c92fe4eced1ecb7c37e1ddc8a7726355a073bd39ead1eeec8"
+    }
+  ],
+  "verificationNotes": [
+    "Full suites re-executed after native-port/loopback/afterAll guard fixes",
+    "Study standalone script gate added after full suite discovery; separately passed 1 test, plus 36 seat-alert tests after remaining spies became explicit mocks",
+    "Initial WACRM typecheck exited2 for new test fixture types; corrected final typecheck exited0",
+    "Builds use temporary offline imports and synthetic WACRM config; no application production entry point imports test tooling",
+    "Current full-suite pass includes unexpected-request counters in test and final teardown; no unexpected provider egress observed; no packet-capture or OS firewall claim"
+  ],
+  "implementationReview": {
+    "study-in-italy-edu": {
+      "files": [
+        "docs/TEST-NETWORK-ISOLATION.md",
+        "package.json",
+        "scripts/run-tests.mjs",
+        "scripts/test-isolation.d.mts",
+        "scripts/test-isolation.mjs",
+        "scripts/test-preload.mjs",
+        "scripts/test_all_images.mjs",
+        "scripts/test_candidate_images.mjs",
+        "scripts/test_img_urls.mjs",
+        "src/lib/seat-alerts-api.test.ts",
+        "src/test/network-isolation-browser.test.ts",
+        "src/test/network-isolation.test.ts",
+        "src/test/network-scripts.test.ts",
+        "src/test/setup.ts",
+        "vitest.config.ts"
+      ],
+      "bytes": 29934,
+      "secretMatches": 0
+    },
+    "wacrm": {
+      "files": [
+        "docs/TEST-NETWORK-ISOLATION.md",
+        "package.json",
+        "scripts/run-tests.mjs",
+        "scripts/test-isolation.d.mts",
+        "scripts/test-isolation.mjs",
+        "scripts/test-preload.mjs",
+        "src/test/isolation.ts",
+        "src/test/network-isolation.test.ts",
+        "vitest.config.ts"
+      ],
+      "bytes": 24660,
+      "secretMatches": 0
+    }
+  },
+  "stagedFiles": {
+    "study-in-italy-edu": [
+      "design-redesign/TASK-12F.3.6.1-TEST-ISOLATION.md",
+      "docs/TEST-NETWORK-ISOLATION.md",
+      "package.json",
+      "scripts/run-tests.mjs",
+      "scripts/test-isolation.d.mts",
+      "scripts/test-isolation.mjs",
+      "scripts/test-preload.mjs",
+      "scripts/test_all_images.mjs",
+      "scripts/test_candidate_images.mjs",
+      "scripts/test_img_urls.mjs",
+      "specs/001-wacrm-outbox-remediation/test-isolation-verification.json",
+      "src/lib/seat-alerts-api.test.ts",
+      "src/test/network-isolation-browser.test.ts",
+      "src/test/network-isolation.test.ts",
+      "src/test/network-scripts.test.ts",
+      "src/test/setup.ts",
+      "vitest.config.ts"
+    ],
+    "wacrm": [
+      "docs/TEST-NETWORK-ISOLATION.md",
+      "docs/test-isolation-verification.json",
+      "package.json",
+      "scripts/run-tests.mjs",
+      "scripts/test-isolation.d.mts",
+      "scripts/test-isolation.mjs",
+      "scripts/test-preload.mjs",
+      "src/test/isolation.ts",
+      "src/test/network-isolation.test.ts",
+      "vitest.config.ts"
+    ]
+  }
+}

@@ -1,3 +1,5 @@
+import "./test-preload.mjs";
+if (process.env.TEST_ALLOW_EXTERNAL_NETWORK !== "1") throw new Error("Image network tests require explicit TEST_ALLOW_EXTERNAL_NETWORK and TEST_EXTERNAL_HOSTS opt-in");
 import https from 'https';
 
 // A curated collection of VERIFIED, tested working Unsplash architecture, university & campus photos
