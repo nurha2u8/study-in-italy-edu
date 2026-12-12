@@ -277,9 +277,9 @@ export function Navigation({ config }: { config?: NavigationConfig }) {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 font-display text-base font-bold leading-tight text-primary whitespace-nowrap shrink-0" aria-label="Euro-Bangla Home">
             <img src={logo} alt="" width={36} height={36} className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-white object-contain shadow-xs border border-slate-200" />
-            <div className="flex flex-col leading-tight hidden sm:block">
+            <div className="hidden sm:flex flex-col leading-tight">
               <span className="text-sm font-extrabold tracking-tight text-slate-900">Euro-<span className="text-emerald-600">Bangla</span></span>
-              <span className="text-[9px] font-semibold text-slate-500 tracking-tight">Student Helpline</span>
+              <span className="text-[10px] font-semibold text-slate-500 tracking-tight">Student Helpline</span>
             </div>
           </Link>
 

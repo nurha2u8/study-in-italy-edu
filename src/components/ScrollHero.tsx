@@ -1,244 +1,227 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import fallbackHeroImg from "@/assets/hero-italy.jpg";
 import { HERO_MEDIA } from "@/data/editorial-assets";
+import { bySlug, universities } from "@/data/universities";
+import { UniversalSearchBar } from "@/components/UniversalSearchBar";
 import { fullCmsQuery, resolvePageHeroConfig } from "@/lib/admin-cms";
+import { ArrowRight, Calendar } from "@/components/Icons";
 import {
-  GraduationCap,
-  ArrowRight,
-  Building2,
-  Coins,
-  ShieldCheck,
-  BookOpen,
-} from "@/components/Icons";
-import { motion } from "motion/react";
+  callAnchorId,
+  classifyDeadline,
+  daysLeft,
+  deadlineInstant,
+  decodeHtmlEntities,
+  formatDeadlineDate,
+  resolveCanonicalUniversitySlug,
+  type CallRow,
+} from "@/lib/deadlines";
+import { useQuery } from "@tanstack/react-query";
 
 interface ScrollHeroProps {
+  calls: CallRow[];
   openCount: number;
+  closingSoonCount?: number;
   badgeText: string;
   headline: string;
   subheadline: string;
   primaryCtaText?: string;
-  secondaryCtaText?: string;
-  whatsappNumber?: string;
 }
 
-export const PILLARS = [
-  {
-    icon: Building2,
-    title: "47 Public Universities",
-    desc: "North, Central & Southern Italy",
-  },
-  {
-    icon: BookOpen,
-    title: "720+ English Programmes",
-    desc: "Bachelor's, Master's & PhD intakes",
-  },
-  {
-    icon: Coins,
-    title: "Up to 100% DSU Waiver",
-    desc: "Regional ISEE tuition waiver & grant",
-  },
-  {
-    icon: ShieldCheck,
-    title: "CIMEA, DOV & IELTS 6.0",
-    desc: "End-to-end Embassy & Universitaly",
-  },
-] as const;
+function selectNextUpcomingDeadline(calls: CallRow[]): {
+  call: CallRow;
+  universityName: string;
+  callLabel: string;
+  closeLabel: string;
+  days: number | null;
+  isUrgent: boolean;
+} | null {
+  const candidates = calls
+    .filter((c) => {
+      if (c.hidden) return false;
+      const cat = classifyDeadline(c);
+      return (cat === "closing_soon" || cat === "open") && deadlineInstant(c.close_date) !== null;
+    })
+    .sort((a, b) => (deadlineInstant(a.close_date) ?? Infinity) - (deadlineInstant(b.close_date) ?? Infinity));
+
+  const next = candidates[0];
+  if (!next) return null;
+
+  const canonicalSlug = resolveCanonicalUniversitySlug(next.university_slug);
+  const uni = bySlug(canonicalSlug);
+  const universityName = decodeHtmlEntities(next.university_name || uni?.name || next.university_slug);
+  const callLabel = decodeHtmlEntities(next.call_name || "").trim();
+  const closeLabel = formatDeadlineDate(next.close_date);
+  const remaining = daysLeft(next.close_date);
+  const isUrgent = classifyDeadline(next) === "closing_soon";
+
+  return {
+    call: next,
+    universityName,
+    callLabel,
+    closeLabel,
+    days: remaining,
+    isUrgent,
+  };
+}
 
 export function ScrollHero({
+  calls,
   openCount,
+  closingSoonCount = 0,
   badgeText,
   headline,
   subheadline,
   primaryCtaText,
-  secondaryCtaText,
 }: ScrollHeroProps) {
   const { data: cmsSnapshot } = useQuery(fullCmsQuery);
   const pageCfg = resolvePageHeroConfig("/", cmsSnapshot?.pageConfigs);
-
-  const videoRef = useRef<HTMLVideoElement | null>(null);
   const hasCustomPoster = Boolean(cmsSnapshot?.pageConfigs?.["/"]?.poster_url);
   const [posterSrc, setPosterSrc] = useState(
-    hasCustomPoster ? pageCfg.posterUrl : HERO_MEDIA.poster.src
+    hasCustomPoster ? pageCfg.posterUrl : HERO_MEDIA.poster.src,
   );
-  const [videoAvailable, setVideoAvailable] = useState(true);
-  const [videoReady, setVideoReady] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [saveDataOrMobile, setSaveDataOrMobile] = useState(false);
 
-  const effectiveEyebrow = cmsSnapshot?.pageConfigs?.["/"]?.eyebrow || badgeText || pageCfg.eyebrow;
-  const effectiveHeadline = cmsSnapshot?.pageConfigs?.["/"]?.title || headline || pageCfg.title;
-  const effectiveSubheadline = cmsSnapshot?.pageConfigs?.["/"]?.subtitle || subheadline || pageCfg.subtitle;
-  const effectivePrimaryCta = cmsSnapshot?.pageConfigs?.["/"]?.cta_label || primaryCtaText || "Explore Universities";
+  const effectiveHeadline =
+    cmsSnapshot?.pageConfigs?.["/"]?.title || headline || pageCfg.title;
+  const effectiveSubheadline =
+    cmsSnapshot?.pageConfigs?.["/"]?.subtitle || subheadline || pageCfg.subtitle;
+  const effectivePrimaryCta =
+    cmsSnapshot?.pageConfigs?.["/"]?.cta_label || primaryCtaText || "Explore Universities";
   const effectivePrimaryHref = cmsSnapshot?.pageConfigs?.["/"]?.cta_href || "/universities";
-  const effectiveVideoUrl = cmsSnapshot?.pageConfigs?.["/"]?.video_url || HERO_MEDIA.videoUrl;
-  const showVideo = pageCfg.videoEnabled && videoAvailable && !reducedMotion && !saveDataOrMobile;
 
   useEffect(() => {
     if (hasCustomPoster && pageCfg.posterUrl) setPosterSrc(pageCfg.posterUrl);
   }, [hasCustomPoster, pageCfg.posterUrl]);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", onChange);
-
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    const isNarrow = window.innerWidth < 640;
-    setSaveDataOrMobile(Boolean(conn?.saveData) || isNarrow);
-
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v || !showVideo) return;
-    if (v.readyState >= 2) {
-      setVideoReady(true);
-    }
-  }, [showVideo]);
+  const upcoming = useMemo(() => selectNextUpcomingDeadline(calls), [calls]);
 
   return (
-    <section
-      data-hero-section
-      className="relative overflow-hidden bg-[#111827] text-[#FAF9F6]"
-    >
-      <div className="relative mx-auto flex min-h-[580px] sm:min-h-[660px] lg:min-h-[720px] w-full items-end">
-        {/* Frame-1 instant poster layer (identical on SSR and client) */}
-        <img
-          src={posterSrc}
-          srcSet={!hasCustomPoster && posterSrc === HERO_MEDIA.poster.src ? HERO_MEDIA.poster.srcSet : undefined}
-          sizes="100vw"
-          onError={() => setPosterSrc(fallbackHeroImg)}
-          alt={HERO_MEDIA.poster.alt}
-          width={1376}
-          height={768}
-          fetchPriority="high"
-          decoding="sync"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-
-        {/* Smooth auto-playing looping video on desktop when motion & data allow */}
-        {showVideo && (
-          <video
-            ref={videoRef}
-            src={effectiveVideoUrl}
-            poster={posterSrc}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="metadata"
-            aria-hidden="true"
-            onCanPlay={() => {
-              if ((videoRef.current?.readyState ?? 0) >= 2) setVideoReady(true);
-            }}
-            onLoadedData={() => setVideoReady(true)}
-            onError={() => setVideoAvailable(false)}
-            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 pointer-events-none ${
-              videoReady ? "opacity-100" : "opacity-0"
-            }`}
-          />
-        )}
-
-        {/* Editorial gradient scrim */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "linear-gradient(110deg, rgba(17,24,39,0.93) 0%, rgba(17,24,39,0.72) 52%, rgba(17,24,39,0.28) 100%)",
-          }}
-        />
-
-        {/* Subtle top vignette */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(ellipse at 50% 0%, rgba(17,24,39,0.38) 0%, transparent 70%)",
-          }}
-        />
-
-        {/* Foreground Content — never hidden at opacity: 0 awaiting JS */}
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
-          <div className="max-w-3xl">
-            <motion.div
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/90"
+    <section data-hero-section className="home-hero bg-[var(--background)] text-[var(--foreground)]">
+      <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 pb-6 pt-5 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12 lg:px-8 lg:pb-10 lg:pt-10">
+        {/* Left column: Compact deadline highlight → H1 → Context → Description → Search & CTAs */}
+        <div className="min-w-0 max-w-2xl">
+          {/* 1. Compact Upcoming-Deadline Highlight (above headline & intro copy) */}
+          {upcoming ? (
+            <Link
+              to="/deadlines"
+              hash={callAnchorId(upcoming.call.id)}
+              data-testid="hero-deadline-highlight"
+              className="group mb-4 inline-flex w-full sm:w-auto max-w-full flex-wrap items-center justify-between sm:justify-start gap-x-2.5 gap-y-1.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs text-[var(--foreground)] shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-[var(--primary)]/45 hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
-              <span className="flex items-center justify-center h-7 w-7 rounded-xl bg-[#D96B27]/20 text-[#D96B27]">
-                <GraduationCap className="h-3.5 w-3.5" />
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                    upcoming.isUrgent
+                      ? "bg-[#FFFBEB] text-[#92400E] border border-amber-200"
+                      : "bg-[#ECFDF5] text-[#065F46] border border-emerald-200"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      upcoming.isUrgent ? "bg-[#D97706]" : "bg-[#10B981]"
+                    }`}
+                  />
+                  {upcoming.days !== null
+                    ? upcoming.days === 0
+                      ? "Closes today"
+                      : upcoming.days === 1
+                        ? "1 day left"
+                        : `${upcoming.days} days left`
+                    : "Next deadline"}
+                </span>
+                <span className="min-w-0 truncate font-bold text-[var(--foreground)]">
+                  {upcoming.universityName}
+                  {upcoming.callLabel ? (
+                    <span className="font-medium text-[var(--muted-foreground)]"> · {upcoming.callLabel}</span>
+                  ) : null}
+                </span>
               </span>
-              <span>{effectiveEyebrow}</span>
-            </motion.div>
-
-            <motion.h1
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-5 max-w-[14ch] font-display text-[2.45rem] font-extrabold tracking-[-0.04em] text-white sm:text-6xl lg:text-[4.5rem] leading-[1.05]"
+              <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-[var(--muted-foreground)] tabular-nums">
+                <span>{upcoming.closeLabel}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--primary)] transition-transform duration-150 motion-safe:group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+          ) : (
+            <Link
+              to="/deadlines"
+              data-testid="hero-deadline-highlight"
+              className="group mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--foreground)] shadow-xs transition hover:border-[var(--primary)]/45"
             >
-              {effectiveHeadline}
-            </motion.h1>
+              <Calendar className="h-3.5 w-3.5 text-[var(--primary)]" />
+              <span>Track live Italian university deadlines</span>
+              <ArrowRight className="h-3.5 w-3.5 text-[var(--primary)] transition-transform duration-150 group-hover:translate-x-0.5" />
+            </Link>
+          )}
 
-            <motion.p
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-5 max-w-xl text-base sm:text-lg text-white/85 leading-relaxed"
+          {/* 2. Primary Homepage Headline */}
+          <h1 className="max-w-[18ch] font-display text-[2.15rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-[var(--foreground)] text-balance sm:text-5xl lg:text-[3.35rem]">
+            {effectiveHeadline}
+          </h1>
+
+          {/* 3. Academic-Year / Admissions Context */}
+          {badgeText && (
+            <p className="mt-3 text-xs sm:text-sm font-semibold text-[var(--primary-hover)] tracking-[-0.01em]">
+              {badgeText}
+            </p>
+          )}
+
+          {/* 4. Supporting Description */}
+          <p className="mt-3 max-w-[60ch] text-[0.95rem] leading-[1.55] text-[var(--muted-foreground)] sm:text-base lg:text-[1.05rem] lg:leading-[1.6]">
+            {effectiveSubheadline}
+          </p>
+          {!effectiveSubheadline.includes(String(universities.length)) && (
+            <p className="mt-2 text-sm font-semibold text-[var(--foreground)]">
+              Compare {universities.length} public universities in Italy.
+            </p>
+          )}
+
+          {/* 5. Search & Clear Primary / Secondary Actions */}
+          <div className="mt-5 max-w-xl">
+            <UniversalSearchBar
+              calls={calls}
+              submitLabel={effectivePrimaryCta}
+              emptyDestination={effectivePrimaryHref}
+            />
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 pr-14 sm:pr-0">
+            <Link
+              to="/deadlines"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--primary-hover)] underline-offset-4 transition hover:underline"
             >
-              {effectiveSubheadline}
-            </motion.p>
+              <span>Check all deadlines</span>
+              <ArrowRight className="h-4 w-4" />
+              {openCount > 0 && (
+                <span className="tabular-nums font-semibold text-[var(--muted-foreground)]">
+                  ({openCount} open{closingSoonCount > 0 ? ` · ${closingSoonCount} closing soon` : ""})
+                </span>
+              )}
+            </Link>
+            <Link
+              to="/scholarships"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--foreground)] underline-offset-4 transition hover:text-[var(--primary-hover)] hover:underline"
+            >
+              <span>Explore DSU Scholarships</span>
+            </Link>
+          </div>
+        </div>
 
-            {/* Primary: Explore Universities · Secondary: Explore Deadlines · Consultation */}
-            <div className="mt-8 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
-              <Link
-                to={effectivePrimaryHref as any}
-                className="luxury-primary-cta inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold text-white"
-              >
-                <span>{effectivePrimaryCta}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-
-              <Link
-                to="/deadlines"
-                className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-xl border border-white/40 bg-white/10 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-white/20"
-              >
-                <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-                <span>Explore Deadlines ({openCount} Open)</span>
-              </Link>
-
-              <Link
-                to="/consultation"
-                className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold text-white/90 transition-colors hover:text-white hover:bg-white/10"
-              >
-                <span>{secondaryCtaText || "Book Free Consultation"}</span>
-                <ArrowRight className="h-4 w-4 opacity-80" />
-              </Link>
-            </div>
-
-            {/* 4-Pillar Trust Strip */}
-            <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/20 pt-6 sm:grid-cols-4 lg:mt-12">
-              {PILLARS.map((pillar) => {
-                const Icon = pillar.icon;
-                return (
-                  <div key={pillar.title} className="min-w-0">
-                    <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white">
-                      <span className="flex items-center justify-center h-8 w-8 shrink-0 rounded-xl bg-[#D96B27]/15 text-[#D96B27]">
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <span className="leading-snug">{pillar.title}</span>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-white/70">
-                      {pillar.desc}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
+        {/* Right column: Sunlit Italian Editorial Photography (no decorative caption below image) */}
+        <div className="min-w-0">
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] shadow-soft lg:rounded-3xl">
+            <img
+              src={posterSrc}
+              srcSet={!hasCustomPoster && posterSrc === HERO_MEDIA.poster.src ? HERO_MEDIA.poster.srcSet : undefined}
+              sizes="(max-width: 1023px) 100vw, 46vw"
+              onError={() => setPosterSrc(fallbackHeroImg)}
+              alt={HERO_MEDIA.poster.alt}
+              width={HERO_MEDIA.poster.width}
+              height={HERO_MEDIA.poster.height}
+              fetchPriority="high"
+              decoding="async"
+              className="home-hero__image aspect-[4/3] w-full object-cover object-center lg:aspect-[5/4]"
+            />
           </div>
         </div>
       </div>

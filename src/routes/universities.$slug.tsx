@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   bySlug,
+  universities,
   formatCgpaDisplay,
   formatEnglishDisplay,
 } from "@/data/universities";
@@ -146,6 +147,16 @@ function UniversityDossierPage() {
     );
   }, [u.slug, u.region]);
 
+  const relatedUniversities = useMemo(() => {
+    const sameRegion = universities.filter(
+      (other) => other.slug !== u.slug && other.region === u.region
+    );
+    const others = universities.filter(
+      (other) => other.slug !== u.slug && other.region !== u.region
+    );
+    return [...sameRegion, ...others].slice(0, 3);
+  }, [u.slug, u.region]);
+
   useEffect(() => {
     const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(
       (el): el is HTMLElement => Boolean(el)
@@ -185,48 +196,48 @@ function UniversityDossierPage() {
   return (
     <div className="bg-[var(--background)] text-[var(--foreground)] pb-24">
       {/* A. EDITORIAL HERO */}
-      <section className="border-b border-[#111827]/10 bg-[var(--surface)]">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
+      <section className="border-b border-[var(--border-subtle)] bg-[var(--surface)]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
           {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#4B5563]">
-            <Link to="/" className="hover:text-[#D96B27] font-medium">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
+            <Link to="/" className="hover:text-[var(--primary-hover)] font-medium transition-colors">
               Home
             </Link>
             <span aria-hidden="true">/</span>
-            <Link to="/universities" className="hover:text-[#D96B27] font-medium">
+            <Link to="/universities" className="hover:text-[var(--primary-hover)] font-medium transition-colors">
               Universities
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-semibold text-[#111827] truncate">{u.name}</span>
+            <span className="font-semibold text-[var(--foreground)] truncate">{u.name}</span>
           </nav>
 
-          <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:items-center">
+          <div className="mt-5 grid gap-7 lg:grid-cols-12 lg:items-center lg:gap-10">
             <div className="lg:col-span-7 space-y-4">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D96B27]/25 bg-[#D96B27]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#D96B27]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--primary)]/25 bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary-hover)]">
                   <MapPin className="h-3.5 w-3.5" />
                   <span>
                     {u.city}, {u.region}
                   </span>
                 </span>
                 {facts?.founded != null && (
-                  <span className="rounded-full border border-[#111827]/12 bg-[var(--background)] px-3 py-1 text-[11px] font-bold text-[#4B5563]">
+                  <span className="rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1 text-xs font-semibold text-[var(--muted-foreground)] tabular-nums">
                     Founded {facts.founded}
                   </span>
                 )}
               </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111827] leading-[1.08] break-words">
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-[3rem] font-extrabold tracking-[-0.025em] text-[var(--foreground)] leading-[1.06] text-balance break-words">
                 {u.name}
               </h1>
 
-              <p className="text-sm sm:text-base text-[#4B5563] leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed max-w-[62ch]">
                 {facts?.about
                   ? facts.about
                   : `Italian public state university in ${u.city}, ${u.region}, listing ${bscCount + mscCount} English-taught Bachelor's and Master's programmes${phdCount > 0 ? ` alongside ${phdCount} doctoral tracks` : ""}.`}
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-1 flex flex-wrap items-center gap-3">
                 <Link
                   to="/consultation"
                   className="luxury-primary-cta inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white"
@@ -238,9 +249,9 @@ function UniversityDossierPage() {
                 <button
                   type="button"
                   onClick={() => scrollToSection("programmes")}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#111827]/15 bg-[var(--background)] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#111827] hover:border-[#D96B27] hover:text-[#D96B27] transition-colors cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-5 py-2.5 text-xs sm:text-sm font-bold text-[var(--foreground)] hover:border-[var(--primary)] hover:text-[var(--primary-hover)] transition-colors cursor-pointer"
                 >
-                  <span>View Programmes ({bscCount + mscCount})</span>
+                  <span className="tabular-nums">View Programmes ({bscCount + mscCount})</span>
                 </button>
 
                 <BookmarkButton
@@ -252,10 +263,11 @@ function UniversityDossierPage() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-[#111827]/10 bg-[#F3F0EA] shadow-sm">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] shadow-soft">
                 <img
                   src={img.campusImage}
                   alt={img.alt}
+                  fetchPriority="high"
                   className="h-full w-full object-cover"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = "/media/hero-poster.jpg";
@@ -264,15 +276,44 @@ function UniversityDossierPage() {
               </div>
             </div>
           </div>
+
+          {/* Riva-inspired 4-column hairline KPI strip (verified dataset values only) */}
+          <dl className="mt-7 grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] md:grid-cols-4 md:divide-y-0">
+            <div className="px-4 py-4 sm:px-5">
+              <dt className="text-xs font-medium text-[var(--muted-foreground)]">Application Fee</dt>
+              <dd className="mt-1 font-display text-base sm:text-lg font-extrabold text-[var(--foreground)] tabular-nums">
+                {feeInfo.label}
+              </dd>
+            </div>
+            <div className="px-4 py-4 sm:px-5">
+              <dt className="text-xs font-medium text-[var(--muted-foreground)]">English Degrees</dt>
+              <dd className="mt-1 font-display text-base sm:text-lg font-extrabold text-[var(--foreground)] tabular-nums">
+                {bscCount + mscCount}
+                {phdCount > 0 ? ` (+${phdCount} PhD)` : ""}
+              </dd>
+            </div>
+            <div className="px-4 py-4 sm:px-5">
+              <dt className="text-xs font-medium text-[var(--muted-foreground)]">Master&apos;s Cutoff</dt>
+              <dd className="mt-1 font-display text-base sm:text-lg font-extrabold text-[var(--foreground)] tabular-nums">
+                {formatCgpaDisplay(u.cgpa)}
+              </dd>
+            </div>
+            <div className="px-4 py-4 sm:px-5">
+              <dt className="text-xs font-medium text-[var(--muted-foreground)]">Tracked Calls</dt>
+              <dd className="mt-1 font-display text-base sm:text-lg font-extrabold text-[var(--foreground)] tabular-nums">
+                {uniCalls.length > 0 ? `${uniCalls.length} Published` : "Check Portal"}
+              </dd>
+            </div>
+          </dl>
         </div>
       </section>
 
       {/* IN-PAGE SECTION NAVIGATION */}
       <nav
         aria-label="University dossier sections"
-        className="sticky top-16 z-20 border-b border-[#111827]/10 bg-[var(--background)]/95 backdrop-blur-md"
+        className="sticky top-16 z-20 border-b border-[var(--border-subtle)] bg-[var(--background)]/95 backdrop-blur-md"
       >
-        <div className="mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto no-scrollbar px-4 py-2.5">
+        <div className="mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto no-scrollbar px-4 sm:px-6 lg:px-8 py-2.5">
           {SECTIONS.map((s) => {
             const active = activeSection === s.id;
             return (
@@ -280,10 +321,11 @@ function UniversityDossierPage() {
                 key={s.id}
                 type="button"
                 onClick={() => scrollToSection(s.id)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                aria-current={active ? "true" : undefined}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] ${
                   active
-                    ? "bg-[#111827] text-white"
-                    : "text-[#4B5563] hover:bg-[#111827]/5 hover:text-[#111827]"
+                    ? "bg-[var(--foreground)] text-white"
+                    : "text-[var(--muted-foreground)] hover:bg-black/5 hover:text-[var(--foreground)]"
                 }`}
               >
                 {s.label}
@@ -293,7 +335,7 @@ function UniversityDossierPage() {
         </div>
       </nav>
 
-      <div className="mx-auto max-w-6xl px-4 pt-10 space-y-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 space-y-10 sm:space-y-12">
         {/* B & C. OVERVIEW & QUICK FACTS */}
         <section id="overview" className="scroll-mt-28 grid gap-6 lg:grid-cols-12">
           <div className="rounded-2xl border border-[#111827]/10 bg-[var(--surface)] p-6 sm:p-8 lg:col-span-8">
@@ -652,6 +694,76 @@ function UniversityDossierPage() {
             </div>
           )}
         </section>
+
+        {/* RELATED UNIVERSITIES NAVIGATION */}
+        {relatedUniversities.length > 0 && (
+          <section aria-label="Related Italian universities" className="pt-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)]">
+                  Explore More Italian Public Universities
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm text-[var(--muted-foreground)]">
+                  Compare other state campuses in {u.region} and across Italy.
+                </p>
+              </div>
+              <Link
+                to="/universities"
+                className="inline-flex min-h-[40px] items-center gap-1.5 text-xs sm:text-sm font-bold text-[var(--primary-hover)] hover:underline"
+              >
+                <span>Browse all {universities.length} universities</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="mt-5 grid gap-5 md:grid-cols-3">
+              {relatedUniversities.map((rel) => {
+                const relImg = getUniversityImage(rel.slug);
+                const relFee = getLiveUniversityFee(rel.slug, rel.fee, calls);
+                const relCount = (rel.bachelors?.length || 0) + (rel.masters?.length || 0);
+                return (
+                  <Link
+                    key={rel.slug}
+                    to="/universities/$slug"
+                    params={{ slug: rel.slug }}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] transition-[box-shadow,border-color] duration-200 hover:border-[var(--border-strong)] hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  >
+                    <div className="relative aspect-[16/10] overflow-hidden bg-[var(--surface-subtle)]">
+                      <img
+                        src={relImg.campusImage}
+                        alt={relImg.alt}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "/media/hero-poster.jpg";
+                        }}
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <p className="text-xs font-medium text-[var(--muted-foreground)]">
+                          {rel.city}, {rel.region}
+                        </p>
+                        <h3 className="mt-1 font-display text-base font-extrabold text-[var(--foreground)] group-hover:text-[var(--primary-hover)] transition-colors">
+                          {rel.name}
+                        </h3>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
+                        <span className="font-semibold text-[var(--muted-foreground)] tabular-nums">
+                          {relFee.label} · {relCount} degrees
+                        </span>
+                        <span className="inline-flex shrink-0 items-center gap-1 font-bold text-[var(--primary-hover)]">
+                          <span>View</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* J. HOW TO APPLY / FINAL CTA */}
         <section className="rounded-3xl border border-[#111827]/10 bg-[#111827] p-7 sm:p-10 text-white">

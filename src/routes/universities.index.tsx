@@ -9,7 +9,6 @@ import {
   formatEnglishDisplay,
   type University,
 } from "@/data/universities";
-import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
 import { callsQuery } from "@/lib/calls";
 import { getLiveUniversityFee } from "@/lib/deadlines";
 import { getUniversityImage } from "@/data/university-images";
@@ -157,6 +156,7 @@ export function Page() {
       if (query) {
         const searchable = [
           u.name,
+          u.slug,
           u.city,
           u.region,
           u.cgpa || "",
@@ -232,81 +232,100 @@ export function Page() {
     setSortBy("default");
   }
 
+  const activeChips: Array<{ id: string; label: string; onRemove: () => void }> = [];
+  if (quickPill !== "all") {
+    const pillLabel = QUICK_PILLS.find((p) => p.id === quickPill)?.label ?? quickPill;
+    activeChips.push({ id: "pill", label: `Focus: ${pillLabel}`, onRemove: () => setQuickPill("all") });
+  }
+  if (region) activeChips.push({ id: "region", label: `Region: ${region}`, onRemove: () => setRegion("") });
+  if (city) activeChips.push({ id: "city", label: `City: ${city}`, onRemove: () => setCity("") });
+  if (feeFilter !== "all") {
+    const feeNames = { free: "Free (€0)", low: "Low Fee (€10–€30)", high: "€35+" };
+    activeChips.push({ id: "fee", label: `Fee: ${feeNames[feeFilter]}`, onRemove: () => setFeeFilter("all") });
+  }
+  if (certFilter !== "all") {
+    const certNames = { moi: "MOI / Proficiency", ielts: "IELTS Required" };
+    activeChips.push({ id: "cert", label: `English: ${certNames[certFilter]}`, onRemove: () => setCertFilter("all") });
+  }
+  if (savedOnly) activeChips.push({ id: "saved", label: "Saved shortlist", onRemove: () => setSavedOnly(false) });
+
   return (
     <div className="bg-[var(--background)] text-[var(--foreground)]">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12 pb-24">
-        {/* A. EDITORIAL DIRECTORY INTRODUCTION */}
-        <section className="grid overflow-hidden rounded-3xl border border-[#111827]/10 bg-[var(--surface)] shadow-sm lg:grid-cols-12">
-          <div className="flex flex-col justify-center p-6 sm:p-9 lg:col-span-7">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D96B27]/25 bg-[#D96B27]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#D96B27]">
-              <MapPin className="h-3.5 w-3.5" />
-              <span>Italy Public Directory · {universities.length} Universities</span>
-            </span>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-20 sm:pt-8 lg:pt-10">
+        {/* A. COMPACT DAYLIGHT EDITORIAL DISCOVERY HEADER (Single H1, Search in First Viewport) */}
+        <header className="pb-6 border-b border-[var(--border-subtle)]">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
+            <Link to="/" className="font-medium hover:text-[var(--primary-hover)] transition-colors">
+              Home
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="font-semibold text-[var(--foreground)]">Universities</span>
+          </nav>
 
-            <h2 className="mt-3.5 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#111827] leading-tight">
-              Find Your University in Italy
-            </h2>
+          <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-[-0.025em] text-[var(--foreground)] leading-[1.08] text-balance">
+                Italian Public Universities
+              </h1>
+              <p className="mt-2.5 text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed">
+                Compare {universities.length} state-recognized universities across {regionsList.length} Italian regions — including{" "}
+                <span className="font-semibold text-[var(--foreground)] tabular-nums">{freeCount}</span> with €0 application fees, English-taught degrees, CGPA cutoffs, and language proof rules.
+              </p>
+            </div>
 
-            <p className="mt-3 text-sm sm:text-base text-[#4B5563] leading-relaxed max-w-2xl">
-              Explore {universities.length} Italian state universities across {regionsList.length} regions—including{" "}
-              {freeCount} campuses with €0 application fees. Compare English-taught Bachelor&apos;s, Master&apos;s, and PhD options, CGPA cutoffs, and language proof rules.
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                to="/map"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--foreground)] shadow-xs transition-colors hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              >
+                <MapPin className="h-4 w-4 text-[var(--primary)]" />
+                <span>Interactive Campus Map</span>
+              </Link>
               <Link
                 to="/guides/$slug"
                 params={{ slug: "phd-in-italy" }}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#111827]/15 bg-[var(--background)] px-4 py-2 text-xs font-bold text-[#111827] transition-colors hover:border-[#D96B27]/40 hover:text-[#D96B27]"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-2 text-xs font-bold text-[var(--foreground)] transition-colors hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
-                <GraduationCap className="h-4 w-4 text-[#D96B27]" />
-                <span>PhD Stipend Guide (MUR 247/2022)</span>
-              </Link>
-              <Link
-                to="/map"
-                className="inline-flex min-h-[42px] items-center gap-1.5 text-xs font-bold text-[#D96B27] hover:underline px-2"
-              >
-                <span>Open Interactive Campus Map</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <GraduationCap className="h-4 w-4 text-[var(--primary)]" />
+                <span>PhD Stipend Guide</span>
               </Link>
             </div>
           </div>
 
-          <div className="relative min-h-[220px] lg:col-span-5 bg-[#F3F0EA]">
-            <img
-              src={EDITORIAL_IMAGES.universityCampus.src}
-              srcSet={EDITORIAL_IMAGES.universityCampus.srcSet}
-              sizes="(max-width: 1024px) 100vw, 480px"
-              width={EDITORIAL_IMAGES.universityCampus.width}
-              height={EDITORIAL_IMAGES.universityCampus.height}
-              alt={EDITORIAL_IMAGES.universityCampus.alt}
-              className="h-full w-full object-cover"
-            />
-          </div>
-        </section>
-
-        <LivePulseStrip calls={calls} className="mt-5" />
+          <LivePulseStrip calls={calls} className="mt-4 hidden sm:flex" />
+        </header>
 
         {/* B & C. SEARCH, FILTERS & SORTING BAR */}
         <section
           aria-label="University search and filters"
-          className="static lg:sticky lg:top-[4.5rem] z-30 mt-6"
+          className="static lg:sticky lg:top-[4.25rem] z-30 mt-5"
         >
-          <div className="rounded-2xl border border-[#111827]/10 bg-[var(--surface)]/95 backdrop-blur-md shadow-sm p-4 space-y-3.5">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)]/96 backdrop-blur-md shadow-soft p-4 space-y-3.5">
             {/* Search row + mobile filter toggle */}
             <div className="flex items-center gap-2.5">
               <div className="relative flex-1 min-w-0">
                 <label htmlFor="uni-search" className="sr-only">
                   Search universities by name, city, region, or programme
                 </label>
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#D96B27]" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--primary)]" />
                 <input
                   id="uni-search"
-                  type="search"
+                  type="text"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search by university, city, region, or programme…"
-                  className="w-full min-h-[44px] rounded-xl border border-[#111827]/12 bg-[var(--background)] pl-10 pr-4 py-2 text-sm text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#D96B27]/40"
+                  placeholder="Search by university, city, region, or programme (e.g. Padova, Computer Science, polimi)…"
+                  className="w-full min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--background)] pl-10 pr-10 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--subtle-foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
                 />
+                {q && (
+                  <button
+                    type="button"
+                    onClick={() => setQ("")}
+                    aria-label="Clear search query"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted-foreground)] hover:bg-black/5 hover:text-[var(--foreground)] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
               <button
@@ -314,12 +333,12 @@ export function Page() {
                 onClick={() => setMobileFiltersOpen((v) => !v)}
                 aria-expanded={mobileFiltersOpen}
                 aria-controls="directory-filter-panel"
-                className="inline-flex lg:hidden min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#111827]/15 bg-[var(--background)] px-3.5 py-2 text-xs font-bold text-[#111827] hover:border-[#D96B27]"
+                className="inline-flex lg:hidden min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer"
               >
-                <Filter className="h-3.5 w-3.5 text-[#D96B27]" />
+                <Filter className="h-3.5 w-3.5 text-[var(--primary)]" />
                 <span>{mobileFiltersOpen ? "Hide" : "Filters"}</span>
                 {activeFilterCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#D96B27] px-1.5 text-[10px] font-black text-white">
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-[10px] font-bold text-white tabular-nums">
                     {activeFilterCount}
                   </span>
                 )}
@@ -337,7 +356,7 @@ export function Page() {
                   id="uni-region"
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-[#111827]/12 bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D96B27]/40"
+                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
                 >
                   <option value="">All Regions ({regionsList.length})</option>
                   {regionsList.map(([r, unis]) => (
@@ -354,7 +373,7 @@ export function Page() {
                   id="uni-city"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-[#111827]/12 bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D96B27]/40"
+                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
                 >
                   <option value="">All Cities ({citiesList.length})</option>
                   {citiesList.map(([c, unis]) => (
@@ -371,7 +390,7 @@ export function Page() {
                   id="uni-fee"
                   value={feeFilter}
                   onChange={(e) => setFeeFilter(e.target.value as typeof feeFilter)}
-                  className="w-full min-h-[42px] rounded-xl border border-[#111827]/12 bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D96B27]/40"
+                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
                 >
                   <option value="all">All Application Fees</option>
                   <option value="free">Free Application (€0) · {freeCount}</option>
@@ -386,7 +405,7 @@ export function Page() {
                   id="uni-cert"
                   value={certFilter}
                   onChange={(e) => setCertFilter(e.target.value as typeof certFilter)}
-                  className="w-full min-h-[42px] rounded-xl border border-[#111827]/12 bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D96B27]/40"
+                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
                 >
                   <option value="all">All English Proofs</option>
                   <option value="moi">MOI / Proficiency Accepted</option>
@@ -400,7 +419,7 @@ export function Page() {
                   id="uni-sort"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="w-full min-h-[42px] rounded-xl border border-[#111827]/12 bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D96B27]/40"
+                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
                 >
                   <option value="default">Sort: Featured Order</option>
                   <option value="name-asc">Sort: Name (A–Z)</option>
@@ -411,8 +430,8 @@ export function Page() {
             </div>
 
             {/* Quick-Filter Pills + Saved + Result Count */}
-            <div className="flex flex-col gap-2.5 pt-2 border-t border-[#111827]/8 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-1.5 lg:flex-wrap pb-1 lg:pb-0">
+            <div className="flex flex-col gap-2.5 pt-2.5 border-t border-[var(--border-subtle)] lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden items-center gap-1.5 lg:flex-wrap">
                 {QUICK_PILLS.map((pill) => {
                   const active = quickPill === pill.id;
                   return (
@@ -421,14 +440,14 @@ export function Page() {
                       type="button"
                       onClick={() => setQuickPill(pill.id)}
                       aria-pressed={active}
-                      className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                      className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] ${
                         active
-                          ? "bg-[#111827] text-white"
-                          : "border border-[#111827]/12 bg-[var(--background)] text-[#111827] hover:border-[#D96B27]/45 hover:text-[#D96B27]"
+                          ? "bg-[var(--foreground)] text-white"
+                          : "border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)]"
                       }`}
                     >
                       <span>{pill.label}</span>
-                      <span className={`text-[10px] tabular-nums ${active ? "text-white/75" : "text-[#4B5563]"}`}>
+                      <span className={`text-[10px] tabular-nums ${active ? "text-white/75" : "text-[var(--muted-foreground)]"}`}>
                         {pillCounts[pill.id]}
                       </span>
                     </button>
@@ -436,23 +455,23 @@ export function Page() {
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#4B5563]">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--muted-foreground)]">
                 <button
                   type="button"
                   onClick={() => setSavedOnly((v) => !v)}
                   aria-pressed={savedOnly}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] ${
                     savedOnly
-                      ? "border-[#D96B27] bg-[#D96B27] text-white"
-                      : "border-[#111827]/15 bg-[var(--background)] text-[#111827] hover:border-[#D96B27]/50"
+                      ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                      : "border-[var(--border-strong)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]/50"
                   }`}
                 >
-                  <span>Saved ({bookmarks.length})</span>
+                  <span className="tabular-nums">Saved ({bookmarks.length})</span>
                 </button>
 
                 <div className="flex items-center gap-3">
                   <span className="font-semibold tabular-nums">
-                    Showing <strong className="text-[#111827]">{list.length}</strong> of{" "}
+                    Showing <strong className="text-[var(--foreground)]">{list.length}</strong> of{" "}
                     {universities.length}
                   </span>
 
@@ -460,7 +479,7 @@ export function Page() {
                     <button
                       type="button"
                       onClick={resetAllFilters}
-                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-[#D96B27] hover:bg-[#D96B27]/10 cursor-pointer"
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-[var(--primary-hover)] hover:bg-[var(--primary-soft)] cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                       <span>Clear all</span>
@@ -469,20 +488,38 @@ export function Page() {
                 </div>
               </div>
             </div>
+
+            {/* Active removable filter chips */}
+            {activeChips.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+                <span className="text-[11px] font-semibold text-[var(--muted-foreground)] mr-1">Active:</span>
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={chip.onRemove}
+                    className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--primary-hover)] hover:bg-[var(--primary)]/15 cursor-pointer"
+                  >
+                    <span>{chip.label}</span>
+                    <X className="h-3 w-3" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
         {/* D & E. EDITORIAL UNIVERSITY CARDS GRID OR EMPTY STATE */}
-        <section aria-label="University results" className="mt-8">
+        <section aria-label="University results" className="mt-7">
           {list.length === 0 ? (
-            <div className="rounded-3xl border border-[#111827]/10 bg-[var(--surface)] p-10 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#D96B27]/10 text-[#D96B27]">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-10 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">
                 <Search className="h-6 w-6" />
               </div>
-              <h3 className="mt-4 font-display text-xl font-extrabold text-[#111827]">
+              <h2 className="mt-4 font-display text-xl font-extrabold text-[var(--foreground)]">
                 No matching universities found
-              </h3>
-              <p className="mt-2 mx-auto max-w-md text-sm text-[#4B5563]">
+              </h2>
+              <p className="mt-2 mx-auto max-w-md text-sm text-[var(--muted-foreground)]">
                 {savedOnly && bookmarks.length === 0
                   ? "You have not saved any universities yet. Click the bookmark button on any campus card to shortlist it."
                   : "Try adjusting your search keywords, region, city, fee range, or English-proof filters."}
@@ -497,7 +534,7 @@ export function Page() {
               </button>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
               {list.map((u) => {
                 const { isFree, label: feeLabel } = getLiveUniversityFee(u.slug, u.fee, calls);
                 const bscCount = u.bachelors?.length || 0;
@@ -509,7 +546,7 @@ export function Page() {
                 return (
                   <article
                     key={u.slug}
-                    className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#111827]/10 bg-[var(--surface)] transition-shadow hover:shadow-md"
+                    className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] transition-[box-shadow,border-color] duration-200 hover:border-[var(--border-strong)] hover:shadow-soft"
                   >
                     {/* Bookmark button outside <Link> so saving never triggers navigation */}
                     <div className="absolute top-3 right-3 z-10">
@@ -518,32 +555,32 @@ export function Page() {
                         active={isBookmarked(u.slug)}
                         onToggle={() => toggleBookmark(u.slug)}
                         universityName={u.name}
-                        className="min-h-[34px] px-2.5 py-1 shadow-sm"
+                        className="min-h-[34px] px-2.5 py-1 shadow-xs"
                       />
                     </div>
 
                     <Link
                       to="/universities/$slug"
                       params={{ slug: u.slug }}
-                      className="flex flex-1 flex-col justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D96B27]"
+                      className="flex flex-1 flex-col justify-between focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)] rounded-2xl"
                     >
                       <div>
                         {/* 16:10 Campus Photo */}
-                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F3F0EA]">
+                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--surface-subtle)]">
                           <img
                             src={img.campusImage}
                             alt={img.alt}
                             loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                            className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
                             onError={(e) => {
                               (e.target as HTMLImageElement).src = "/media/hero-poster.jpg";
                             }}
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/75 via-[#111827]/15 to-transparent pointer-events-none" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent pointer-events-none" />
                           <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
-                            <p className="inline-flex items-center gap-1 text-xs font-bold tracking-wide text-white/95">
-                              <MapPin className="h-3.5 w-3.5 text-[#D96B27] shrink-0" />
-                              <span>
+                            <p className="inline-flex items-center gap-1 text-xs font-semibold tracking-wide text-white/95">
+                              <MapPin className="h-3.5 w-3.5 text-[var(--primary)] shrink-0" />
+                              <span className="truncate">
                                 {u.city}, {u.region}
                               </span>
                             </p>
@@ -554,35 +591,37 @@ export function Page() {
                         <div className="p-5">
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                                 isFree
-                                  ? "bg-[#10B981]/12 text-[#065F46] border border-[#10B981]/25"
-                                  : "bg-[#F3F0EA] text-[#111827] border border-[#111827]/10"
+                                  ? "bg-[#ECFDF5] text-[#065F46] border border-emerald-200/80"
+                                  : "bg-[var(--surface-subtle)] text-[var(--foreground)] border border-[var(--border)]"
                               }`}
                             >
-                              {feeLabel}
+                              {isFree || /application|fee|portal/i.test(feeLabel)
+                                ? feeLabel
+                                : `App fee: ${feeLabel}`}
                             </span>
-                            <span className="text-[11px] font-semibold text-[#4B5563]">
+                            <span className="text-[11px] font-semibold text-[var(--muted-foreground)] tabular-nums">
                               {totalProgs} English {totalProgs === 1 ? "degree" : "degrees"}
                               {phdCount > 0 ? ` · ${phdCount} PhD` : ""}
                             </span>
                           </div>
 
-                          <h3 className="mt-3 font-display text-lg font-extrabold tracking-tight text-[#111827] group-hover:text-[#D96B27] transition-colors leading-snug">
+                          <h2 className="mt-3 font-display text-lg font-extrabold tracking-[-0.015em] text-[var(--foreground)] group-hover:text-[var(--primary-hover)] transition-colors leading-snug">
                             {u.name}
-                          </h3>
+                          </h2>
 
-                          <dl className="mt-4 space-y-2 border-t border-[#111827]/8 pt-3.5 text-xs">
+                          <dl className="mt-4 space-y-2 border-t border-[var(--border-subtle)] pt-3.5 text-xs">
                             <div className="flex items-center justify-between gap-2">
-                              <dt className="text-[#4B5563]">Master&apos;s Cutoff</dt>
-                              <dd className="font-semibold text-[#111827] text-right">
+                              <dt className="text-[var(--muted-foreground)]">Master&apos;s Cutoff</dt>
+                              <dd className="font-semibold text-[var(--foreground)] text-right tabular-nums">
                                 {formatCgpaDisplay(u.cgpa)}
                               </dd>
                             </div>
                             <div className="flex items-start justify-between gap-3">
-                              <dt className="text-[#4B5563] shrink-0">Language Proof</dt>
+                              <dt className="text-[var(--muted-foreground)] shrink-0">Language Proof</dt>
                               <dd
-                                className="font-semibold text-[#111827] text-right leading-snug break-words"
+                                className="font-semibold text-[var(--foreground)] text-right leading-snug break-words"
                                 title={u.english}
                               >
                                 {formatEnglishDisplay(u.english)}
@@ -592,8 +631,8 @@ export function Page() {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-[#111827]/8 px-5 py-3.5 text-xs">
-                        <span className="font-semibold text-[#4B5563]">
+                      <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-5 py-3.5 text-xs">
+                        <span className="min-w-0 truncate font-semibold text-[var(--muted-foreground)] tabular-nums">
                           {[
                             bscCount > 0 ? `${bscCount} BSc` : null,
                             mscCount > 0 ? `${mscCount} MSc` : null,
@@ -601,9 +640,9 @@ export function Page() {
                             .filter(Boolean)
                             .join(" · ") || "See university profile"}
                         </span>
-                        <span className="inline-flex items-center gap-1 font-bold text-[#D96B27]">
-                          <span>View Guide</span>
-                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        <span className="inline-flex shrink-0 items-center gap-1 font-bold text-[var(--primary-hover)] whitespace-nowrap">
+                          <span>View University</span>
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform motion-safe:group-hover:translate-x-0.5" />
                         </span>
                       </div>
                     </Link>
@@ -612,6 +651,50 @@ export function Page() {
               })}
             </div>
           )}
+        </section>
+
+        {/* F. RELATED ADMISSIONS & SCHOLARSHIP NAVIGATION */}
+        <section aria-label="Related admissions tools" className="mt-12 pt-8 border-t border-[var(--border-subtle)]">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-[var(--foreground)]">
+                Continue planning your Italy application
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-[var(--muted-foreground)]">
+                Check live admission call windows, regional DSU welfare grants, and realistic monthly living costs.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                to="/deadlines"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)] transition-colors"
+              >
+                <span>Live Deadlines</span>
+                <ArrowRight className="h-3.5 w-3.5 text-[var(--primary)]" />
+              </Link>
+              <Link
+                to="/scholarships"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)] transition-colors"
+              >
+                <span>DSU Scholarships</span>
+                <ArrowRight className="h-3.5 w-3.5 text-[var(--primary)]" />
+              </Link>
+              <Link
+                to="/cost-calculator"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)] transition-colors"
+              >
+                <span>Cost Calculator</span>
+                <ArrowRight className="h-3.5 w-3.5 text-[var(--primary)]" />
+              </Link>
+              <Link
+                to="/eligibility"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)] transition-colors"
+              >
+                <span>Eligibility Checker</span>
+                <ArrowRight className="h-3.5 w-3.5 text-[var(--primary)]" />
+              </Link>
+            </div>
+          </div>
         </section>
       </div>
     </div>
