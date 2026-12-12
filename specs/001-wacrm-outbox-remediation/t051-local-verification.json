@@ -1,0 +1,220 @@
+{
+  "date": "2026-12-12",
+  "timezone": "Asia/Dhaka",
+  "ownerTask": "T051",
+  "status": "BLOCKED_FULL_LOCAL_SUPABASE_REPLAY",
+  "baselineCommits": {
+    "wacrm": "9dd155803c4f6ba7fc21b5c76824e0dc1a7d6bee",
+    "study": "328e99cc0d835afbf90bc53457ceb5ccc83953f1"
+  },
+  "wacrmEvidenceCommit": "b0064c12a69405cfdac95b2ede33ebb2ff089ba5",
+  "wacrmEvidence": "../../../wacrm/docs/t051-local-verification.json",
+  "fullReplay": false,
+  "extensionRuntime": "NOT VERIFIED",
+  "remoteStaging": "BLOCKED",
+  "engineEvidence": {
+    "pathAvailable": false,
+    "standardInstallationPathsPresent": false,
+    "services": [],
+    "processes": [],
+    "enginePipesPresent": false,
+    "hostOverrideConfigured": false,
+    "contextOverrideConfigured": false,
+    "version": "NOT AVAILABLE",
+    "daemonStatus": "BLOCKED",
+    "commandError": "ENOENT",
+    "supabaseStatusExit": 1,
+    "supabaseStatusError": "failed to inspect container health: docker: command not found (podman also not found) — install Docker Desktop or Podman and ensure it is on PATH\nTry rerunning the command with --debug to troubleshoot the error."
+  },
+  "cliEvidence": {
+    "version": "3.6.0",
+    "location": "Study node_modules/supabase/dist/supabase.js",
+    "repoConfig": "supabase/config.toml",
+    "projectId": "wacrm",
+    "configuredPostgresMajor": 17,
+    "ciVersion": "2.113.0",
+    "cliInitConfigFormat": "config.jsonc",
+    "cliInitExit": 0,
+    "cliInitScope": "exclusive empty temporary directory only; no project link or stack start"
+  },
+  "migrationInventorySummary": {
+    "files": 62,
+    "uniqueVersions": 62,
+    "sourceGaps": [
+      "050",
+      "056"
+    ],
+    "fullManifest": "WACRM docs/t051-local-verification.json",
+    "exact063064Unchanged": true,
+    "historyObserved": false
+  },
+  "checks": [
+    {
+      "name": "wacrm-full",
+      "exit": 0,
+      "duration_seconds": 228,
+      "log_sha256": "0e68ac15f839b29877c781560a270b97eaffdb7f2fc4415ec1c1c846a21f1b5a"
+    },
+    {
+      "name": "study-full",
+      "exit": 0,
+      "duration_seconds": 256,
+      "log_sha256": "db6e58ab0883485aa2c3a884172e0ff8479bf406e98918e5a1e0e6f50eb8965d"
+    },
+    {
+      "name": "wacrm-t050-fallback",
+      "exit": 0,
+      "duration_seconds": 42,
+      "log_sha256": "e33aed82b6e51c7a05b4cea2e2f52a94bbea70e4a2f61a1fa203467caefe960e"
+    },
+    {
+      "name": "wacrm-typecheck",
+      "exit": 0,
+      "duration_seconds": 44,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "study-typecheck",
+      "exit": 0,
+      "duration_seconds": 132,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "wacrm-lint",
+      "exit": 0,
+      "duration_seconds": 102,
+      "log_sha256": "eb3d94336f55a01b50c016c21ee8db6dcd6cb6774d82b902df408134523a05b8"
+    },
+    {
+      "name": "study-lint",
+      "exit": 0,
+      "duration_seconds": 62,
+      "log_sha256": "2953c18f7f7496f2819edbd73c9022c9f5c4706763a9555b137596d48d239bbb"
+    },
+    {
+      "name": "study-build",
+      "exit": 0,
+      "duration_seconds": 52,
+      "log_sha256": "153215e5af9203f96c5928d6f71a74ed66b1d905f9ec147fdad14398784bbc2b"
+    },
+    {
+      "name": "study-prepare-deploy-local-artifact",
+      "exit": 0,
+      "duration_seconds": 2,
+      "log_sha256": "f47e01ce8b26bcfd24b12cc379f1114a8b10c4ff2332c67fce7a7ccafdac95b4"
+    },
+    {
+      "name": "wacrm-build-final",
+      "exit": 0,
+      "duration_seconds": 57,
+      "log_sha256": "f16e62df5d36147250d4370312fdb98972d020c6a03ba01177672b7098bf28cd"
+    }
+  ],
+  "testCounts": {
+    "wacrm": {
+      "files": 168,
+      "passed": 1842,
+      "skipped": 0
+    },
+    "study": {
+      "files": 51,
+      "passed": 496,
+      "skipped": 0
+    },
+    "focusedNative": {
+      "files": 1,
+      "passed": 26,
+      "skipped": 0,
+      "fullSupabase": false
+    },
+    "driveCasesWithinStudy": {
+      "workflow": 3,
+      "existingDocument": 8,
+      "standaloneRerun": false
+    }
+  },
+  "lintWarnings": {
+    "wacrm": 40,
+    "study": 7
+  },
+  "bundleScans": {
+    "wacrm": {
+      "files": 65,
+      "hits": []
+    },
+    "study": {
+      "files": 81,
+      "hits": []
+    }
+  },
+  "network": {
+    "tests": "default-deny existing Node guards; inherited provider env scrubbed; no external opt-in",
+    "provider": "mocks only",
+    "drive": "mocks only",
+    "finalBuildBlockedAttempts": {
+      "wacrm": 0,
+      "study": 0
+    },
+    "earlierBuildProbe": {
+      "firstExit": 1,
+      "firstCause": "Temporary guard stdout summary interfered with tsc --showConfig JSON",
+      "secondExit": 1,
+      "secondCause": "Source build finished, strict temporary wrapper failed on one blocked Next npm-advisory fetch before transport",
+      "finalExit": 0,
+      "finalSetup": "Guard diagnostics moved to stderr; CI=1 and __NEXT_AGENT_UPGRADE=security use installed Next CI early-return; guard remains active; no source/dependency/security-policy changes"
+    }
+  },
+  "preservation": {
+    "baselineFiles": 6779,
+    "protectedFiles": 6776,
+    "originalArtifactPrefixChecks": [
+      {
+        "file": "specs/001-wacrm-outbox-remediation/tasks.md",
+        "prefixPreserved": true,
+        "prefixBytes": 39768
+      },
+      {
+        "file": "specs/001-wacrm-outbox-remediation/plan.md",
+        "prefixPreserved": true,
+        "prefixBytes": 28411
+      },
+      {
+        "file": "specs/001-wacrm-outbox-remediation/analysis.md",
+        "prefixPreserved": true,
+        "prefixBytes": 42972
+      }
+    ],
+    "originalTasksPreserved": 52,
+    "newTaskId": "T053",
+    "skills": 5405,
+    "tempFiles": 11,
+    "unexpectedMismatches": 0
+  },
+  "remainingWork": [
+    "Free-eligible local Linux Docker engine",
+    "Actual cold full62file Supabase replay and extension/catalog/history/runtime verification",
+    "Test-only owned-loopback Supabase acceptance adapter without reduced bootstrap",
+    "Real stack restart persistence and runner no-op/rebuild",
+    "Full-platform isolated Study/WACRM integration with mocks",
+    "Test-only verified owned-loopback HTTP transport allowance if actual PostgREST is exercised; current guard blocks unmocked HTTP including localhost; no external-network opt-in"
+  ],
+  "scope": {
+    "appSourceChanged": false,
+    "migrationsChanged": false,
+    "productionChanged": false,
+    "deployments": false,
+    "remoteResources": false,
+    "secretChanges": false,
+    "realProviderRequests": false,
+    "liveDriveUploads": false,
+    "paidInfrastructure": false
+  },
+  "specKit": {
+    "existingTasksPreserved": 52,
+    "totalTasks": 53,
+    "newTask": "T053",
+    "newTaskChecked": false,
+    "oldRemoteT051Checked": false,
+    "analysisScope": "T051 source/tooling/documentation consistency only; no whole-feature convergence claim"
+  }
+}
