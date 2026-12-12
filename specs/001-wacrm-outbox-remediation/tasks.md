@@ -175,3 +175,19 @@ Historical T026/T032 source-absence finding is superseded by the explicit owner 
 ## Phase 13 — Task12F.3.4 reviewed contract hardening
 
 - [x] T038 Implement/verify review corrections per FR-003/008/015 in src/lib/wacrm-message-contract.ts, proposed staff-notification-capability.ts, corresponding tests and synchronized patch: accepted replay before current template validation; selected immutable version passed to reserve; three HTTP-date formats with calendar validation; actual isolated SQL denies resend of uncertainty holds across ordinary requeue. Canonical constraints: data-model.md WacrmAcceptance.internalMessageId / WacrmAcceptance.messageId, StaffNotificationRequest.recipient_id / StaffNotificationRequest.request_id, StaffNotificationTemplate.version and NotificationReservation.state. Wire-only/proposed fields do not imply applied DB columns or durable reservation support; T036 remains open. Acceptance: focused/full/type/lint/build final checks and reviewed diff, no live I/O or schema change.
+
+
+## Phase 14 — Task12F.3.5 notification capability
+
+- [x] T039 Implement T036 source portions per FR-003/004/008/015 in WACRM private migrations063/064, src/lib/notifications and dedicated route; preserve generic API; Study stable event-recipient SHA256 key and UUID-only adapter. Validate native PostgreSQL uniqueness/fencing/crash/retention and mocked provider/privacy/retry. Implement canonical data-model.md StaffNotificationRequest.category / StaffNotificationRequest.recipient_id / StaffNotificationRequest.idempotency_key, StaffNotificationTemplate.version, NotificationReservation.state / NotificationReservation.recipient_id / NotificationReservation.request_key / NotificationReservation.provider_reference; exact API in WACRM docs/STAFF-NOTIFICATION-API.md. No remote migration or activation.
+- [ ] T040 Complete T037 owner deployment identity, private recipient/template/key provisioning, remote schema review/application and cleanup/admin operational evidence per FR-007/008/011/012/015. Remains owner-only BLOCKED; never treat source tests as deployed behavior.
+
+
+## Phase 15: Convergence
+
+- [ ] T041 Verify authorized remote WACRM schema/history/owners/default ACLs and reviewed application of migrations063/064, tombstone retention policy and bounded cleanup scheduler per FR-007/009/012 and T036 (partial, HIGH). Local PostgreSQL is evidence of behavior, not remote application. No remote application in Task12F.3.5.
+- [ ] T042 Complete owner metadata-to-new-source Render identity and private configuration/admin/scheduler review before separately changing the disabled gate per FR-008/011/015 and T037 (partial, MEDIUM). No live requests, deployment or secrets changes authorized here.
+
+## Phase 16: Convergence
+
+- [ ] T043 Resolve the existing WACRM src/app/api/inbox/templates/route.ts:216 prefer-const lint error and rerun authored-source ESLint per SC-005 and Constitution5 (partial, MEDIUM). The same declaration exists at baseline3181c7a; this task did not change it. Acceptance: whole-source lint exits0 with generated .open-next/.wrangler output excluded; distinguish existing warnings from errors. Notification task-file lint is recorded separately; a green targeted check cannot substitute for this repository gate.

@@ -13,8 +13,7 @@ const accepted = JSON.stringify({
 const config = {
   apiKey: "synthetic-key",
   baseUrl: "https://mock.test",
-  staffPhones: ["+447700900001"],
-  recipientPhones: { "10000000-0000-4000-8000-000000000001": "+447700900001" },
+  recipientIds: ["10000000-0000-4000-8000-000000000001"],
   templateName: "generic_staff_alert",
   templateLang: "en",
 };
@@ -22,10 +21,19 @@ const config = {
 describe("confirmed messages-v1 contract", () => {
   it("uses server HTTPS and ignores a legacy Worker binding", async () => {
     const https = vi.fn(async (request: Request) => {
-      expect(request.url).toBe("https://mock.test/api/v1/messages");
+      expect(request.url).toBe("https://mock.test/api/v1/notifications/staff-document");
       expect(request.redirect).toBe("error");
       expect(request.headers.has("Idempotency-Key")).toBe(false);
-      return new Response(accepted, { status: 201 });
+      return Response.json(
+        {
+          data: {
+            outcome: "accepted",
+            reservation_id: internal,
+            whatsapp_message_id: "wamid.synthetic",
+          },
+        },
+        { status: 201 },
+      );
     });
     const binding = { fetch: vi.fn() };
     vi.stubGlobal("fetch", https);
@@ -33,7 +41,8 @@ describe("confirmed messages-v1 contract", () => {
       expect(
         await sendStaffDocumentAlertViaWacrm({
           config,
-          staffPhone: "+447700900001",
+          recipientId: "10000000-0000-4000-8000-000000000001",
+          idempotencyKey: "a".repeat(64),
           env: { WACRM: binding },
         }),
       ).toMatchObject({ ok: true, internalMessageId: internal });
@@ -109,13 +118,13 @@ describe("confirmed messages-v1 contract", () => {
   it.each(["", "bad\nkey"])("rejects absent or malformed bearer configuration", (key) => {
     expect(resolveWacrmStaffNotificationConfig({ WACRM_API_KEY: key }).ok).toBe(false);
   });
-  it("requires a fixed server-configured template", () => {
+  it("selects the fixed template only on the WACRM server", () => {
     expect(
       resolveWacrmStaffNotificationConfig({
         WACRM_API_KEY: "synthetic-key",
-        WACRM_STAFF_RECIPIENTS: JSON.stringify(config.recipientPhones),
+        WACRM_STAFF_RECIPIENT_IDS: JSON.stringify(config.recipientIds),
       }).ok,
-    ).toBe(false);
+    ).toBe(true);
   });
   it("sends only the allowed generic template with bearer auth and never retries an ambiguous send", async () => {
     const requests: Request[] = [];
@@ -128,7 +137,8 @@ describe("confirmed messages-v1 contract", () => {
     expect(
       await sendStaffDocumentAlertViaWacrm({
         config,
-        staffPhone: "+447700900001",
+        recipientId: "10000000-0000-4000-8000-000000000001",
+        idempotencyKey: "a".repeat(64),
         fetcher: binding.fetch,
       }),
     ).toMatchObject({
@@ -138,12 +148,70 @@ describe("confirmed messages-v1 contract", () => {
       errorCode: "wacrm_network_error",
     });
     expect(binding.fetch).toHaveBeenCalledTimes(1);
-    expect(requests[0]!.url).toBe("https://mock.test/api/v1/messages");
+    expect(requests[0]!.url).toBe("https://mock.test/api/v1/notifications/staff-document");
     expect(requests[0]!.headers.get("Authorization")).toBe("Bearer synthetic-key");
     expect(await requests[0]!.json()).toEqual({
-      to: "+447700900001",
-      type: "template",
-      template: { name: "generic_staff_alert", language: "en" },
+      recipient_id: config.recipientIds[0],
+      idempotency_key: "a".repeat(64),
+      category: "staff_document_available",
     });
   });
+});
+
+it("opaque notification key is stable across retries and scoped by recipient", async () => {
+  const { notificationRequestKey } = await import("./wacrm-notifications");
+  const event = "20000000-0000-4000-8000-000000000001",
+    a = config.recipientIds[0]!,
+    b = "10000000-0000-4000-8000-000000000002";
+  expect(await notificationRequestKey(event, a)).toBe(await notificationRequestKey(event, a));
+  expect(await notificationRequestKey(event, a)).not.toBe(await notificationRequestKey(event, b));
+});
+
+it("narrow parser requires exact acceptance envelope and permits accepted replay", async () => {
+  const { parseStaffNotificationResponse } = await import("./wacrm-message-contract");
+  const body = JSON.stringify({
+    data: { outcome: "accepted", reservation_id: internal, whatsapp_message_id: "wamid.synthetic" },
+  });
+  expect(parseStaffNotificationResponse(200, body, null).ok).toBe(true);
+  expect(parseStaffNotificationResponse(201, body, null).ok).toBe(true);
+  expect(parseStaffNotificationResponse(409, body, null)).toMatchObject({
+    permanent: true,
+    ambiguous: true,
+  });
+  expect(parseStaffNotificationResponse(201, accepted, null).ok).toBe(false);
+});
+
+it("retries only an explicit pre-submission unavailable envelope", async () => {
+  const { parseStaffNotificationResponse } = await import("./wacrm-message-contract");
+  expect(
+    parseStaffNotificationResponse(
+      503,
+      JSON.stringify({ error: { code: "before_submission_unavailable" } }),
+      null,
+    ),
+  ).toMatchObject({ permanent: false, errorCode: "wacrm_transient_503" });
+  expect(parseStaffNotificationResponse(503, "{}", null)).toMatchObject({
+    permanent: true,
+    ambiguous: true,
+  });
+});
+
+it("rejects contradictory or expanded acceptance envelopes", async () => {
+  const { parseStaffNotificationResponse } = await import("./wacrm-message-contract");
+  const data = {
+    outcome: "accepted",
+    reservation_id: internal,
+    whatsapp_message_id: "wamid.synthetic",
+  };
+  for (const envelope of [
+    { data, error: { code: "failure" } },
+    { data: { ...data, unexpected: "value" } },
+    null,
+    [],
+  ]) {
+    expect(parseStaffNotificationResponse(201, JSON.stringify(envelope), null)).toMatchObject({
+      ok: false,
+      ambiguous: true,
+    });
+  }
 });

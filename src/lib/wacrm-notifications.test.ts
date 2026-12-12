@@ -23,9 +23,8 @@ function env(extra: Record<string, unknown> = {}) {
     SUPABASE_URL: "https://example.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "sb_secret_synthetic_key_for_test",
     WACRM_API_KEY: "synthetic-provider-key",
-    WACRM_STAFF_RECIPIENTS: JSON.stringify({ [A]: "01711111111", [B]: "01822222222" }),
-    WACRM_STAFF_DOC_TEMPLATE: "staff_document_alert_v1",
-    WACRM_OUTBOX_CONTRACT: "messages-v1-reviewed",
+    WACRM_STAFF_RECIPIENT_IDS: JSON.stringify([A, B]),
+    WACRM_OUTBOX_CONTRACT: "staff-notifications-v1-reviewed",
     DB: {
       prepare: () => ({
         bind: () => ({ first: async () => ({ id: "admin-test", role: "admin", active: 1 }) }),
@@ -62,7 +61,7 @@ function harness(
       return options.permanent
         ? new Response('{"error":"rejected"}', { status: 400 })
         : new Response(
-            '{"data":{"message_id":"40000000-0000-4000-8000-000000000001","whatsapp_message_id":"synthetic-message"}}',
+            '{"data":{"outcome":"accepted","reservation_id":"40000000-0000-4000-8000-000000000001","whatsapp_message_id":"synthetic-message"}}',
             { status: 201 },
           );
     }),
@@ -100,9 +99,7 @@ function harness(
       dispatchNotificationOutbox(
         env({
           WACRM: binding,
-          ...(options.missingMap
-            ? { WACRM_STAFF_RECIPIENTS: JSON.stringify({ [A]: "01711111111" }) }
-            : {}),
+          ...(options.missingMap ? { WACRM_STAFF_RECIPIENT_IDS: JSON.stringify([A]) } : {}),
         }),
         {
           transport: (params) =>
@@ -125,13 +122,11 @@ describe("v2 fenced recipient dispatcher", () => {
       "record_notification_recipient_outcome_v2",
       "settle_notification_outbox_v2",
     ]);
-    expect(h.sends).toEqual(
-      ["+8801711111111", "+8801822222222"].map((to) => ({
-        to,
-        type: "template",
-        template: { name: "staff_document_alert_v1", language: "en" },
-      })),
-    );
+    expect(h.sends.map((s) => s["recipient_id"])).toEqual([A, B]);
+    for (const s of h.sends) {
+      expect(Object.keys(s).sort()).toEqual(["category", "idempotency_key", "recipient_id"]);
+      expect(s["idempotency_key"]).toMatch(/^[0-9a-f]{64}$/);
+    }
     for (const c of h.calls.slice(2)) expect(c.args["p_lease_token"]).toBe(TOKEN);
     expect(h.calls.at(-1)!.args).toEqual({ p_outbox_id: E, p_lease_token: TOKEN });
   });
@@ -139,7 +134,7 @@ describe("v2 fenced recipient dispatcher", () => {
     const h = harness({ acceptedA: true });
     await h.run();
     expect(h.sends).toHaveLength(1);
-    expect(h.sends[0]!["to"]).toBe("+8801822222222");
+    expect(h.sends[0]!["recipient_id"]).toBe(B);
   });
   it("registry drift fails before a claim consumes retry budget", async () => {
     const h = harness({ missingMap: true });
@@ -189,7 +184,8 @@ describe("v2 fenced recipient dispatcher", () => {
     try {
       const result = sendStaffDocumentAlertViaWacrm({
         config: cfg.config,
-        staffPhone: "+8801711111111",
+        recipientId: A,
+        idempotencyKey: "a".repeat(64),
         fetcher: () => new Promise<Response>(() => {}),
       });
       await vi.advanceTimersByTimeAsync(8000);
@@ -210,7 +206,8 @@ describe("v2 fenced recipient dispatcher", () => {
     try {
       const result = sendStaffDocumentAlertViaWacrm({
         config: cfg.config,
-        staffPhone: "+8801711111111",
+        recipientId: A,
+        idempotencyKey: "a".repeat(64),
         fetcher: () => new Promise<Response>(() => {}),
       });
       await vi.advanceTimersByTimeAsync(8000);
@@ -226,15 +223,42 @@ describe("v2 fenced recipient dispatcher", () => {
     JSON.stringify({ [A]: "bad" }),
     JSON.stringify({ [A]: "01711111111", [B]: "01711111111" }),
   ])("rejects invalid private mapping %s", (mapping) => {
-    expect(resolveWacrmStaffNotificationConfig(env({ WACRM_STAFF_RECIPIENTS: mapping })).ok).toBe(
-      false,
-    );
+    expect(
+      resolveWacrmStaffNotificationConfig(env({ WACRM_STAFF_RECIPIENT_IDS: mapping })).ok,
+    ).toBe(false);
   });
-  it("phone changes preserve configured UUID", () => {
+  it("bounds asynchronous request preparation before any fetch", async () => {
+    vi.useFakeTimers();
+    const hash = vi
+      .spyOn(crypto.subtle, "digest")
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const fetcher = vi.fn();
+    try {
+      const cfg = resolveWacrmStaffNotificationConfig(env());
+      if (!cfg.ok) throw new Error("Synthetic configuration");
+      const result = sendStaffDocumentAlertViaWacrm({
+        config: cfg.config,
+        recipientId: A,
+        idempotencyKey: "a".repeat(64),
+        fetcher,
+      });
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(await result).toMatchObject({
+        ok: false,
+        ambiguous: true,
+        errorCode: "wacrm_timeout",
+      });
+      expect(fetcher).not.toHaveBeenCalled();
+    } finally {
+      hash.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+  it("keeps the permanent UUID without Study phone configuration", () => {
     const result = resolveWacrmStaffNotificationConfig(
-      env({ WACRM_STAFF_RECIPIENTS: JSON.stringify({ [A]: "01933333333" }) }),
+      env({ WACRM_STAFF_RECIPIENT_IDS: JSON.stringify([A]) }),
     );
-    expect(result.ok && Object.keys(result.config.recipientPhones)).toEqual([A]);
+    expect(result.ok && result.config.recipientIds).toEqual([A]);
   });
   it.each([
     "{}",
@@ -248,7 +272,8 @@ describe("v2 fenced recipient dispatcher", () => {
     if (!config.ok) throw new Error();
     const result = await sendStaffDocumentAlertViaWacrm({
       config: config.config,
-      staffPhone: "+8801711111111",
+      recipientId: A,
+      idempotencyKey: "a".repeat(64),
       fetcher: async () => new Response(body, { status: 201 }),
     });
     expect(result.ok).toBe(false);

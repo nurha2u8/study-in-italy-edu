@@ -1,0 +1,141 @@
+{
+  "task": "12F.3.5",
+  "date": "2026-12-12",
+  "source": {
+    "studyBranch": "codex/task-12f35-study-docs",
+    "studyBase": "be819619adc987d9ea9202a39accdcba038be60b",
+    "studyCommit": "commit containing this file",
+    "wacrmBranch": "codex/task-12f35-notification-capability",
+    "wacrmBase": "3181c7a0482fa36fc2e651fe9a540a4e20f36c9a",
+    "wacrmCommit": "493518620620be30336c35fdd946a1b8a88a0452",
+    "currentRenderRevision": "NOT VERIFIED"
+  },
+  "study": {
+    "typecheck": {
+      "exit": 0
+    },
+    "focused": {
+      "exit": 0,
+      "files": 3,
+      "tests": 65,
+      "logSha256": "5d388c7054053802748d3540f881627b0c3beca122335a63d51968a2676ad212"
+    },
+    "full": {
+      "exit": 0,
+      "files": 47,
+      "tests": 482,
+      "skipped": 0,
+      "unhandledErrors": 0,
+      "logSha256": "b7c5cf86add7870684b69afc2a78a56b226854991527cf01ef41742f838e1997"
+    },
+    "lint": {
+      "exit": 0,
+      "errors": 0,
+      "existingWarnings": 7
+    },
+    "build": {
+      "exit": 0
+    },
+    "sql": {
+      "status": "PASS",
+      "engine": "disposable PGlite, real source SQL and mocked provider"
+    },
+    "clientScan": {
+      "files": 81,
+      "matches": 0
+    }
+  },
+  "wacrm": {
+    "typecheck": {
+      "exit": 0
+    },
+    "focused": {
+      "exit": 0,
+      "files": 8,
+      "tests": 120
+    },
+    "full": {
+      "exit": 0,
+      "files": 167,
+      "tests": 1834,
+      "skipped": 0,
+      "logSha256": "7c38805baed4e0221ddbee3fb24f0f6020a12020f2a7baaa9c8b625dcafd01b7"
+    },
+    "nativePostgres": {
+      "exit": 0,
+      "independentConnections": 2,
+      "remoteConnections": 0,
+      "logSha256": "f85e82a511c9802c2473f0438047b523716224c15b329a6edca289f796b33911"
+    },
+    "taskLint": {
+      "exit": 0,
+      "files": 10,
+      "warnings": 0
+    },
+    "wholeSourceLint": {
+      "exit": 1,
+      "status": "FAIL",
+      "errors": 1,
+      "warnings": 40,
+      "baselineFileUnchanged": true,
+      "location": "src/app/api/inbox/templates/route.ts:216",
+      "rule": "prefer-const",
+      "generatedExclusions": [
+        ".open-next/**",
+        ".wrangler/**"
+      ]
+    },
+    "build": {
+      "exit": 0
+    },
+    "clientScan": {
+      "files": 65,
+      "matches": 0
+    }
+  },
+  "specKit": {
+    "functionalRequirements": 15,
+    "successCriteria": 5,
+    "userStories": 4,
+    "constitutionPrinciples": 7,
+    "canonicalFieldTasks": [
+      "T039"
+    ],
+    "convergenceTasks": [
+      "T041",
+      "T042",
+      "T043"
+    ],
+    "globalConvergence": false,
+    "activation": false
+  },
+  "preservation": {
+    "protectedPaths": 24,
+    "mismatches": 0,
+    "originalReportsIncluded": 12,
+    "existingReportEvidenceFiles": 14,
+    "zipPreserved": true
+  },
+  "boundaries": {
+    "remoteDatabaseWrites": 0,
+    "deployments": 0,
+    "liveWacrmCalls": 0,
+    "whatsAppSends": 0,
+    "driveUploads": 0,
+    "productionSecretChanges": 0,
+    "cronActivation": 0,
+    "pushes": 0
+  },
+  "remaining": {
+    "blocked": [
+      "remote migration authorization/review/application",
+      "retention cleanup operations and opaque tombstone policy",
+      "owner key/template/person mapping/admin/scheduler approval",
+      "baseline WACRM whole-source lint gate"
+    ],
+    "notVerified": [
+      "current Render deployment contains4935186",
+      "remote WACRM schema/history/default ACL/owners"
+    ]
+  }
+}

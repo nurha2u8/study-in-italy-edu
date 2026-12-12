@@ -1,10 +1,10 @@
 import {
-  parseWacrmMessageResponse,
+  parseStaffNotificationResponse,
   uncertainWacrmResult,
   type WacrmMessageResult,
 } from "./wacrm-message-contract";
 import { type SeatAlertsEnv } from "./seat-alerts-api";
-import { parseRecipientPhoneMap, recipientRegistryMatches } from "./outbox-recipients";
+import { recipientRegistryMatches } from "./outbox-recipients";
 import { requireOutboxAdmin } from "./outbox-admin";
 import { getServerEnv } from "./server-env";
 import { createSupabaseServerClient, SupabaseConfigError } from "./supabase-server";
@@ -24,17 +24,14 @@ export type OutboxConfigBlockReason =
   | "recipient_registry_mismatch"
   | "wacrm_activation_unverified";
 
-// Source contract confirmed in owner-supplied wacrm checkout (3181c7a).
-// Deployed identity, narrow capability and crash-safe deduplication remain unverified.
+// Narrow capability implemented locally on the owner-proven Render baseline (3181c7a).
+// New capability deployment, private configuration and owner activation remain unverified.
 export const WACRM_DELIVERY_ACTIVATION_REVIEWED = false;
 
 export interface WacrmStaffNotificationConfig {
   apiKey: string;
   baseUrl: string;
-  staffPhones: string[];
-  recipientPhones: Record<string, string>;
-  templateName: string;
-  templateLang: string;
+  recipientIds: string[];
 }
 
 export interface OutboxDispatchSummary {
@@ -77,24 +74,27 @@ export function resolveWacrmStaffNotificationConfig(
     return { ok: false, reason: "wacrm_not_configured" };
   }
 
-  // No phone-derived IDs and no fallback to positional phone lists.
-  const recipientPhones = parseRecipientPhoneMap(
-    readServerConfigValue(env, "WACRM_STAFF_RECIPIENTS"),
-  );
-  if (!recipientPhones) {
+  // WACRM alone resolves phones. This private UUID set must equal the active local registry.
+  let recipientIds: string[];
+  try {
+    const raw: unknown = JSON.parse(readServerConfigValue(env, "WACRM_STAFF_RECIPIENT_IDS"));
+    if (
+      !Array.isArray(raw) ||
+      raw.length < 1 ||
+      raw.length > 20 ||
+      raw.some(
+        (id) =>
+          typeof id !== "string" ||
+          !/^([0-9a-f]{8})-([0-9a-f]{4})-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id),
+      ) ||
+      new Set(raw).size !== raw.length
+    )
+      throw new Error("registry");
+    recipientIds = raw;
+  } catch {
     return { ok: false, reason: "staff_recipient_not_configured" };
   }
-  const staffPhones = Object.values(recipientPhones);
 
-  const templateName = readServerConfigValue(env, "WACRM_STAFF_DOC_TEMPLATE");
-  if (!/^[a-z0-9_]{1,512}$/.test(templateName)) {
-    return { ok: false, reason: "template_not_configured" };
-  }
-
-  const templateLang = readServerConfigValue(env, "WACRM_STAFF_DOC_TEMPLATE_LANG") || "en";
-  if (!/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(templateLang)) {
-    return { ok: false, reason: "template_not_configured" };
-  }
   const baseUrl = (
     readServerConfigValue(env, "WACRM_API_URL") ||
     readServerConfigValue(env, "WACRM_BASE_URL") ||
@@ -120,10 +120,7 @@ export function resolveWacrmStaffNotificationConfig(
     config: {
       apiKey,
       baseUrl,
-      staffPhones,
-      recipientPhones,
-      templateName,
-      templateLang,
+      recipientIds,
     },
   };
 }
@@ -131,15 +128,14 @@ export function resolveWacrmStaffNotificationConfig(
 export async function sendStaffDocumentAlertViaWacrm(params: {
   env?: SeatAlertsEnv;
   config: WacrmStaffNotificationConfig;
-  staffPhone: string;
+  recipientId: string;
+  idempotencyKey: string;
   fetcher?: (request: Request) => Promise<Response>;
 }): Promise<WacrmMessageResult> {
   if (
     !/^[\x21-\x7e]{1,512}$/.test(params.config.apiKey) ||
-    !params.config.staffPhones.includes(params.staffPhone) ||
-    !/^\+[1-9][0-9]{7,14}$/.test(params.staffPhone) ||
-    !/^[a-z0-9_]{1,512}$/.test(params.config.templateName) ||
-    !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(params.config.templateLang)
+    !params.config.recipientIds.includes(params.recipientId) ||
+    !/^[0-9a-f]{64}$/.test(params.idempotencyKey)
   )
     return { ok: false, permanent: true, errorCode: "wacrm_permanent_400" };
   const controller = new AbortController();
@@ -152,34 +148,38 @@ export async function sendStaffDocumentAlertViaWacrm(params: {
   });
 
   try {
-    // Strictly generic template payload — never include student PII, Drive IDs, or filenames.
+    // UUID-only capability payload — no phones, templates, student/document/Drive metadata.
     // Confirmed source contract; deployed revision is still gated.
     // Render Docker service: HTTPS is the primary transport. Ignore legacy Worker bindings.
     const res = await Promise.race([
-      (params.fetcher ?? fetch)(
-        new Request(`${params.config.baseUrl}/api/v1/messages`, {
-          method: "POST",
-          redirect: "error",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${params.config.apiKey}`,
-          },
-          body: JSON.stringify({
-            to: params.staffPhone,
-            type: "template",
-            template: {
-              name: params.config.templateName,
-              language: params.config.templateLang,
+      (async () => {
+        // Attach the race before asynchronous hashing can delay request creation.
+        const registryDigest = await recipientSetDigest(params.config.recipientIds);
+        if (controller.signal.aborted)
+          throw new DOMException("Notification transport deadline", "AbortError");
+        return (params.fetcher ?? fetch)(
+          new Request(`${params.config.baseUrl}/api/v1/notifications/staff-document`, {
+            method: "POST",
+            redirect: "error",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${params.config.apiKey}`,
+              "X-Staff-Registry-Digest": registryDigest,
             },
+            body: JSON.stringify({
+              recipient_id: params.recipientId,
+              idempotency_key: params.idempotencyKey,
+              category: "staff_document_available",
+            }),
+            signal: controller.signal,
           }),
-          signal: controller.signal,
-        }),
-      ),
+        );
+      })(),
       deadline,
     ]);
 
     const text = await Promise.race([res.text().catch(() => ""), deadline]);
-    return parseWacrmMessageResponse(res.status, text, res.headers.get("Retry-After"));
+    return parseStaffNotificationResponse(res.status, text, res.headers.get("Retry-After"));
   } catch (err) {
     const isTimeout = err instanceof Error && err.name === "AbortError";
     return uncertainWacrmResult(isTimeout ? "wacrm_timeout" : "wacrm_network_error");
@@ -275,7 +275,7 @@ export async function dispatchNotificationOutbox(
   if (
     !options?.transport &&
     (!WACRM_DELIVERY_ACTIVATION_REVIEWED ||
-      readServerConfigValue(env, "WACRM_OUTBOX_CONTRACT") !== "messages-v1-reviewed")
+      readServerConfigValue(env, "WACRM_OUTBOX_CONTRACT") !== "staff-notifications-v1-reviewed")
   ) {
     return { ...summary, reason: "wacrm_activation_unverified" };
   }
@@ -293,7 +293,13 @@ export async function dispatchNotificationOutbox(
     : DEFAULT_OUTBOX_BATCH_LIMIT;
   // Dependency injection is server-code-only for dedicated synthetic tests. No HTTP/env bypass exists.
   const registry = await client.rpc("notification_active_recipient_registry_v2");
-  if (registry.error || !recipientRegistryMatches(cfg.config.recipientPhones, registry.data))
+  if (
+    registry.error ||
+    !recipientRegistryMatches(
+      Object.fromEntries(cfg.config.recipientIds.map((id) => [id, "private"])),
+      registry.data,
+    )
+  )
     return { ...summary, reason: "recipient_registry_mismatch" };
   const claim = await client.rpc("claim_notification_outbox_v2", { p_limit: limit });
   if (claim.error || !Array.isArray(claim.data))
@@ -339,7 +345,7 @@ export async function dispatchNotificationOutbox(
       seen.add(r["recipient_id"]);
       if (
         ["pending", "transient_failure"].includes(r["state"]) &&
-        !cfg.config.recipientPhones[r["recipient_id"]]
+        !cfg.config.recipientIds.includes(r["recipient_id"])
       ) {
         invalid = true;
         break;
@@ -366,7 +372,8 @@ export async function dispatchNotificationOutbox(
       const outcome = await (options?.transport ?? sendStaffDocumentAlertViaWacrm)({
         env: env as SeatAlertsEnv,
         config: cfg.config,
-        staffPhone: cfg.config.recipientPhones[recipient.recipient_id]!,
+        recipientId: recipient.recipient_id,
+        idempotencyKey: await notificationRequestKey(row.id, recipient.recipient_id),
       });
       const recorded = await client.rpc("record_notification_recipient_outcome_v2", {
         ...args,
@@ -645,4 +652,28 @@ export async function purgeNotificationHistory(env?: Record<string, unknown>): P
   } catch {
     return false;
   }
+}
+
+/** Deterministic opaque domain-separated event/recipient key, independent of phone and retry cycle.
+ * Existing event IDs are random UUIDs, never document/student/Drive identifiers. No schema change.
+ */
+export async function notificationRequestKey(
+  eventId: string,
+  recipientId: string,
+): Promise<string> {
+  if (!UUID.test(eventId) || !UUID.test(recipientId))
+    throw new Error("Invalid notification identity");
+  const bytes = new TextEncoder().encode(
+    "study-staff-notification/v1:" + eventId.toLowerCase() + ":" + recipientId.toLowerCase(),
+  );
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+export async function recipientSetDigest(ids: string[]): Promise<string> {
+  const bytes = new TextEncoder().encode([...ids].sort().join("\n"));
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
 }

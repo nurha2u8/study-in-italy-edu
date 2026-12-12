@@ -143,3 +143,51 @@ export function parseWacrmMessageResponse(
     return uncertainWacrmResult("wacrm_invalid_response");
   return { ok: true, messageId: external, internalMessageId: internal };
 }
+
+/** Dedicated notification capability. No fallback to the broad messages route. */
+export function parseStaffNotificationResponse(
+  status: number,
+  text: string,
+  retryAfter: string | null,
+): WacrmMessageResult {
+  let b: unknown;
+  try {
+    b = JSON.parse(text);
+  } catch {
+    return uncertainWacrmResult("wacrm_invalid_response");
+  }
+  const r = b as {
+    data?: { outcome?: unknown; reservation_id?: unknown; whatsapp_message_id?: unknown };
+    error?: { code?: unknown };
+  };
+  if (
+    (status === 200 || status === 201) &&
+    r !== null &&
+    typeof r === "object" &&
+    !Array.isArray(r) &&
+    Object.keys(r).join(",") === "data" &&
+    r.data !== null &&
+    typeof r.data === "object" &&
+    !Array.isArray(r.data) &&
+    Object.keys(r.data).sort().join(",") === "outcome,reservation_id,whatsapp_message_id" &&
+    r?.data?.outcome === "accepted" &&
+    typeof r.data.reservation_id === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+      r.data.reservation_id,
+    ) &&
+    typeof r.data.whatsapp_message_id === "string" &&
+    /^[!-~]{1,512}$/.test(r.data.whatsapp_message_id)
+  )
+    return {
+      ok: true,
+      internalMessageId: r.data.reservation_id,
+      messageId: r.data.whatsapp_message_id,
+    };
+  if (status === 503 && r?.error?.code === "before_submission_unavailable")
+    return { ok: false, permanent: false, errorCode: "wacrm_transient_503" };
+  if (status === 429 && (r?.error?.code === "retry_later" || r?.error?.code === "rate_limited"))
+    return parseWacrmMessageResponse(429, "{}", retryAfter);
+  if ([400, 401, 403, 422].includes(status))
+    return { ok: false, permanent: true, errorCode: "wacrm_permanent_" + status };
+  return uncertainWacrmResult("wacrm_invalid_response");
+}

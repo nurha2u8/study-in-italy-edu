@@ -23,8 +23,7 @@ describe.skipIf(!runtime)("actual SQL and application synthetic workflow", () =>
     SUPABASE_URL: "https://synthetic.supabase.invalid",
     SUPABASE_SERVICE_ROLE_KEY: "synthetic-only-key",
     WACRM_API_KEY: "synthetic-only-key",
-    WACRM_STAFF_DOC_TEMPLATE: "synthetic_generic_alert",
-    WACRM_STAFF_RECIPIENTS: JSON.stringify({ [A]: "+447700900001", [B]: "+447700900002" }),
+    WACRM_STAFF_RECIPIENT_IDS: JSON.stringify([A, B]),
   };
   beforeAll(async () => {
     const module = await import(/* @vite-ignore */ pathToFileURL(runtime!).href);
@@ -135,7 +134,7 @@ describe.skipIf(!runtime)("actual SQL and application synthetic workflow", () =>
       fetch: vi.fn(async (req: Request) => {
         const payload = (await req.json()) as Record<string, unknown>;
         requests.push(payload);
-        return payload["to"] === "+447700900002" && round === 1
+        return payload["recipient_id"] === B && round === 1
           ? Response.json(
               { error: { code: "rate_limited" } },
               { status: 429, headers: { "Retry-After": "1" } },
@@ -143,7 +142,8 @@ describe.skipIf(!runtime)("actual SQL and application synthetic workflow", () =>
           : Response.json(
               {
                 data: {
-                  message_id: "40000000-0000-4000-8000-000000000001",
+                  outcome: "accepted",
+                  reservation_id: "40000000-0000-4000-8000-000000000001",
                   whatsapp_message_id: "synthetic-accepted",
                 },
               },
@@ -183,16 +183,16 @@ describe.skipIf(!runtime)("actual SQL and application synthetic workflow", () =>
     expect(
       requests
         .slice(0, 2)
-        .map((r) => r["to"])
+        .map((r) => r["recipient_id"])
         .sort(),
-    ).toEqual(["+447700900001", "+447700900002"]);
+    ).toEqual([A, B].sort());
     expect(requests).toHaveLength(3);
-    expect(requests[2]?.["to"]).toBe("+447700900002");
+    expect(requests[2]?.["recipient_id"]).toBe(B);
     for (const req of requests)
       expect(req).toEqual({
-        to: req["to"],
-        type: "template",
-        template: { name: "synthetic_generic_alert", language: "en" },
+        recipient_id: req["recipient_id"],
+        idempotency_key: req["idempotency_key"],
+        category: "staff_document_available",
       });
     const persisted = JSON.stringify(
       (await db.query("SELECT * FROM public.notification_attempt_history")).rows,
