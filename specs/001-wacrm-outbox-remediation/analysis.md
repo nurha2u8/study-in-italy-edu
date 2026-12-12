@@ -200,3 +200,16 @@ No unresolved local scope contradiction found; broader completion remains blocke
 | T051-TRACE05 — task-number collision | PASS | Existing unchecked remote SpecKitT051 is preserved. NewT053 records ownerT051local-platform completion criteria and stays unchecked. No remote/production readiness claim. |
 
 This is a scoped T051 source/tooling/documentation consistency review, not a fresh whole-feature SpecKit analyze/converge certificate. No FR/SC, canonical field/RPC constraint, architecture/retention/recipient decision or production gate changes. Current owner authorization permits local synthetic tooling only and explicitly provides the unavailable-Docker blocker path; no resource or paid substitute is inferred. All earlier security findings, including the real prior Meta401/no observed successful provider acceptance and corrected guarded offline rerun, remain historical and unchanged. Final current offline results/preservation/commits are recorded in the [T051 report](../../design-redesign/T051-FULL-SUPABASE-REPLAY.md). Full Supabase and remote gates remain open.
+
+
+## Owner T051 readiness follow-up — scoped consistency review (2026-12-12)
+
+| Finding | Status | Evidence / consequence |
+|---|---|---|
+| Windows/Podman prerequisites | BLOCKED | Fresh Windows 10 Pro 1909 build 18363.2274,3.89 GiB physical RAM; current Podman requires build 19043+ and 6 GB VM memory. Non-elevated; no runtime install/system changes. |
+| Effective virtualization/WSL2 | NOT VERIFIED | WSL/VMP enabled, HypervisorPresent=True but capability flags=False; inbox version/status unsupported, zero distributions, no VM launch. Legacy backport/kernel/default-version evidence cannot establish current runtime readiness. |
+| CLI version drift | PASS within probe limits | WACRM 2.113.0 official checksum/version/help verified in private temp; Study lock/installed/workflow 3.6.0 retained. Exact config copies unchanged; both status exits 1 at missing engine, not full config/API acceptance. |
+| Task ID preservation | PASS |53 unique declarations through T053 inspected; no new ID; original remote T051 and local T053 remain unchecked. |
+| Full Supabase extension/history acceptance | BLOCKED | No engine, stack, migrations, real pgvector/history or full-platform 063/064 verification. Previous focused tests remain historical. |
+
+This is a scoped readiness/source/documentation consistency update, not a fresh full-feature analyze/converge or application test/build certificate. The new [report](../../design-redesign/T051-WINDOWS-RUNTIME-READINESS.md) and WACRM report/runbook/JSON distinguish current observations, official requirements, conditional future instructions and owner-controlled blockers. No architecture, retention, recipient, RPC, migration or activation decision changes. All prior findings, including the historical transmitted Meta 401/no observed successful provider acceptance, remain unchanged. No paid, remote, production, provider, Drive, secret or deployment action occurred. Stop after readiness.
