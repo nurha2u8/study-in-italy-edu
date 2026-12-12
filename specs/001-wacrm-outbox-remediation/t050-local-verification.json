@@ -1,0 +1,214 @@
+{
+  "task": "T050",
+  "date": "2026-12-12",
+  "timeZone": "Asia/Dhaka",
+  "classification": "LOCAL_ACCEPTANCE_ONLY",
+  "sourceBaselines": {
+    "wacrm": "b85794e6d031ad1b13d03a51613afa86cd21ca11",
+    "study": "5cd22084c01d305c3e70d2f28043da21b7790e71"
+  },
+  "ownerDecision": {
+    "supabasePlan": "Free",
+    "newRecurringResourcesAuthorized": false,
+    "databasesSeparate": true,
+    "remoteWritesAuthorized": false
+  },
+  "tests": {
+    "wacrmLocal": {
+      "files": 1,
+      "tests": 26,
+      "passed": 26,
+      "exit": 0,
+      "logSha256": "99bf84b2ec83c9f04ddc40dc6c33ef0f4ae3fc6018dfed78182290d63b91cc1d"
+    },
+    "wacrmFull": {
+      "files": 168,
+      "tests": 1842,
+      "passed": 1842,
+      "exit": 0
+    },
+    "studyFull": {
+      "files": 51,
+      "tests": 496,
+      "passed": 496,
+      "exit": 0
+    },
+    "studyDriveFocused": {
+      "files": 2,
+      "tests": 11,
+      "passed": 11,
+      "exit": 0
+    },
+    "studyNativeConcurrency": {
+      "harnesses": 1,
+      "exit": 0
+    }
+  },
+  "checks": {
+    "wacrmTypeScript": 0,
+    "studyTypeScript": 0,
+    "wacrmWholeSourceLint": {
+      "exit": 0,
+      "existingWarnings": 40,
+      "exclusions": [
+        ".open-next/**",
+        ".wrangler/**"
+      ]
+    },
+    "studyLint": {
+      "exit": 0,
+      "existingWarnings": 7
+    },
+    "finalTaskFileLint": 0,
+    "wacrmBuild": 0,
+    "studyBuild": 0,
+    "studyPrepareDeployLocalArtifact": 0,
+    "bundleScans": [
+      {
+        "repository": "wacrm",
+        "files": 65,
+        "matches": []
+      },
+      {
+        "repository": "study",
+        "files": 81,
+        "matches": []
+      }
+    ],
+    "preservation": {
+      "baselineFiles": 6770,
+      "protectedFilesChecked": 6764,
+      "unexpectedMismatches": []
+    }
+  },
+  "network": {
+    "testEnvironmentSanitized": true,
+    "unmockedExternalConnectionsAllowed": false,
+    "providerRequests": "explicit in-process mocks only",
+    "remoteDatabaseConnections": 0,
+    "realWhatsAppSends": 0,
+    "realDriveUploads": 0
+  },
+  "review": {
+    "service": "CodeRabbit CLI free allowance",
+    "studyFinalFindings": 0,
+    "wacrmConfirmedFindingsResolvedLocally": true,
+    "wacrmLastReview": {
+      "major": 0,
+      "minor": 2,
+      "resolved": [
+        "Assert thrown fetch persists unknown",
+        "Retry only explicit address collision"
+      ]
+    },
+    "unverifiedQuestionsReconciled": [
+      "Base include is src/**/*.test.ts[x], standalone suite collected separately",
+      "Selected Study DDL/RPCs run successfully in separate database without auth dependency",
+      "Valid registry digest agrees with successful same-ID request; invalid digest uses Headers.set",
+      "Soft and hard deletion SQL tested; deployed D1/Supabase parity remains blocked",
+      "Pinned startup inspected; cleanup waits for pending start and stops any late child before removal"
+    ]
+  },
+  "limitations": [
+    "No Docker/Supabase Auth/Storage/PostgREST/Render platform acceptance",
+    "pgvector unavailable; full030–062 migration replay not verified",
+    "API-key row lookup and HTTP database transport mocked; native RPCs use service_role",
+    "No real TLS/deployed HTTPS/provider delivery or Drive-account ownership verification"
+  ],
+  "blocked": [
+    "Remote WACRM staging provisioned identity",
+    "Remote migration history/ACL/application acceptance",
+    "Render deployed-source/config/secret/scheduler/admin acceptance",
+    "Study delivery activation"
+  ],
+  "failedPreliminaryRuns": [
+    "Windows WIN1252 fixture encoding corrected to UTF8 without editing migrations",
+    "Initial fixture omitted quick_replies; explicit empty dependency added",
+    "Mistaken deleted_at test corrected from actual schema: active=false plus separate hard DELETE",
+    "Parallel cold rebuild timed out at30s and90s; final same90s case passes sequentially",
+    "First offline build wrapper used a Windows path instead of file URL; corrected invocation passed"
+  ],
+  "native": {
+    "identity": {
+      "database": "postgres",
+      "address": "127.0.0.1",
+      "version": "17.12",
+      "version_number": 170012
+    },
+    "history": [
+      "001_initial_schema.sql",
+      "002_pipelines_enhancements.sql",
+      "003_broadcast_recipient_wamid.sql",
+      "004_contact_delete_set_null.sql",
+      "005_broadcast_counts_incremental.sql",
+      "006_automations.sql",
+      "007_automations_increment_counter.sql",
+      "008_profile_avatars_storage.sql",
+      "009_message_actions.sql",
+      "010_flows.sql",
+      "011_profile_beta_features.sql",
+      "012_flows_increment_counter.sql",
+      "013_whatsapp_config_phone_number_id_unique.sql",
+      "014_message_templates_meta_integration.sql",
+      "015_whatsapp_config_registration.sql",
+      "016_flow_media.sql",
+      "017_account_sharing.sql",
+      "018_account_member_rpcs.sql",
+      "019_invitation_rpcs.sql",
+      "020_account_sharing_followups.sql",
+      "021_account_default_currency.sql",
+      "022_contact_phone_dedup.sql",
+      "023_chat_media.sql",
+      "024_member_presence.sql",
+      "025_filter_contacts_by_tags.sql",
+      "026_api_keys.sql",
+      "027_notifications.sql",
+      "028_webhook_endpoints.sql",
+      "029_ai_reply.sql",
+      "063_staff_notification_reservations.sql",
+      "064_staff_notification_account_guard.sql"
+    ],
+    "dependencyFixtures": [
+      "quick_replies",
+      "ai_knowledge_documents",
+      "ai_knowledge_chunks",
+      "ai_usage_log"
+    ],
+    "limitation": "Native PostgreSQL; auth/storage stubs, exact 001–029, extracted047 invitation, explicitly listed empty dependency fixtures. Full030–062/Supabase stack NOT VERIFIED (pgvector unavailable).",
+    "migrationSha256": {
+      "063": "1015c185c7615e7f04215e5fbb20e1644fc551c655c4563752190dcb77a03501",
+      "064": "5f6610bc320a0f62a17bd45bac2b2f8011ed53100996563882f7380592bb603c"
+    },
+    "checks": [
+      "clean independent application is reproducible",
+      "already-exited child teardown is bounded",
+      "063 is forward-only, not rerunnable;064 stable replacement",
+      "native catalog and effective permissions",
+      "two-session uniqueness, accepted replay, token fencing",
+      "immutable recipient conflict",
+      "immutable template conflict",
+      "immutable digest conflict",
+      "terminal rejected",
+      "terminal unknown",
+      "crash ambiguity never auto-resends",
+      "due-only retry and rotated lease",
+      "constraints and append-only history",
+      "account lifecycle guard",
+      "concurrent idempotent retention, permanent replay hold",
+      "actual cross-repository accepted replay; acceptance is not handset delivery",
+      "dedicated notification scope",
+      "template unapproved denied",
+      "template changed denied",
+      "template variables denied",
+      "template media denied",
+      "recipient/digest allowlist",
+      "provider400 durable disposition",
+      "provider500 durable disposition",
+      "network ambiguity hold",
+      "two-database Aaccepted/Bretry-only, parent sent after all accepted, deletion cancellation/unlink"
+    ],
+    "ownedClustersClosed": true,
+    "catalogEvidence": "../../../wacrm/docs/t050-local-verification.json"
+  },
+  "wacrmCommit": "9dd155803c4f6ba7fc21b5c76824e0dc1a7d6bee"
+}
