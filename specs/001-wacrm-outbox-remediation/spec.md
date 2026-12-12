@@ -183,3 +183,10 @@ Canonical actual source: WACRM src/lib/notifications/{staff-document,config}.ts 
 
 
 Task12F.3.5 final reconciliation: The dedicated capability supersedes the earlier messages-v1 transport portion of FR-015 for this source release. New dispatch uses only the UUID/category/opaque-key request and exact accepted/replay envelope. A generic messages:send key alone is insufficient. No fallback to the broad route is allowed. Requirements FR-001–014 and the approved retention/manual-cycle/quarantine decisions remain in force.
+
+
+## T045–T048 continuation — isolated staging execution scope
+
+The owner's continuation explicitly authorizes migrations063/064 and implementation deployment to a dedicated isolated WACRM Supabase/Render staging pair after independent target verification and review of its source branch and secure configuration. This dated authority supersedes previous blanket no-deployment wording only for that verified Render staging service; production boundaries remain unchanged. Dedicated staging identifiers/configuration will be supplied separately and are currently absent. Never use gwazbigafcwvulorfgnm, euro-bangla-wacrm/wp.alii.uk or Study staging as the missing WACRM target. No automatic billable provisioning. No routine design reapproval is needed for the already approved UUID/retention/cycle/quarantine/acceptance decisions.
+
+T045 acceptance requires actual target identity, schema/history/privilege reconciliation and verified staging application; T046 requires synthetic integration against its real durable store with provider responses mocked and external messaging blocked; T047 requires reviewed staging source/configuration, authorized staging deployment, independent runtime revision evidence and cleanup/account/admin readiness; T048 permits the separate safe baseline lint correction. No real WhatsApp send, production deployment/database/secret/Cron change or real Drive document is authorized. Local tests cannot complete remote acceptance. Keep the Study hard delivery gate false while those gates remain open.
