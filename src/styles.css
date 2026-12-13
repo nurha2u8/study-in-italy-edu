@@ -8,6 +8,8 @@
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  /* No serif face in this system: legacy `font-serif` headings use the display sans (DESIGN.md §3). */
+  --font-serif: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -131,6 +133,26 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --gradient-hero: linear-gradient(100deg, rgba(17, 24, 39, 0.88) 0%, rgba(17, 24, 39, 0.55) 55%, transparent 100%);
+
+  /* Legacy aliases. Scholarships, CEnT-S and the student portal reference these
+   * names, which were never defined. They map onto the DESIGN.md tokens above;
+   * new code should use the canonical names instead. */
+  --bg-canvas: var(--background);
+  --bg-surface: var(--surface);
+  --bg-surface-muted: var(--surface-subtle);
+  --ink-primary: var(--foreground);
+  --ink-secondary: var(--muted-foreground);
+  --ink-muted: var(--subtle-foreground);
+  --accent-primary: var(--primary-hover);
+  --status-success-fg: var(--success);
+  --status-success-bg: var(--status-open-soft);
+  --status-success-border: #A7F3D0;
+  --status-warning-fg: var(--warning);
+  --status-warning-bg: var(--status-soon-soft);
+  --status-warning-border: #FDE68A;
+  --status-danger-fg: #B91C1C;
+  --status-danger-bg: var(--destructive-soft);
+  --status-danger-border: #FECACA;
 }
 
 @layer base {
