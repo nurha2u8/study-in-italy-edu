@@ -143,9 +143,10 @@ export function ConsultationForm() {
               <span>Email Us</span>
             </a>
           </div>
+        </div>
 
-          {/* Consultation Request Form */}
-          <form onSubmit={submit} className="grid gap-3.5 text-xs sm:grid-cols-2">
+        {/* Consultation Request Form: the grid's second column */}
+        <form onSubmit={submit} className="grid content-start gap-3.5 text-xs sm:grid-cols-2">
             {/* Honeypot field for bot mitigation */}
             <input
               type="text"
@@ -195,7 +196,6 @@ export function ConsultationForm() {
               </div>
             )}
           </form>
-        </div>
       </div>
     </section>
   );

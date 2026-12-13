@@ -1,42 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ConsultationForm } from "@/components/Consultation";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { buildFaqPageJsonLd } from "@/data/faq";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { ScrollHero } from "@/components/ScrollHero";
 import { UniversityPhotoCard } from "@/components/ui/university-photo-card";
-import {
-  PageContainer,
-  PageSection,
-  SectionHeading,
-  EditorialCard,
-  StatusBadge,
-} from "@/components/ui/primitives";
+import { PageContainer, PageSection, StatusBadge } from "@/components/ui/primitives";
 import { ScrollReveal, ScrollStaggerGroup, ScrollStaggerItem } from "@/components/motion";
 import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
-import { LivePulseStrip } from "@/components/engagement";
-import { universities } from "@/data/universities";
+import { allSubjects, universities } from "@/data/universities";
+import scholarships from "@/data/scholarships.json";
 import { UNIVERSITY_IMAGES } from "@/data/university-images";
 import { guides } from "@/data/guides";
 import { callsQuery } from "@/lib/calls";
-import { cmsConfigQuery, DEFAULT_CMS_CONFIG, buildWhatsappUrl } from "@/lib/cms-store";
+import { cmsConfigQuery, DEFAULT_CMS_CONFIG } from "@/lib/cms-store";
 import { classifyDeadline, sortCalls, getLiveUniversityFee } from "@/lib/deadlines";
 import { CallCard } from "@/components/CallCard";
-import { HomeExtras } from "@/components/HomeExtras";
-import { BRAND } from "@/data/brand";
-import {
-  MapPin,
-  Coins,
-  GraduationCap,
-  ArrowRight,
-  Calendar,
-  Zap,
-  Search,
-  Wallet,
-  CheckCircle2,
-  WhatsAppIcon,
-  BookOpen,
-} from "@/components/Icons";
+import { HomeFaq, StudyLevels } from "@/components/HomeExtras";
+import { MapPin, ArrowRight, Zap, Search, Wallet, CheckCircle2, BookOpen } from "@/components/Icons";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -110,6 +91,101 @@ const STUDENT_LIFE_STORIES = [
   },
 ] as const;
 
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
+/** Phones: one swipeable row with the next card peeking; sm+: a regular grid. */
+const swipeRow =
+  "-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4";
+const swipeItem = "w-[82%] shrink-0 snap-start sm:w-auto";
+
+const cardLift =
+  "transition-[transform,border-color,box-shadow] duration-200 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--border-strong)] [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-soft";
+
+/** Numbered chapter header (Riva/Quietude pattern): kicker + title left, explanation and link right. */
+function Chapter({
+  id,
+  index,
+  kicker,
+  title,
+  description,
+  action,
+}: {
+  id: string;
+  index: string;
+  kicker: string;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-12 lg:items-end">
+      <div className="lg:col-span-7">
+        <p className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary-text)]">
+          <span className="tabular-nums">{index}</span>
+          <span aria-hidden="true" className="h-px w-6 bg-[var(--primary)]" />
+          <span>{kicker}</span>
+        </p>
+        <h2
+          id={id}
+          className="mt-3 font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-[-0.025em] text-[var(--foreground)] text-balance sm:text-4xl"
+        >
+          {title}
+        </h2>
+      </div>
+      {(description || action) && (
+        <div className="lg:col-span-5 lg:pb-1">
+          {description && <p className="text-sm leading-relaxed text-[var(--muted-foreground)] sm:text-base">{description}</p>}
+          {action && <div className="mt-3">{action}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChapterLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to as never}
+      className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[var(--primary-text)] underline-offset-4 hover:underline ${focusRing}`}
+    >
+      <span>{children}</span>
+      <ArrowRight aria-hidden="true" className="h-4 w-4" />
+    </Link>
+  );
+}
+
+const TOOLS = [
+  {
+    to: "/cents-seat-tracker",
+    icon: Zap,
+    title: "CEnT-S & TOLC seat tracker",
+    desc: "Monitor @CASA and in-person exam seats, with optional WhatsApp alerts when seats open.",
+    cta: "Track exam seats",
+  },
+  {
+    to: "/finder",
+    icon: Search,
+    title: "Course finder",
+    desc: "Filter English-taught programmes by GPA, IELTS and study stream.",
+    cta: "Find programmes",
+  },
+  {
+    to: "/cost-calculator",
+    icon: Wallet,
+    title: "Cost calculator",
+    desc: "Simulate rent, food, tuition and DSU net cost across Italian cities.",
+    cta: "Calculate budget",
+  },
+  {
+    to: "/map",
+    icon: MapPin,
+    title: "Interactive Italy map",
+    desc: "Explore public campuses by region and living-cost tier.",
+    cta: "Open campus map",
+  },
+] as const;
+
 function Index() {
   const { data } = useSuspenseQuery(callsQuery);
   const { data: cmsData } = useQuery(cmsConfigQuery);
@@ -124,36 +200,19 @@ function Index() {
   }).length;
   const closingSoonCount = data.filter((c) => classifyDeadline(c) === "closing_soon").length;
 
-  const waHref = buildWhatsappUrl(
-    cms.branding.whatsappNumber || BRAND.whatsapp,
-    "Hello! I am planning to study in Italy. Could you please evaluate my profile and guide me on admission and scholarships?"
-  );
-
-  // Verified dataset & service metrics only (never fabricated counts)
-  const trustMetrics = [
+  // Every figure below is counted from project data at render time.
+  const programmeCount = allSubjects().length;
+  const dsuRegions = new Set((scholarships as { region: string }[]).map((s) => s.region)).size;
+  const facts = [
+    { to: "/universities", value: universities.length, label: "Public universities", note: "with their own dossier pages" },
+    { to: "/subjects", value: programmeCount, label: "English-taught programmes", note: "Bachelor's, Master's and PhD" },
     {
-      value: `${universities.length}`,
-      label: "Public Universities",
-      desc: "State-recognized Italian campuses",
+      to: "/deadlines",
+      value: openCount,
+      label: "Rounds open now",
+      note: `of ${data.length} tracked${closingSoonCount > 0 ? ` · ${closingSoonCount} closing soon` : ""}`,
     },
-    {
-      value: `${data.length}`,
-      label: "Tracked Intake Calls",
-      desc:
-        closingSoonCount > 0
-          ? `${openCount} open now · ${closingSoonCount} closing soon`
-          : `${openCount} active rounds open now`,
-    },
-    {
-      value: "Up to 100%",
-      label: "DSU Tuition Waiver",
-      desc: "Regional ISEE Parificato welfare grants",
-    },
-    {
-      value: "IELTS 6.0",
-      label: "Dhaka Visa Track",
-      desc: "CIMEA, DOV & Embassy compliant",
-    },
+    { to: "/scholarships", value: scholarships.length, label: "Regional DSU agencies", note: `across ${dsuRegions} regions` },
   ];
 
   const featuredUniversities = FEATURED_SLUGS.map((slug) => universities.find((u) => u.slug === slug)).filter(
@@ -166,7 +225,7 @@ function Index() {
 
   return (
     <div className="bg-[var(--background)] text-[var(--foreground)]">
-      {/* 1. HERO + COMPACT UPCOMING-DEADLINE HIGHLIGHT */}
+      {/* HERO + COMPACT UPCOMING-DEADLINE HIGHLIGHT (unchanged) */}
       <ScrollHero
         calls={data}
         openCount={openCount}
@@ -177,130 +236,150 @@ function Index() {
         primaryCtaText="Explore Universities"
       />
 
-      {/* Quick live status strip aligned to container edges */}
-      <PageContainer className="pb-8 pt-1">
-        <LivePulseStrip calls={data} />
-      </PageContainer>
-
-      {/* 2. VERIFIED STUDENT BENEFITS & DATASET SUMMARY */}
-      <PageSection surface="white" bordered spacing="compact">
+      {/* FACTS BAND — real counts, each one a way in */}
+      <section aria-label="Study in Italy at a glance" className="border-y border-[var(--border-subtle)] bg-[var(--surface)]">
         <PageContainer>
-          <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] md:grid-cols-4 md:divide-y-0">
-            {trustMetrics.map((m) => (
-              <div key={m.label} className="px-4 py-5 sm:px-6 sm:py-6">
-                <p className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums tracking-[-0.02em] text-[var(--foreground)]">
-                  {m.value}
-                </p>
-                <p className="mt-1 text-xs sm:text-sm font-bold text-[var(--foreground)]">{m.label}</p>
-                <p className="mt-0.5 text-xs leading-snug text-[var(--muted-foreground)]">{m.desc}</p>
+          <dl className="grid grid-cols-2 lg:grid-cols-4">
+            {facts.map((f, i) => (
+              <div
+                key={f.label}
+                className={`border-[var(--border-subtle)] ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t lg:border-t-0" : ""} ${
+                  i === 2 ? "lg:border-l" : ""
+                }`}
+              >
+                <Link
+                  to={f.to as never}
+                  className={`group flex h-full flex-col-reverse justify-end px-4 py-5 transition-colors hover:bg-[var(--surface-subtle)] sm:px-6 sm:py-6 ${focusRing}`}
+                >
+                  <dt className="mt-1.5 text-sm font-bold text-[var(--foreground)]">
+                    {f.label}
+                    <span className="mt-0.5 block text-xs font-medium leading-snug text-[var(--muted-foreground)]">{f.note}</span>
+                  </dt>
+                  <dd className="flex items-baseline gap-2 font-display text-3xl font-extrabold tabular-nums tracking-[-0.02em] text-[var(--foreground)] sm:text-[2.5rem]">
+                    {f.value}
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="h-4 w-4 text-[var(--primary-text)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                    />
+                  </dd>
+                </Link>
               </div>
             ))}
-          </div>
+          </dl>
         </PageContainer>
-      </PageSection>
+      </section>
 
-      {/* 3. UNIVERSITY DISCOVERY ENTRY POINT */}
-      <PageSection surface="canvas" bordered>
+      {/* 01 UNIVERSITIES */}
+      <PageSection surface="canvas" aria-labelledby="home-universities">
         <PageContainer>
-          <ScrollReveal>
-            <SectionHeading
-              title="Featured Italian Public Universities"
-              description="Explore DSU-eligible state universities offering English-taught Bachelor's and Master's degrees."
-              action={
-                <Link
-                  to="/universities"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--primary-hover)] underline-offset-4 hover:underline whitespace-nowrap"
-                >
-                  <span>View all {universities.length} universities</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              }
-            />
+          <Chapter
+            id="home-universities"
+            index="01"
+            kicker="Universities"
+            title="Start with a public university"
+            description="DSU-eligible state universities teaching Bachelor's and Master's degrees in English. Each page lists published fees, requirements and calls."
+            action={<ChapterLink to="/universities">View all {universities.length} universities</ChapterLink>}
+          />
 
-            <ScrollStaggerGroup className="mt-7 grid gap-5 sm:grid-cols-2">
-              {featuredUniversities.map((u) => {
-                const imgMeta = UNIVERSITY_IMAGES[u.slug];
-                const feeInfo = getLiveUniversityFee(u.slug, u.fee, data);
-                return (
-                  <ScrollStaggerItem key={u.slug}>
-                    <UniversityPhotoCard
-                      slug={u.slug}
-                      name={u.name}
-                      city={u.city}
-                      region={u.region}
-                      {...(imgMeta?.campusImage ? { imageSrc: imgMeta.campusImage } : {})}
-                      feeLabel={feeInfo.label}
-                    />
-                  </ScrollStaggerItem>
-                );
-              })}
-            </ScrollStaggerGroup>
-
-            {/* Regional Quick-Access Strip */}
-            <EditorialCard padding="sm" className="mt-6">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <span className="shrink-0 text-xs font-bold text-[var(--muted-foreground)]">
-                  More popular public campuses
-                </span>
-                <div className="grid grid-cols-2 gap-2.5 lg:flex lg:flex-wrap lg:items-center">
-                  {quickCampuses.map((u) => (
-                    <Link
-                      key={u.slug}
-                      to="/universities/$slug"
-                      params={{ slug: u.slug }}
-                      className="inline-flex min-h-[44px] min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--background)] px-3 py-2 text-xs font-bold text-[var(--foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary-hover)]"
-                    >
-                      <span className="truncate">{u.name}</span>
-                      <span className="shrink-0 text-[11px] font-medium text-[var(--muted-foreground)]">{u.city}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </EditorialCard>
-          </ScrollReveal>
-
-          {/* Compact Active Deadlines Preview (full countdown belongs exclusively on /deadlines) */}
-          <div className="mt-14 pt-12 border-t border-[var(--border-subtle)]">
-            <SectionHeading
-              title="Active University Deadlines & Calls"
-              description="Verified intake rounds sorted by closing urgency, open status, and upcoming openings."
-              action={
-                <Link
-                  to="/deadlines"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--primary-hover)] underline-offset-4 hover:underline whitespace-nowrap"
-                >
-                  <span>Explore all deadlines ({data.length})</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              }
-            />
-
-            <ScrollStaggerGroup className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {sorted.slice(0, 6).map((c) => (
-                <ScrollStaggerItem key={c.id}>
-                  <CallCard call={c} />
+          <ScrollStaggerGroup className={`mt-8 ${swipeRow}`}>
+            {featuredUniversities.map((u) => {
+              const imgMeta = UNIVERSITY_IMAGES[u.slug];
+              const feeInfo = getLiveUniversityFee(u.slug, u.fee, data);
+              return (
+                <ScrollStaggerItem key={u.slug} className={swipeItem}>
+                  <UniversityPhotoCard
+                    slug={u.slug}
+                    name={u.name}
+                    city={u.city}
+                    region={u.region}
+                    {...(imgMeta?.campusImage ? { imageSrc: imgMeta.campusImage } : {})}
+                    feeLabel={feeInfo.label}
+                  />
                 </ScrollStaggerItem>
+              );
+            })}
+          </ScrollStaggerGroup>
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <span className="text-sm font-semibold text-[var(--muted-foreground)]">Also popular:</span>
+            <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {quickCampuses.map((u) => (
+                <li key={u.slug}>
+                  <Link
+                    to="/universities/$slug"
+                    params={{ slug: u.slug }}
+                    className={`inline-flex min-h-11 w-full items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-bold text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary-text)] ${focusRing}`}
+                  >
+                    <span className="truncate">{u.name}</span>
+                  </Link>
+                </li>
               ))}
-            </ScrollStaggerGroup>
+            </ul>
           </div>
         </PageContainer>
       </PageSection>
 
-      {/* 4. APPLICATION JOURNEY & CHECKLIST GUIDANCE */}
+      {/* 02 DEADLINES — the three most urgent rounds; the full tool lives on /deadlines */}
+      <PageSection surface="white" bordered aria-labelledby="home-deadlines">
+        <PageContainer>
+          <Chapter
+            id="home-deadlines"
+            index="02"
+            kicker="Application rounds"
+            title="Apply before the round closes"
+            description={`${openCount} of ${data.length} tracked rounds are open now${
+              closingSoonCount > 0 ? `, ${closingSoonCount} closing within 15 days` : ""
+            }. Sorted by urgency, with fees and official portals.`}
+            action={<ChapterLink to="/deadlines">See all {data.length} rounds</ChapterLink>}
+          />
+
+          <ScrollStaggerGroup className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {sorted.slice(0, 3).map((c) => (
+              <ScrollStaggerItem key={c.id}>
+                <CallCard call={c} />
+              </ScrollStaggerItem>
+            ))}
+          </ScrollStaggerGroup>
+        </PageContainer>
+      </PageSection>
+
+      {/* 03 STUDY LEVELS */}
+      <PageSection surface="canvas" bordered aria-labelledby="home-levels">
+        <PageContainer>
+          <Chapter
+            id="home-levels"
+            index="03"
+            kicker="Study levels"
+            title="Know the entry rules for your level"
+            description="Entry qualifications, language requirements and funding differ for Bachelor's, Master's and PhD applicants."
+          />
+          <div className="mt-8">
+            <StudyLevels />
+          </div>
+        </PageContainer>
+      </PageSection>
+
+      {/* 04 SIX STEPS */}
       <PageSection surface="white" bordered>
         <PageContainer>
+          <p className="mb-5 flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary-text)]">
+            <span className="tabular-nums">04</span>
+            <span aria-hidden="true" className="h-px w-6 bg-[var(--primary)]" />
+            <span>Your route</span>
+          </p>
           <ScrollReveal>
             <JourneyShowcaseSection />
           </ScrollReveal>
         </PageContainer>
       </PageSection>
 
-      {/* 5. SCHOLARSHIP & DSU OPPORTUNITY INTRODUCTION */}
-      <PageSection surface="canvas" bordered>
-        <PageContainer className="space-y-6">
+      {/* 05 FUNDING & COSTS */}
+      <PageSection surface="canvas" bordered aria-labelledby="home-funding">
+        <PageContainer>
+          <Chapter id="home-funding" index="05" kicker="Funding & costs" title="Plan how you will pay for it" />
           <ScrollReveal>
-            <div className="grid overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] lg:grid-cols-12">
-              <div className="relative min-h-[240px] lg:col-span-6 lg:min-h-[380px]">
+            <div className="mt-8 grid overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] lg:grid-cols-12">
+              <div className="relative min-h-[220px] lg:col-span-6 lg:min-h-[360px]">
                 <img
                   src={EDITORIAL_IMAGES.scholarshipFinancialPlanning.src}
                   srcSet={EDITORIAL_IMAGES.scholarshipFinancialPlanning.srcSet}
@@ -309,369 +388,218 @@ function Index() {
                   height={EDITORIAL_IMAGES.scholarshipFinancialPlanning.height}
                   alt={EDITORIAL_IMAGES.scholarshipFinancialPlanning.alt}
                   loading="lazy"
-                  className="h-full w-full object-cover"
+                  className="absolute inset-0 h-full w-full object-cover"
                 />
               </div>
               <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-6">
                 <StatusBadge tone="open" className="w-fit">
-                  DSU Regional Welfare Grants · ISEE Parificato
+                  DSU regional welfare grants · ISEE Parificato
                 </StatusBadge>
-                <h2 className="mt-4 font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] leading-tight">
-                  Regional DSU Scholarships &amp; Tuition Waivers
-                </h2>
-                <p className="mt-3 text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed">
+                <h3 className="mt-4 font-display text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl">
+                  Regional DSU scholarships &amp; tuition waivers
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[var(--muted-foreground)] sm:text-base">
                   Italian regional welfare agencies (ESU Veneto, ER.GO, DSU Toscana, EDISU Piemonte, LazioDiSCo) offer need-based grants based on ISEE Parificato family income evaluation—covering tuition waivers, canteen access, and accommodation or stipend support subject to regional eligibility.
+                </p>
+                <p className="mt-3 text-sm font-semibold text-[var(--foreground)]">
+                  {scholarships.length} regional agencies listed, across {dsuRegions} regions.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link
                     to="/scholarships"
-                    className="luxury-primary-cta inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white"
+                    className={`luxury-primary-cta inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white ${focusRing}`}
                   >
                     <span>Explore Regional DSU Portals</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   </Link>
                   <Link
                     to="/cost-calculator"
-                    className="luxury-secondary-cta inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+                    className={`luxury-secondary-cta inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold ${focusRing}`}
                   >
                     <span>Simulate DSU Budget</span>
                   </Link>
                 </div>
               </div>
             </div>
-
-            {/* PhD Research Pathway */}
-            <EditorialCard padding="lg" className="mt-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <StatusBadge tone="accent" showDot={false}>
-                    Statutory Research Fellowship · MUR Decree 247/2022
-                  </StatusBadge>
-                  <h3 className="mt-3 font-display text-xl sm:text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)]">
-                    PhD in Italy (Dottorato di Ricerca)
-                  </h3>
-                  <p className="mt-1.5 max-w-2xl text-sm text-[var(--muted-foreground)] leading-relaxed">
-                    Public universities offer 3-year doctoral fellowships with statutory monthly stipends, tuition waivers, and annual research budgets.
-                  </p>
-                </div>
-                <Link
-                  to="/guides/$slug"
-                  params={{ slug: "phd-in-italy" }}
-                  className="luxury-secondary-cta inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold shrink-0"
-                >
-                  <span>Read Step-by-Step PhD Guide</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-
-              <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 border-t border-[var(--border-subtle)] pt-6">
-                <div>
-                  <p className="text-xs font-bold text-[var(--primary-hover)]">Monthly Stipend</p>
-                  <p className="mt-1 text-lg font-extrabold tabular-nums text-[var(--foreground)]">€1,200 – €1,650/mo</p>
-                  <p className="mt-1 text-xs text-[var(--muted-foreground)]">Tax-free statutory fellowship under MUR Decree 247/2022.</p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-[#047857]">Research Abroad</p>
-                  <p className="mt-1 text-lg font-extrabold tabular-nums text-[var(--foreground)]">+50% Supplement</p>
-                  <p className="mt-1 text-xs text-[var(--muted-foreground)]">Stipend increase during approved research abroad periods.</p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-[#926B18]">Research Budget</p>
-                  <p className="mt-1 text-lg font-extrabold tabular-nums text-[var(--foreground)]">€1,624/yr Allowance</p>
-                  <p className="mt-1 text-xs text-[var(--muted-foreground)]">Dedicated annual allowance for conferences and fieldwork.</p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-[var(--foreground)]">Tuition &amp; Health</p>
-                  <p className="mt-1 text-lg font-extrabold text-[var(--foreground)]">Tuition Exempt</p>
-                  <p className="mt-1 text-xs text-[var(--muted-foreground)]">Scholarship holders are exempt from standard tuition fees.</p>
-                </div>
-              </div>
-            </EditorialCard>
           </ScrollReveal>
         </PageContainer>
       </PageSection>
 
-      {/* 6. ITALY CITIES & STUDENT-LIFE EDITORIAL EXPERIENCE */}
-      <PageSection surface="white" bordered>
+      {/* 06 STUDENT LIFE */}
+      <PageSection surface="white" bordered aria-labelledby="home-life">
         <PageContainer>
-          <ScrollReveal>
-            <SectionHeading
-              title="Campus, Cities & Student Living"
-              description="Prepare for daily life in Italy—from university dorms and regional trains to Italian cities and arrival paperwork."
-              action={
-                <Link
-                  to="/cities"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--primary-hover)] underline-offset-4 hover:underline whitespace-nowrap"
-                >
-                  <span>Explore city guides</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              }
-            />
+          <Chapter
+            id="home-life"
+            index="06"
+            kicker="Student life"
+            title="Picture your days in Italy"
+            description="From university dorms and regional trains to Italian cities and arrival paperwork."
+            action={<ChapterLink to="/cities">Explore city guides</ChapterLink>}
+          />
 
-            <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {STUDENT_LIFE_STORIES.map((story) => (
-                <Link
-                  key={story.title}
-                  to={story.to as any}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] transition-[transform,border-color,box-shadow] duration-200 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--primary)]/30 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-soft"
-                >
-                  <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--surface-subtle)]">
-                    <img
-                      src={story.image.src}
-                      srcSet={story.image.srcSet}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 290px"
-                      width={story.image.width}
-                      height={story.image.height}
-                      alt={story.image.alt}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.03]"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <h3 className="font-display text-base font-bold text-[var(--foreground)] group-hover:text-[var(--primary-hover)] transition-colors">
-                        {story.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">{story.desc}</p>
-                    </div>
-                    <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--primary-hover)]">
-                      <span>{story.cta}</span>
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </ScrollReveal>
-        </PageContainer>
-      </PageSection>
-
-      {/* 7. PLANNING TOOLS & VERIFIED STUDENT GUIDES */}
-      <PageSection surface="canvas" bordered>
-        <PageContainer className="space-y-14">
-          <ScrollReveal>
-            <SectionHeading
-              title="Admissions & Budget Tools"
-              description="Interactive calculators, trackers, and directories built on verified Italian admissions data."
-            />
-
-            <div className="mt-7 grid gap-4 md:grid-cols-6">
+          <div className={`mt-8 ${swipeRow}`}>
+            {STUDENT_LIFE_STORIES.map((story) => (
               <Link
-                to="/deadlines"
-                className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 transition-[transform,border-color,box-shadow] duration-200 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--primary)]/30 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-soft md:col-span-3"
+                key={story.title}
+                to={story.to as never}
+                className={`group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] ${swipeItem} ${cardLift} ${focusRing}`}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#047857]">
-                      <Calendar className="h-5 w-5" />
-                    </span>
-                    <StatusBadge tone="open">{openCount} Open Now</StatusBadge>
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-[var(--foreground)] group-hover:text-[var(--primary-hover)] transition-colors">
-                    Live Admission Deadlines
-                  </h3>
-                  <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">
-                    Track 1st, 2nd &amp; 3rd intake rounds with application fees and 15-day closing countdowns.
-                  </p>
+                <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--surface-subtle)]">
+                  <img
+                    src={story.image.src}
+                    srcSet={story.image.srcSet}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 290px"
+                    width={story.image.width}
+                    height={story.image.height}
+                    alt={story.image.alt}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.03]"
+                  />
                 </div>
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--primary-hover)]">
-                  <span>Open Deadlines</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-
-              <Link
-                to="/cents-seat-tracker"
-                className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 transition-[transform,border-color,box-shadow] duration-200 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--primary)]/30 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-soft md:col-span-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
-                      <Zap className="h-5 w-5" />
-                    </span>
-                    <StatusBadge tone="closing_soon" showDot={false}>
-                      WhatsApp Alerts
-                    </StatusBadge>
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-[var(--foreground)] group-hover:text-[var(--primary-hover)] transition-colors">
-                    CEnT-S &amp; TOLC Seat Tracker
-                  </h3>
-                  <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">
-                    Monitor @CASA and in-person exam seats with optional WhatsApp alerts when seats open.
-                  </p>
-                </div>
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--primary-hover)]">
-                  <span>Track Exam Seats</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-
-              <Link
-                to="/finder"
-                className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 transition-[transform,border-color,box-shadow] duration-200 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--primary)]/30 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-soft md:col-span-2"
-              >
-                <div>
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
-                    <Search className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-4 font-display text-base font-bold text-[var(--foreground)] group-hover:text-[var(--primary-hover)] transition-colors">
-                    Course Finder
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                    Filter English-taught programmes by GPA, IELTS &amp; study stream.
-                  </p>
-                </div>
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--primary-hover)]">
-                  <span>Find Programmes</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </Link>
-
-              <Link
-                to="/cost-calculator"
-                className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 transition-[transform,border-color,box-shadow] duration-200 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--primary)]/30 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-soft md:col-span-2"
-              >
-                <div>
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#926B18]">
-                    <Wallet className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-4 font-display text-base font-bold text-[var(--foreground)] group-hover:text-[var(--primary-hover)] transition-colors">
-                    Cost Calculator
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                    Simulate rent, food, tuition &amp; DSU net cost across Italian cities.
-                  </p>
-                </div>
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--primary-hover)]">
-                  <span>Calculate Budget</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </Link>
-
-              <Link
-                to="/map"
-                className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 transition-[transform,border-color,box-shadow] duration-200 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--primary)]/30 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-soft md:col-span-2"
-              >
-                <div>
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#047857]">
-                    <MapPin className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-4 font-display text-base font-bold text-[var(--foreground)] group-hover:text-[var(--primary-hover)] transition-colors">
-                    Interactive Italy Map
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                    Explore all {universities.length} public campuses by region and living cost tier.
-                  </p>
-                </div>
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--primary-hover)]">
-                  <span>Open Campus Map</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </Link>
-            </div>
-          </ScrollReveal>
-
-          {/* Verified Admissions & Visa Guides */}
-          <div>
-            <SectionHeading
-              title="Step-by-Step Italy Student Guides"
-              description="Practical walkthroughs covering Universitaly, CIMEA/DOV, DSU grants, and arrival."
-              action={
-                <Link
-                  to="/guides"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--primary-hover)] underline-offset-4 hover:underline whitespace-nowrap"
-                >
-                  <span>View all {guides.length} guides</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              }
-            />
-
-            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {guides.slice(0, 6).map((g) => (
-                <Link
-                  key={g.slug}
-                  to="/guides/$slug"
-                  params={{ slug: g.slug }}
-                  className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 transition-[transform,border-color,box-shadow] duration-200 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--primary)]/30 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-soft"
-                >
+                <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
-                    <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--primary-hover)]">
-                        <BookOpen className="h-3.5 w-3.5" />
-                        <span>{g.category}</span>
-                      </span>
-                      <span className="tabular-nums">{g.sections.length} sections</span>
-                    </div>
-                    <h3 className="mt-2.5 font-display text-base font-bold text-[var(--foreground)] group-hover:text-[var(--primary-hover)] transition-colors leading-snug">
-                      {g.title}
+                    <h3 className="font-display text-base font-bold text-[var(--foreground)] transition-colors group-hover:text-[var(--primary-text)]">
+                      {story.title}
                     </h3>
-                    <p className="mt-1.5 text-xs text-[var(--muted-foreground)] line-clamp-2 leading-relaxed">
-                      {g.summary}
-                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted-foreground)]">{story.desc}</p>
                   </div>
-                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--primary-hover)]">
-                    <span>Read Guide</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
+                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[var(--primary-text)]">
+                    <span>{story.cta}</span>
+                    <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                   </span>
-                </Link>
-              ))}
-            </div>
+                </div>
+              </Link>
+            ))}
           </div>
         </PageContainer>
       </PageSection>
 
-      {/* Academic Pathways, Reviews Banner & FAQ */}
-      <HomeExtras />
+      {/* 07 TOOLS & GUIDES */}
+      <PageSection surface="canvas" bordered aria-labelledby="home-tools">
+        <PageContainer>
+          <Chapter
+            id="home-tools"
+            index="07"
+            kicker="Tools & guides"
+            title="Do the groundwork yourself"
+            description="Free tools built on the same university and deadline data, plus step-by-step guides for each stage."
+          />
 
-      {/* 8. FINAL CONSULTATION CTA & FORM */}
-      <PageSection surface="canvas" bordered>
-        <PageContainer className="space-y-10">
-          <div className="grid overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--foreground)] text-white lg:grid-cols-12">
-            <div className="relative min-h-[240px] lg:col-span-5">
-              <img
-                src={EDITORIAL_IMAGES.admissionsConsultation.src}
-                srcSet={EDITORIAL_IMAGES.admissionsConsultation.srcSet}
-                sizes="(max-width: 1024px) 100vw, 520px"
-                width={EDITORIAL_IMAGES.admissionsConsultation.width}
-                height={EDITORIAL_IMAGES.admissionsConsultation.height}
-                alt={EDITORIAL_IMAGES.admissionsConsultation.alt}
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="flex flex-col justify-center p-7 sm:p-10 lg:col-span-7 space-y-4">
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] leading-tight">
-                Get Your GPA, CIMEA &amp; DSU Eligibility Reviewed
-              </h2>
-              <p className="text-sm sm:text-base text-white/80 leading-relaxed max-w-xl">
-                Connect with Euro-Bangla admissions advisors for honest university shortlisting, document legalisation guidance, and Dhaka Embassy visa timeline planning.
-              </p>
-              <div className="pt-2 flex flex-wrap gap-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {TOOLS.map((tool) => {
+              const Icon = tool.icon;
+              return (
                 <Link
-                  to="/consultation"
-                  className="luxury-primary-cta inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white"
+                  key={tool.to}
+                  to={tool.to as never}
+                  className={`group flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 ${cardLift} ${focusRing}`}
                 >
-                  <GraduationCap className="h-4 w-4" />
-                  <span>Book Free Consultation</span>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary-text)]">
+                    <Icon aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-4 font-display text-base font-bold text-[var(--foreground)] transition-colors group-hover:text-[var(--primary-text)]">
+                    {tool.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted-foreground)]">{tool.desc}</p>
+                  <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-bold text-[var(--primary-text)]">
+                    <span>{tool.cta}</span>
+                    <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
                 </Link>
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#10B981] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#059669]"
+              );
+            })}
+          </div>
+
+          <div className="mt-12 flex flex-wrap items-end justify-between gap-3">
+            <h3 className="font-display text-xl font-extrabold text-[var(--foreground)]">Step-by-step guides</h3>
+            <ChapterLink to="/guides">View all {guides.length} guides</ChapterLink>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {guides.slice(0, 3).map((g) => (
+              <Link
+                key={g.slug}
+                to="/guides/$slug"
+                params={{ slug: g.slug }}
+                className={`group flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 ${cardLift} ${focusRing}`}
+              >
+                <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--primary-text)]">
+                    <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>{g.category}</span>
+                  </span>
+                  <span className="tabular-nums">{g.sections.length} sections</span>
+                </div>
+                <h4 className="mt-2.5 font-display text-base font-bold leading-snug text-[var(--foreground)] transition-colors group-hover:text-[var(--primary-text)]">
+                  {g.title}
+                </h4>
+                <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[var(--muted-foreground)]">{g.summary}</p>
+                <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-bold text-[var(--primary-text)]">
+                  <span>Read guide</span>
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </PageContainer>
+      </PageSection>
+
+      {/* 08 STUDENTS & ANSWERS — proof and objections right before the ask */}
+      <PageSection surface="white" bordered aria-labelledby="home-answers">
+        <PageContainer>
+          <Chapter
+            id="home-answers"
+            index="08"
+            kicker="Students & answers"
+            title="Questions students ask before applying"
+          />
+          <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:items-start">
+            <div className="overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--background)] lg:col-span-5 lg:sticky lg:top-28">
+              <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--surface-subtle)]">
+                <img
+                  src={EDITORIAL_IMAGES.graduationSuccess.src}
+                  srcSet={EDITORIAL_IMAGES.graduationSuccess.srcSet}
+                  sizes="(max-width: 1024px) 100vw, 480px"
+                  width={EDITORIAL_IMAGES.graduationSuccess.width}
+                  height={EDITORIAL_IMAGES.graduationSuccess.height}
+                  alt={EDITORIAL_IMAGES.graduationSuccess.alt}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="p-6 sm:p-7">
+                <h3 className="font-display text-xl font-extrabold text-[var(--foreground)]">Student experiences &amp; reviews</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--muted-foreground)]">
+                  Read reviews from students who navigated Italian admissions and DSU scholarships with Euro-Bangla.
+                </p>
+                <Link
+                  to="/reviews"
+                  className={`luxury-primary-cta mt-5 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold ${focusRing}`}
                 >
-                  <WhatsAppIcon className="h-4 w-4" />
-                  <span>Chat on WhatsApp</span>
-                </a>
+                  <span>Read Student Reviews</span>
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
               </div>
             </div>
+            <div className="lg:col-span-7">
+              <HomeFaq />
+            </div>
           </div>
-
-          <ConsultationForm />
         </PageContainer>
       </PageSection>
+
+      {/* 09 CONSULTATION — the single closing ask */}
+      <div className="border-t border-[var(--border-subtle)] bg-[var(--background)] pb-16 sm:pb-20">
+        <div className="mx-auto max-w-6xl px-4">
+          <p className="flex items-center gap-2.5 pt-14 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary-text)]">
+            <span className="tabular-nums">09</span>
+            <span aria-hidden="true" className="h-px w-6 bg-[var(--primary)]" />
+            <span>Free consultation</span>
+          </p>
+        </div>
+        <div className="[&>section]:pt-6">
+          <ConsultationForm />
+        </div>
+      </div>
     </div>
   );
 }
