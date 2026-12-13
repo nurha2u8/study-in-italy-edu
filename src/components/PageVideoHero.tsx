@@ -15,13 +15,10 @@ interface PageVideoHeroProps {
   children?: ReactNode;
 }
 
-/** Pages whose body already renders its own breadcrumb trail. */
-const ROUTES_WITH_OWN_BREADCRUMB = new Set(["/privacy-policy", "/terms"]);
-
 /** The image plate (and its video) only exists from this width up. */
 const PLATE_MEDIA = "(min-width: 1024px)";
 
-/** 1ÃƒÆ’Ã¢â‚¬â€1 transparent GIF: phones get this instead of the poster. */
+/** 1x1 transparent GIF: phones get this instead of the poster. */
 const BLANK_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 function useMediaQuery(query: string): boolean {
@@ -92,7 +89,6 @@ export function PageVideoHero({
   }
 
   const HeadingTag = headingAs;
-  const showBreadcrumb = !ROUTES_WITH_OWN_BREADCRUMB.has(routePath);
   const hasCta = Boolean(cfg.ctaLabel && cfg.ctaHref && !children);
 
   return (
@@ -107,28 +103,26 @@ export function PageVideoHero({
         }`}
       >
         <div className="min-w-0">
-          {showBreadcrumb && (
-            <nav aria-label="Breadcrumb" className="page-header__rise mb-2 hidden sm:block" style={{ animationDelay: "0ms" }}>
-              <ol className="flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--muted-foreground)]">
-                <li>
-                  <Link
-                    to="/"
-                    className="inline-flex min-h-6 items-center rounded-sm underline-offset-4 transition-colors hover:text-[var(--foreground)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-                  >
-                    Home
-                  </Link>
-                </li>
-                <li aria-hidden="true" className="text-[var(--border-strong,#D1D5DB)]">
-                  /
-                </li>
-                <li>
-                  <span aria-current="page" className="font-medium text-[var(--foreground)]">
-                    {cfg.label}
-                  </span>
-                </li>
-              </ol>
-            </nav>
-          )}
+          <nav aria-label="Breadcrumb" className="page-header__rise mb-2 hidden sm:block" style={{ animationDelay: "0ms" }}>
+            <ol className="flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--muted-foreground)]">
+              <li>
+                <Link
+                  to="/"
+                  className="inline-flex min-h-6 items-center rounded-sm underline-offset-4 transition-colors hover:text-[var(--foreground)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                >
+                  Home
+                </Link>
+              </li>
+              <li aria-hidden="true" className="text-[var(--border-strong,#D1D5DB)]">
+                /
+              </li>
+              <li>
+                <span aria-current="page" className="font-medium text-[var(--foreground)]">
+                  {cfg.label}
+                </span>
+              </li>
+            </ol>
+          </nav>
 
           {eyebrow && (
             <p

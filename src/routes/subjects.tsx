@@ -134,18 +134,11 @@ function Page() {
   const uniCount = universitiesNormalized.length;
 
   return (
-    <div className="relative mx-auto max-w-6xl px-4 py-10 sm:py-12 pb-28 overflow-x-hidden">
+    <div className="relative mx-auto max-w-6xl px-4 pt-8 sm:pt-10 pb-28 overflow-x-hidden">
       <Ambient3DBackdrop variant="warm" className="-z-10" />
-      {/* Header Banner */}
+      {/* Introduction (the page title lives in the global page header) */}
       <DepthSection className="max-w-3xl">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary border border-primary/20">
-          <span>📘</span>
-          <span>Subjects Scope & Overview</span>
-        </span>
-        <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl md:text-5xl text-foreground">
-          English-Taught Subjects & Career Scope
-        </h1>
-        <p className="mt-3 text-sm sm:text-base text-muted-foreground leading-relaxed">
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
           Explore <strong>{all.length.toLocaleString()}</strong> English-taught Bachelor&apos;s, Master&apos;s, and PhD degree courses across all {uniCount} Italian public universities. Click any subject card to inspect full curriculum overviews, entry eligibility invariants, 100% DSU scholarship coverage, and European starting salaries.
         </p>
       </DepthSection>

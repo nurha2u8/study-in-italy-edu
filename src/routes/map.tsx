@@ -56,16 +56,10 @@ function Page() {
   }, [region]);
 
   return (
-    <div className="relative mx-auto max-w-7xl px-4 py-10 sm:py-12 pb-28 overflow-x-hidden">
+    <div className="relative mx-auto max-w-7xl px-4 pt-8 sm:pt-10 pb-28 overflow-x-hidden">
       <Ambient3DBackdrop variant="warm" className="-z-10" />
       <DepthSection className="max-w-3xl">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D96B27]/10 border border-[#D96B27]/20 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#D96B27]">
-          Interactive Campus & DSU Explorer
-        </span>
-        <h1 className="mt-2.5 text-3xl sm:text-5xl font-black tracking-tight text-[#111827]">
-          Universities Across Italy
-        </h1>
-        <p className="mt-3 text-sm sm:text-base text-[#4B5563] leading-relaxed">
+        <p className="text-sm sm:text-base text-[#4B5563] leading-relaxed">
           Explore {universities.length} public universities across Italy. Filter by region or city, inspect regional DSU scholarship agencies (EDISU, ER.GO, DSU Toscana, DiSCo Lazio), and jump into any campus guide.
         </p>
       </DepthSection>

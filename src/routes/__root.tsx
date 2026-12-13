@@ -160,7 +160,7 @@ function RootComponent() {
               !currentPath.startsWith("/admin/") && (
                 <PageVideoHero
                   routePath={resolveMatchedRoutePath(currentPath)}
-                  headingAs="h2"
+                  headingAs="h1"
                   compact
                 />
               )}
@@ -207,8 +207,8 @@ function RootComponent() {
           ) {
             return null;
           }
-          const headingAs = matched === "/consultation" || matched === "/visitors" ? "h1" : "h2";
-          return <PageVideoHero key={matched} routePath={matched} headingAs={headingAs} />;
+          // The global header carries each secondary page's only H1; page bodies start at H2.
+          return <PageVideoHero key={matched} routePath={matched} headingAs="h1" />;
         })()}
         <Outlet />
       </main>

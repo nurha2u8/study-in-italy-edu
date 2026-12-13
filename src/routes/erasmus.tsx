@@ -116,17 +116,11 @@ function ErasmusPage() {
   });
 
   return (
-    <div className="relative mx-auto max-w-6xl px-4 py-12 pb-28 overflow-x-hidden">
+    <div className="relative mx-auto max-w-6xl px-4 pt-8 sm:pt-10 pb-28 overflow-x-hidden">
       <Ambient3DBackdrop variant="warm" className="-z-10" />
-      {/* Hero Header */}
+      {/* Introduction (the page title lives in the global page header) */}
       <DepthSection className="max-w-3xl">
-        <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary">
-          European & Italian Government Funding
-        </span>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-tight md:text-5xl text-foreground">
-          Erasmus & Government Scholarships
-        </h1>
-        <p className="mt-3 text-base text-muted-foreground leading-relaxed">
+        <p className="text-base text-muted-foreground leading-relaxed">
           Beyond <Link to="/scholarships" className="text-primary font-bold hover:underline">Italian regional DSU scholarships</Link>, you can study in Italy with prestigious European Union and Italian government grants offering up to <strong>€1,400/month living allowances</strong>, zero tuition, and corporate internships.
         </p>
       </DepthSection>

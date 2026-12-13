@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { BRAND } from "@/data/brand";
 import { Ambient3DBackdrop, ScrollReveal } from "@/components/motion";
 
@@ -22,21 +22,11 @@ function TermsPage() {
   return (
     <div className="relative min-h-screen bg-[#FAF9F6] text-[#111827] pb-28 overflow-x-hidden">
       <Ambient3DBackdrop variant="slate" className="-z-10" />
-      <div className="mx-auto max-w-4xl px-4 py-12">
-        <nav aria-label="Breadcrumb" className="text-xs text-[#4B5563]">
-          <Link to="/" className="font-semibold hover:text-[#D96B27]">
-            Home
-          </Link>{" "}
-          → <span className="font-bold text-[#111827]">Terms &amp; Conditions</span>
-        </nav>
-
+      <div className="mx-auto max-w-4xl px-4 pt-6 sm:pt-8 pb-12">
         <ScrollReveal>
-        <article className="luxury-glass-card mt-6 rounded-3xl border border-[#111827]/10 bg-white p-6 sm:p-10 shadow-sm space-y-6">
+        <article className="luxury-glass-card rounded-3xl border border-[#111827]/10 bg-white p-6 sm:p-10 shadow-sm space-y-6">
           <header className="border-b border-[#111827]/10 pb-5">
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#111827]">
-              Terms &amp; Conditions
-            </h1>
-            <p className="mt-2 text-xs text-[#4B5563]">
+            <p className="text-xs text-[#4B5563]">
               Last updated: December 4, 2026 · {BRAND.name} (it.alii.uk)
             </p>
           </header>

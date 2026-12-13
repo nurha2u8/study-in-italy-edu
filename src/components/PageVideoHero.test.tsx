@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DEFAULT_FULL_CMS_SNAPSHOT, fullCmsQuery, type PageConfigRecord } from "@/lib/admin-cms";
 import { PAGE_HERO_DEFAULTS } from "@/lib/page-hero-defaults";
@@ -44,11 +46,11 @@ const override = (patch: Partial<PageConfigRecord>): PageConfigRecord => ({
 });
 
 describe("PageVideoHero (daylight page header)", () => {
-  it("renders the default copy, breadcrumb and quiet CTA on a daylight surface", () => {
+  it("renders the default copy as the page H1, with breadcrumb and quiet CTA on a daylight surface", () => {
     const d = PAGE_HERO_DEFAULTS["/reviews"]!;
-    const { container } = renderHero({ routePath: "/reviews", headingAs: "h2" });
+    const { container } = renderHero({ routePath: "/reviews" });
 
-    const heading = screen.getByRole("heading", { level: 2, name: d.title });
+    const heading = screen.getByRole("heading", { level: 1, name: d.title });
     expect(heading.id).toBe("page-header-title");
     expect(screen.getByText(d.eyebrow)).toBeTruthy();
     expect(screen.getByText(d.subtitle)).toBeTruthy();
@@ -104,9 +106,27 @@ describe("PageVideoHero (daylight page header)", () => {
     expect(screen.queryByRole("heading")).toBeNull();
   });
 
-  it("omits its breadcrumb where the page renders its own, and the CTA when children are given", () => {
-    renderHero({ routePath: "/terms", children: <span>extra</span> });
-    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+  it("keeps the breadcrumb on legal pages and replaces the CTA with children", () => {
+    renderHero({ routePath: "/terms" });
+    const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(crumb.querySelector('[aria-current="page"]')?.textContent).toBe("Terms & Conditions");
+    cleanup();
+
+    const d = PAGE_HERO_DEFAULTS["/reviews"]!;
+    renderHero({ routePath: "/reviews", children: <span>extra</span> });
     expect(screen.getByText("extra")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: d.ctaLabel! })).toBeNull();
+  });
+});
+
+describe("secondary pages under the global header", () => {
+  // The header renders each of these pages' H1, so their bodies must start at H2.
+  const pages = [
+    "checklist", "consultation", "eligibility", "erasmus", "finder", "login",
+    "map", "privacy-policy", "reviews", "subjects", "terms", "visitors",
+  ];
+  it.each(pages)("%s has no second H1 in its body", (page) => {
+    const source = readFileSync(resolve(__dirname, `../routes/${page}.tsx`), "utf8");
+    expect(source).not.toMatch(/<h1[\s>]/);
   });
 });

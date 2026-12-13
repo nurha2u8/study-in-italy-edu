@@ -112,7 +112,7 @@ function LoginPage() {
 
   if (checkingSession) {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center">
+      <div className="flex items-center justify-center px-4 py-16">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
           <p className="text-xs font-semibold text-muted-foreground">Checking portal session...</p>
@@ -122,7 +122,7 @@ function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-[100dvh] flex flex-col items-center justify-center px-4 py-8 sm:px-6 lg:px-8 pb-28 overflow-x-hidden">
+    <div className="relative flex flex-col items-center px-4 pt-6 sm:pt-8 sm:px-6 lg:px-8 pb-28 overflow-x-hidden">
       <Ambient3DBackdrop variant="warm" className="-z-10" />
       {/* Back to Euro-Bangla Website link */}
       <div className="w-full max-w-md mb-4 text-left">
@@ -138,15 +138,12 @@ function LoginPage() {
       <div className="w-full max-w-md animate-in fade-in-50 zoom-in-95 duration-200">
         {/* Top Security Branding */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3.5 py-1 text-xs font-bold text-primary shadow-2xs mb-3">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3.5 py-1 text-xs font-bold text-primary shadow-2xs mb-2">
             <ShieldCheck className="h-4 w-4" />
             <span>256-Bit SSL Encrypted Portal Gateway</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Euro-Bangla Portal Login
-          </h1>
-          <p className="mt-1.5 text-xs text-muted-foreground max-w-sm mx-auto">
+          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
             Authorized gateway for enrolled paid students and agency administration.
           </p>
         </div>

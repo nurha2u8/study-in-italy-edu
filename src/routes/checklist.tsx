@@ -119,17 +119,11 @@ function Checklist() {
     res && res.items.length > 0 ? Math.round((done.size / res.items.length) * 100) : 0;
 
   return (
-    <div className="relative mx-auto max-w-5xl px-4 py-12 pb-28 overflow-x-hidden">
+    <div className="relative mx-auto max-w-5xl px-4 pt-8 sm:pt-10 pb-28 overflow-x-hidden">
       <Ambient3DBackdrop variant="emerald" className="-z-10" />
       <DepthSection className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="max-w-3xl">
-          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary">
-            All 47 Italian Universities Available
-          </span>
-          <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl text-foreground">
-            Study & Arrival Checklist
-          </h1>
-          <p className="mt-3 text-base text-muted-foreground leading-relaxed">
+          <p className="text-base text-muted-foreground leading-relaxed">
             Select your target Italian university and current application stage. Generate a complete, chronological step-by-step checklist linked to official portals (Universitaly, CIMEA, VFS Global, Questura, Agenzia delle Entrate, and DSU).
           </p>
         </div>

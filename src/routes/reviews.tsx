@@ -66,11 +66,10 @@ function Page() {
   };
 
   return (
-    <div className="relative mx-auto max-w-4xl px-4 py-12 pb-28 overflow-x-hidden">
+    <div className="relative mx-auto max-w-4xl px-4 pt-8 sm:pt-10 pb-28 overflow-x-hidden">
       <Ambient3DBackdrop variant="warm" className="-z-10" />
       <DepthSection>
-        <h1 className="text-4xl font-bold">Student reviews</h1>
-        <p className="mt-2 text-muted-foreground">{data.length ? <><Stars n={Math.round(avg)} /> {avg.toFixed(1)} / 5 from {data.length} reviews</> : "Be the first to review the site."}</p>
+        <p className="text-muted-foreground">{data.length ? <><Stars n={Math.round(avg)} /> {avg.toFixed(1)} / 5 from {data.length} reviews</> : "Be the first to review the site."}</p>
       </DepthSection>
 
       <form onSubmit={submit} className="luxury-glass-card mt-8 grid gap-3 rounded-3xl p-5 md:grid-cols-2">

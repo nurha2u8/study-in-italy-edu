@@ -54,12 +54,11 @@ function Eligibility() {
   }
 
   return (
-    <div className="relative mx-auto max-w-4xl px-4 py-12 pb-28 overflow-x-hidden">
+    <div className="relative mx-auto max-w-4xl px-4 pt-8 sm:pt-10 pb-28 overflow-x-hidden">
       <Ambient3DBackdrop variant="warm" className="-z-10" />
       <DepthSection className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-bold">Eligibility Checker</h1>
-          <p className="mt-2 text-muted-foreground">Enter your grades and English proof. AI compares them with the entry requirements each university has published and explains where you may fit.</p>
+          <p className="text-muted-foreground leading-relaxed">Enter your grades and English proof. AI compares them with the entry requirements each university has published and explains where you may fit.</p>
         </div>
         <div className="shrink-0">
           <ReadinessRing
