@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { z } from "zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   universities,
@@ -12,24 +13,54 @@ import {
 import { callsQuery } from "@/lib/calls";
 import { getLiveUniversityFee } from "@/lib/deadlines";
 import { getUniversityImage } from "@/data/university-images";
+import { Search, MapPin, ArrowRight, Filter, X } from "@/components/Icons";
 import {
-  Search,
-  MapPin,
-  ArrowRight,
-  GraduationCap,
-  Filter,
-  X,
-} from "@/components/Icons";
+  compactSearch,
+  filterUniversities,
+  isItalyPart,
+  isSubjectArea,
+  ITALY_PARTS,
+  italyPartOf,
+  SUBJECT_AREAS,
+  subjectAreaLabel,
+  universityAreas,
+  type ItalyPart,
+} from "@/lib/discovery";
+import {
+  ActiveFilters,
+  ChoicePills,
+  DiscoveryNav,
+  SearchField,
+  SelectField,
+  type ActiveFilter,
+} from "@/components/discovery/DiscoveryShell";
 import { BookmarkButton, LivePulseStrip } from "@/components/engagement";
 import { useBookmarkedUniversities } from "@/hooks/useBookmarkedUniversities";
 
+const FEES = ["free", "low", "high"] as const;
+const CERTS = ["moi", "ielts"] as const;
+const SORTS = ["name-asc", "programmes-desc", "fee-asc"] as const;
+
+const searchSchema = z.object({
+  q: z.string().optional().catch(undefined),
+  part: z.string().optional().catch(undefined),
+  region: z.string().optional().catch(undefined),
+  city: z.string().optional().catch(undefined),
+  area: z.string().optional().catch(undefined),
+  fee: z.string().optional().catch(undefined),
+  english: z.string().optional().catch(undefined),
+  sort: z.string().optional().catch(undefined),
+});
+type DirectorySearch = z.infer<typeof searchSchema>;
+
 export const Route = createFileRoute("/universities/")({
+  validateSearch: searchSchema,
   loader: async ({ context }) => {
     await context.queryClient.ensureQueryData(callsQuery);
   },
   head: () => ({
-    title: "Italian Public Universities List – Euro-Bangla",
     meta: [
+      { title: "Italian Public Universities List – Euro-Bangla" },
       {
         name: "description",
         content:
@@ -49,144 +80,86 @@ export const Route = createFileRoute("/universities/")({
   component: Page,
 });
 
-type QuickPillId =
-  | "all"
-  | "north"
-  | "central"
-  | "south"
-  | "engineering"
-  | "business"
-  | "medicine"
-  | "english";
+type SortOption = "default" | (typeof SORTS)[number];
+type FeeFilter = "all" | (typeof FEES)[number];
+type CertFilter = "all" | (typeof CERTS)[number];
 
-type SortOption = "default" | "name-asc" | "programmes-desc" | "fee-asc";
+const FEE_LABELS: Record<(typeof FEES)[number], string> = { free: "No application fee", low: "Fee €10–€30", high: "Fee €35 or more" };
+const CERT_LABELS: Record<(typeof CERTS)[number], string> = { moi: "MOI / proficiency letter accepted", ielts: "IELTS required" };
 
-const NORTH_REGIONS = new Set([
-  "Lombardy",
-  "Piedmont",
-  "Veneto",
-  "Emilia-Romagna",
-  "Liguria",
-  "Friuli-Venezia Giulia",
-  "Trentino-South Tyrol",
-  "Aosta Valley",
-]);
-const CENTRAL_REGIONS = new Set(["Tuscany", "Lazio", "Marche", "Umbria"]);
-
-function matchesQuickPill(u: University, pill: QuickPillId): boolean {
-  if (pill === "all") return true;
-  if (pill === "north") return NORTH_REGIONS.has(u.region);
-  if (pill === "central") return CENTRAL_REGIONS.has(u.region);
-  if (pill === "south") return !NORTH_REGIONS.has(u.region) && !CENTRAL_REGIONS.has(u.region);
-  const progs = [...(u.bachelors ?? []), ...(u.masters ?? []), ...(u.phd ?? [])]
-    .join(" ")
-    .toLowerCase();
-  if (pill === "engineering") {
-    return /engineer|computer|informatics|data|ai|robot|cyber|civil|mechanical/.test(progs);
-  }
-  if (pill === "business") {
-    return /business|econom|finance|management|marketing|accounting/.test(progs);
-  }
-  if (pill === "medicine") {
-    return /medicine|surgery|biotech|pharm|health|nursing|medical/.test(progs);
-  }
-  if (pill === "english") return (u.bachelors?.length || 0) + (u.masters?.length || 0) > 0;
-  return true;
+function pick<T extends string>(value: unknown, allowed: readonly T[]): T | "" {
+  return allowed.includes(value as T) ? (value as T) : "";
 }
-
-const QUICK_PILLS = [
-  { id: "all", label: "All" },
-  { id: "north", label: "North" },
-  { id: "central", label: "Central" },
-  { id: "south", label: "South" },
-  { id: "engineering", label: "Engineering" },
-  { id: "business", label: "Business" },
-  { id: "medicine", label: "Medicine" },
-  { id: "english", label: "English-Taught" },
-] as const;
 
 export function Page() {
   const { data: calls = [] } = useSuspenseQuery(callsQuery);
   const { bookmarks, isBookmarked, toggleBookmark } = useBookmarkedUniversities();
-
-  const [savedOnly, setSavedOnly] = useState(false);
-  const [q, setQ] = useState("");
-  const [region, setRegion] = useState("");
-  const [city, setCity] = useState("");
-  const [feeFilter, setFeeFilter] = useState<"all" | "free" | "low" | "high">("all");
-  const [certFilter, setCertFilter] = useState<"all" | "moi" | "ielts">("all");
-  const [quickPill, setQuickPill] = useState<QuickPillId>("all");
-  const [sortBy, setSortBy] = useState<SortOption>("default");
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/universities/" });
 
   const regionsList = useMemo(() => byRegion(), []);
   const citiesList = useMemo(() => byCity(), []);
 
-  const pillCounts = useMemo(() => {
-    const counts: Record<QuickPillId, number> = {
-      all: universities.length,
-      north: 0,
-      central: 0,
-      south: 0,
-      engineering: 0,
-      business: 0,
-      medicine: 0,
-      english: 0,
-    };
-    for (const u of universities) {
-      for (const p of QUICK_PILLS) {
-        if (p.id !== "all" && matchesQuickPill(u, p.id)) counts[p.id]++;
-      }
-    }
-    return counts;
-  }, []);
+  const part: ItalyPart | "" = isItalyPart(search.part) ? search.part : "";
+  const region = regionsList.some(([r]) => r === search.region) ? (search.region as string) : "";
+  const city = citiesList.some(([c]) => c === search.city) ? (search.city as string) : "";
+  const area = isSubjectArea(search.area) ? search.area : "";
+  const feeFilter: FeeFilter = pick(search.fee, FEES) || "all";
+  const certFilter: CertFilter = pick(search.english, CERTS) || "all";
+  const sortBy: SortOption = pick(search.sort, SORTS) || "default";
+
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const [q, setQ] = useState(search.q ?? "");
+  useEffect(() => setQ(search.q ?? ""), [search.q]);
+  useEffect(() => {
+    if ((search.q ?? "") === q) return;
+    const t = setTimeout(() => update({ q }), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+  const deferredQ = useDeferredValue(q);
+
+  function update(patch: Partial<Record<keyof DirectorySearch, string>>) {
+    void navigate({
+      search: (prev) => compactSearch({ ...prev, ...patch }) as DirectorySearch,
+      replace: true,
+      resetScroll: false,
+    });
+  }
 
   const freeCount = useMemo(
     () => universities.filter((u) => getLiveUniversityFee(u.slug, u.fee, calls).isFree).length,
     [calls]
   );
 
+  const partCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const u of universities) {
+      const p = italyPartOf(u.region);
+      if (p) m.set(p, (m.get(p) ?? 0) + 1);
+    }
+    return m;
+  }, []);
+
+  const areaCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const u of universities) for (const a of universityAreas(u)) m.set(a, (m.get(a) ?? 0) + 1);
+    return m;
+  }, []);
+
   const list = useMemo(() => {
-    const query = q.trim().toLowerCase();
-    const filtered = universities.filter((u) => {
-      if (!matchesQuickPill(u, quickPill)) return false;
-      if (region && u.region !== region) return false;
-      if (city && u.city !== city) return false;
-
-      if (query) {
-        const searchable = [
-          u.name,
-          u.slug,
-          u.city,
-          u.region,
-          u.cgpa || "",
-          u.english || "",
-          ...(u.bachelors ?? []),
-          ...(u.masters ?? []),
-          ...(u.phd ?? []),
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!searchable.includes(query)) return false;
-      }
-
+    const filtered = filterUniversities(universities, { q: deferredQ, part, region, city, area }).filter((u) => {
       const { isFree, numFee } = getLiveUniversityFee(u.slug, u.fee, calls);
       if (feeFilter === "free" && !isFree) return false;
       if (feeFilter === "low" && (isFree || numFee <= 0 || numFee > 30)) return false;
       if (feeFilter === "high" && numFee < 35) return false;
 
       const cert = (u.english || "").toLowerCase();
-      if (
-        certFilter === "moi" &&
-        !cert.includes("moi") &&
-        !cert.includes("proficiency") &&
-        !cert.includes("certificate")
-      ) {
-        return false;
-      }
+      if (certFilter === "moi" && !cert.includes("moi") && !cert.includes("proficiency") && !cert.includes("certificate")) return false;
       if (certFilter === "ielts" && !cert.includes("ielts")) return false;
       if (savedOnly && !bookmarks.includes(u.slug)) return false;
-
       return true;
     });
 
@@ -199,318 +172,191 @@ export function Page() {
         const countB = (b.bachelors?.length || 0) + (b.masters?.length || 0);
         return countB - countA || a.name.localeCompare(b.name);
       }
-      if (sortBy === "fee-asc") {
-        const feeA = getLiveUniversityFee(a.slug, a.fee, calls);
-        const feeB = getLiveUniversityFee(b.slug, b.fee, calls);
-        const valA = feeA.isFree ? 0 : feeA.numFee > 0 ? feeA.numFee : Number.MAX_SAFE_INTEGER;
-        const valB = feeB.isFree ? 0 : feeB.numFee > 0 ? feeB.numFee : Number.MAX_SAFE_INTEGER;
-        return valA - valB || a.name.localeCompare(b.name);
-      }
-      return 0;
+      const feeA = getLiveUniversityFee(a.slug, a.fee, calls);
+      const feeB = getLiveUniversityFee(b.slug, b.fee, calls);
+      const valA = feeA.isFree ? 0 : feeA.numFee > 0 ? feeA.numFee : Number.MAX_SAFE_INTEGER;
+      const valB = feeB.isFree ? 0 : feeB.numFee > 0 ? feeB.numFee : Number.MAX_SAFE_INTEGER;
+      return valA - valB || a.name.localeCompare(b.name);
     });
-  }, [q, region, city, feeFilter, certFilter, quickPill, sortBy, calls, savedOnly, bookmarks]);
-
-  const activeFilterCount =
-    (q.trim() ? 1 : 0) +
-    (region ? 1 : 0) +
-    (city ? 1 : 0) +
-    (feeFilter !== "all" ? 1 : 0) +
-    (certFilter !== "all" ? 1 : 0) +
-    (quickPill !== "all" ? 1 : 0) +
-    (savedOnly ? 1 : 0);
-
-  const hasFilters = activeFilterCount > 0;
+  }, [deferredQ, part, region, city, area, feeFilter, certFilter, sortBy, calls, savedOnly, bookmarks]);
 
   function resetAllFilters() {
     setQ("");
-    setRegion("");
-    setCity("");
-    setFeeFilter("all");
-    setCertFilter("all");
-    setQuickPill("all");
     setSavedOnly(false);
-    setSortBy("default");
+    void navigate({ search: {}, replace: true, resetScroll: false });
   }
 
-  const activeChips: Array<{ id: string; label: string; onRemove: () => void }> = [];
-  if (quickPill !== "all") {
-    const pillLabel = QUICK_PILLS.find((p) => p.id === quickPill)?.label ?? quickPill;
-    activeChips.push({ id: "pill", label: `Focus: ${pillLabel}`, onRemove: () => setQuickPill("all") });
-  }
-  if (region) activeChips.push({ id: "region", label: `Region: ${region}`, onRemove: () => setRegion("") });
-  if (city) activeChips.push({ id: "city", label: `City: ${city}`, onRemove: () => setCity("") });
-  if (feeFilter !== "all") {
-    const feeNames = { free: "Free (€0)", low: "Low Fee (€10–€30)", high: "€35+" };
-    activeChips.push({ id: "fee", label: `Fee: ${feeNames[feeFilter]}`, onRemove: () => setFeeFilter("all") });
-  }
-  if (certFilter !== "all") {
-    const certNames = { moi: "MOI / Proficiency", ielts: "IELTS Required" };
-    activeChips.push({ id: "cert", label: `English: ${certNames[certFilter]}`, onRemove: () => setCertFilter("all") });
-  }
-  if (savedOnly) activeChips.push({ id: "saved", label: "Saved shortlist", onRemove: () => setSavedOnly(false) });
+  const activeChips: ActiveFilter[] = [];
+  if (q.trim()) activeChips.push({ id: "q", label: `“${q.trim()}”`, onRemove: () => { setQ(""); update({ q: "" }); } });
+  if (part) activeChips.push({ id: "part", label: ITALY_PARTS.find((p) => p.id === part)?.label ?? part, onRemove: () => update({ part: "" }) });
+  if (region) activeChips.push({ id: "region", label: region, onRemove: () => update({ region: "", city: "" }) });
+  if (city) activeChips.push({ id: "city", label: city, onRemove: () => update({ city: "" }) });
+  if (area) activeChips.push({ id: "area", label: subjectAreaLabel(area), onRemove: () => update({ area: "" }) });
+  if (feeFilter !== "all") activeChips.push({ id: "fee", label: FEE_LABELS[feeFilter], onRemove: () => update({ fee: "" }) });
+  if (certFilter !== "all") activeChips.push({ id: "cert", label: CERT_LABELS[certFilter], onRemove: () => update({ english: "" }) });
+  if (savedOnly) activeChips.push({ id: "saved", label: "Saved only", onRemove: () => setSavedOnly(false) });
+  const panelFilterCount = activeChips.filter((c) => c.id !== "q" && c.id !== "part").length;
+
+  const regionOptions = regionsList.filter(([r]) => !part || italyPartOf(r) === part);
+  const cityOptions = citiesList.filter(([, unis]) => unis.some((u) => (!region || u.region === region) && (!part || italyPartOf(u.region) === part)));
 
   return (
     <div className="bg-[var(--background)] text-[var(--foreground)]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-20 sm:pt-8 lg:pt-10">
-        {/* A. COMPACT DAYLIGHT EDITORIAL DISCOVERY HEADER (Single H1, Search in First Viewport) */}
         <header className="pb-6 border-b border-[var(--border-subtle)]">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
             <Link to="/" className="font-medium hover:text-[var(--primary-hover)] transition-colors">
               Home
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-semibold text-[var(--foreground)]">Universities</span>
+            <span aria-current="page" className="font-semibold text-[var(--foreground)]">Universities</span>
           </nav>
 
-          <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-[-0.025em] text-[var(--foreground)] leading-[1.08] text-balance">
                 Italian Public Universities
               </h1>
               <p className="mt-2.5 text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed">
-                Compare {universities.length} state-recognized universities across {regionsList.length} Italian regions — including{" "}
-                <span className="font-semibold text-[var(--foreground)] tabular-nums">{freeCount}</span> with €0 application fees, English-taught degrees, CGPA cutoffs, and language proof rules.
+                {universities.length} public universities in {regionsList.length} regions. Compare where they are, what they list in
+                English, application fees and language-proof rules —{" "}
+                <span className="font-semibold text-[var(--foreground)] tabular-nums">{freeCount}</span> currently charge no application fee.
               </p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <Link
-                to="/map"
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--foreground)] shadow-xs transition-colors hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-              >
-                <MapPin className="h-4 w-4 text-[var(--primary)]" />
-                <span>Interactive Campus Map</span>
-              </Link>
-              <Link
-                to="/guides/$slug"
-                params={{ slug: "phd-in-italy" }}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-2 text-xs font-bold text-[var(--foreground)] transition-colors hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-              >
-                <GraduationCap className="h-4 w-4 text-[var(--primary)]" />
-                <span>PhD Stipend Guide</span>
-              </Link>
-            </div>
+            <DiscoveryNav current="universities" className="shrink-0" />
           </div>
 
           <LivePulseStrip calls={calls} className="mt-4 hidden sm:flex" />
         </header>
 
-        {/* B & C. SEARCH, FILTERS & SORTING BAR */}
-        <section
-          aria-label="University search and filters"
-          className="static lg:sticky lg:top-[4.25rem] z-30 mt-5"
-        >
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)]/96 backdrop-blur-md shadow-soft p-4 space-y-3.5">
-            {/* Search row + mobile filter toggle */}
-            <div className="flex items-center gap-2.5">
-              <div className="relative flex-1 min-w-0">
-                <label htmlFor="uni-search" className="sr-only">
-                  Search universities by name, city, region, or programme
-                </label>
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--primary)]" />
-                <input
-                  id="uni-search"
-                  type="text"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search by university, city, region, or programme (e.g. Padova, Computer Science, polimi)…"
-                  className="w-full min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--background)] pl-10 pr-10 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--subtle-foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
-                />
-                {q && (
-                  <button
-                    type="button"
-                    onClick={() => setQ("")}
-                    aria-label="Clear search query"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted-foreground)] hover:bg-black/5 hover:text-[var(--foreground)] cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
+        <section aria-label="University search and filters" className="mt-5 space-y-4">
+          <div className="flex items-stretch gap-2">
+            <SearchField
+              id="uni-search"
+              label="Search universities by name, city, region or programme"
+              value={q}
+              onChange={setQ}
+              placeholder="University, city or programme — e.g. Padua"
+            />
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((v) => !v)}
+              aria-expanded={mobileFiltersOpen}
+              aria-controls="directory-filter-panel"
+              className="inline-flex lg:hidden min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--foreground)]"
+            >
+              <Filter className="h-4 w-4 text-[var(--primary)]" />
+              <span>Filters</span>
+              {panelFilterCount > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-[11px] font-bold text-white tabular-nums">
+                  {panelFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
 
+          <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <ChoicePills<ItalyPart | "">
+              label="Part of Italy"
+              value={part}
+              onChange={(v) => update({ part: v, region: "", city: "" })}
+              options={[
+                { id: "", label: "All of Italy", count: universities.length },
+                ...ITALY_PARTS.map((p) => ({ id: p.id, label: p.label, count: partCounts.get(p.id) ?? 0 })),
+              ]}
+            />
+          </div>
+
+          <div
+            id="directory-filter-panel"
+            className={`${mobileFiltersOpen ? "grid" : "hidden"} lg:grid gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:grid-cols-2 lg:grid-cols-6 lg:items-end`}
+          >
+            <SelectField id="uni-region" label="Region" value={region} onChange={(e) => update({ region: e.target.value, city: "" })}>
+              <option value="">All regions</option>
+              {regionOptions.map(([r, unis]) => (
+                <option key={r} value={r}>
+                  {r} ({unis.length})
+                </option>
+              ))}
+            </SelectField>
+            <SelectField id="uni-city" label="City" value={city} onChange={(e) => update({ city: e.target.value })}>
+              <option value="">All cities</option>
+              {cityOptions.map(([c, unis]) => (
+                <option key={c} value={c}>
+                  {c} ({unis.length})
+                </option>
+              ))}
+            </SelectField>
+            <SelectField id="uni-area" label="Lists programmes in" value={area} onChange={(e) => update({ area: e.target.value })}>
+              <option value="">Any subject area</option>
+              {SUBJECT_AREAS.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.label} ({areaCounts.get(a.id) ?? 0})
+                </option>
+              ))}
+            </SelectField>
+            <SelectField id="uni-fee" label="Application fee" value={feeFilter === "all" ? "" : feeFilter} onChange={(e) => update({ fee: e.target.value })}>
+              <option value="">Any fee</option>
+              <option value="free">No application fee ({freeCount})</option>
+              <option value="low">€10–€30</option>
+              <option value="high">€35 or more</option>
+            </SelectField>
+            <SelectField id="uni-cert" label="English proof" value={certFilter === "all" ? "" : certFilter} onChange={(e) => update({ english: e.target.value })}>
+              <option value="">Any English proof</option>
+              <option value="moi">MOI / proficiency letter accepted</option>
+              <option value="ielts">IELTS required</option>
+            </SelectField>
+            <SelectField id="uni-sort" label="Sort by" value={sortBy === "default" ? "" : sortBy} onChange={(e) => update({ sort: e.target.value })}>
+              <option value="">Default order</option>
+              <option value="name-asc">Name (A–Z)</option>
+              <option value="programmes-desc">Most programmes listed</option>
+              <option value="fee-asc">Lowest application fee</option>
+            </SelectField>
+          </div>
+
+          <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-3">
+              <h2 className="text-base font-bold text-[var(--foreground)]" aria-live="polite">
+                {list.length === 0 ? "No universities match" : `${list.length} of ${universities.length} universities`}
+              </h2>
+              <ActiveFilters filters={activeChips} onClearAll={resetAllFilters} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <button
                 type="button"
-                onClick={() => setMobileFiltersOpen((v) => !v)}
-                aria-expanded={mobileFiltersOpen}
-                aria-controls="directory-filter-panel"
-                className="inline-flex lg:hidden min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer"
+                onClick={() => setSavedOnly((v) => !v)}
+                aria-pressed={savedOnly}
+                className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-semibold transition-colors ${
+                  savedOnly
+                    ? "border-[var(--foreground)] bg-[var(--foreground)] text-white"
+                    : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--primary)]/60"
+                }`}
               >
-                <Filter className="h-3.5 w-3.5 text-[var(--primary)]" />
-                <span>{mobileFiltersOpen ? "Hide" : "Filters"}</span>
-                {activeFilterCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-[10px] font-bold text-white tabular-nums">
-                    {activeFilterCount}
-                  </span>
-                )}
+                <span className="tabular-nums">Saved ({bookmarks.length})</span>
               </button>
+              {list.length > 0 && (
+                <Link
+                  to="/map"
+                  search={compactSearch({
+                    q: deferredQ.trim() || undefined,
+                    part: part || undefined,
+                    region: region || undefined,
+                    city: city || undefined,
+                    area: area || undefined,
+                    // Fee, English-proof and saved filters have no map equivalent: hand over the exact list.
+                    only: feeFilter !== "all" || certFilter !== "all" || savedOnly ? list.map((u) => u.slug).join(",") : undefined,
+                  })}
+                  className="inline-flex min-h-10 items-center gap-1.5 text-sm font-bold text-[var(--primary-text)] underline-offset-4 hover:underline"
+                >
+                  <MapPin className="h-4 w-4" /> See on the map
+                </Link>
+              )}
             </div>
-
-            {/* Filter dropdowns + Sort */}
-            <div
-              id="directory-filter-panel"
-              className={`${mobileFiltersOpen ? "grid" : "hidden"} lg:grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5`}
-            >
-              <div>
-                <label htmlFor="uni-region" className="sr-only">Filter by region</label>
-                <select
-                  id="uni-region"
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
-                >
-                  <option value="">All Regions ({regionsList.length})</option>
-                  {regionsList.map(([r, unis]) => (
-                    <option key={r} value={r}>
-                      {r} ({unis.length})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="uni-city" className="sr-only">Filter by city</label>
-                <select
-                  id="uni-city"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
-                >
-                  <option value="">All Cities ({citiesList.length})</option>
-                  {citiesList.map(([c, unis]) => (
-                    <option key={c} value={c}>
-                      {c} ({unis.length})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="uni-fee" className="sr-only">Filter by application fee</label>
-                <select
-                  id="uni-fee"
-                  value={feeFilter}
-                  onChange={(e) => setFeeFilter(e.target.value as typeof feeFilter)}
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
-                >
-                  <option value="all">All Application Fees</option>
-                  <option value="free">Free Application (€0) · {freeCount}</option>
-                  <option value="low">Low Fee (€10 – €30)</option>
-                  <option value="high">€35 and above</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="uni-cert" className="sr-only">Filter by English language proof</label>
-                <select
-                  id="uni-cert"
-                  value={certFilter}
-                  onChange={(e) => setCertFilter(e.target.value as typeof certFilter)}
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
-                >
-                  <option value="all">All English Proofs</option>
-                  <option value="moi">MOI / Proficiency Accepted</option>
-                  <option value="ielts">IELTS Required</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="uni-sort" className="sr-only">Sort universities</label>
-                <select
-                  id="uni-sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="w-full min-h-[42px] rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm font-medium text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
-                >
-                  <option value="default">Sort: Featured Order</option>
-                  <option value="name-asc">Sort: Name (A–Z)</option>
-                  <option value="programmes-desc">Sort: Most Programmes</option>
-                  <option value="fee-asc">Sort: Lowest Fee</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Quick-Filter Pills + Saved + Result Count */}
-            <div className="flex flex-col gap-2.5 pt-2.5 border-t border-[var(--border-subtle)] lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden items-center gap-1.5 lg:flex-wrap">
-                {QUICK_PILLS.map((pill) => {
-                  const active = quickPill === pill.id;
-                  return (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={() => setQuickPill(pill.id)}
-                      aria-pressed={active}
-                      className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] ${
-                        active
-                          ? "bg-[var(--foreground)] text-white"
-                          : "border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]/45 hover:text-[var(--primary-hover)]"
-                      }`}
-                    >
-                      <span>{pill.label}</span>
-                      <span className={`text-[10px] tabular-nums ${active ? "text-white/75" : "text-[var(--muted-foreground)]"}`}>
-                        {pillCounts[pill.id]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--muted-foreground)]">
-                <button
-                  type="button"
-                  onClick={() => setSavedOnly((v) => !v)}
-                  aria-pressed={savedOnly}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] ${
-                    savedOnly
-                      ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                      : "border-[var(--border-strong)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]/50"
-                  }`}
-                >
-                  <span className="tabular-nums">Saved ({bookmarks.length})</span>
-                </button>
-
-                <div className="flex items-center gap-3">
-                  <span className="font-semibold tabular-nums">
-                    Showing <strong className="text-[var(--foreground)]">{list.length}</strong> of{" "}
-                    {universities.length}
-                  </span>
-
-                  {hasFilters && (
-                    <button
-                      type="button"
-                      onClick={resetAllFilters}
-                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-[var(--primary-hover)] hover:bg-[var(--primary-soft)] cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      <span>Clear all</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Active removable filter chips */}
-            {activeChips.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
-                <span className="text-[11px] font-semibold text-[var(--muted-foreground)] mr-1">Active:</span>
-                {activeChips.map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={chip.onRemove}
-                    className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--primary-hover)] hover:bg-[var(--primary)]/15 cursor-pointer"
-                  >
-                    <span>{chip.label}</span>
-                    <X className="h-3 w-3" />
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </section>
 
         {/* D & E. EDITORIAL UNIVERSITY CARDS GRID OR EMPTY STATE */}
-        <section aria-label="University results" className="mt-7">
+        <section aria-label="University results" className="mt-6">
           {list.length === 0 ? (
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-10 text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">

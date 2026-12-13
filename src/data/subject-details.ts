@@ -1430,6 +1430,29 @@ const CLUSTER_KEYWORDS: { clusterId: string; terms: string[] }[] = [
   }
 ];
 
+function termMatches(clean: string, term: string): boolean {
+  // Short terms ("ai", "ict") must stand alone, or "sustainability" would read as AI.
+  if (term.length <= 3) return new RegExp(`(^|[^a-z])${term}([^a-z]|$)`).test(clean);
+  return clean.includes(term);
+}
+
+/**
+ * Returns the study-area cluster id for a programme title ("general-studies" when no rule matches).
+ */
+export function matchSubjectClusterId(subjectName: string): string {
+  if (!subjectName) return "general-studies";
+  const clean = subjectName.toLowerCase();
+  // The most specific (longest) matching term wins, so "bioinformatics" beats "informatics".
+  let best = { id: "general-studies", length: 0 };
+  for (const rule of CLUSTER_KEYWORDS) {
+    if (!CLUSTERS[rule.clusterId]) continue;
+    for (const term of rule.terms) {
+      if (term.length > best.length && termMatches(clean, term)) best = { id: rule.clusterId, length: term.length };
+    }
+  }
+  return best.id;
+}
+
 /**
  * Returns comprehensive, verified Subject Intelligence for any given course name and academic level
  */
@@ -1441,19 +1464,7 @@ export function getSubjectIntelligence(subjectName: string, level?: string): Sub
       ? "PhD"
       : "Master";
 
-  let cluster = CLUSTERS["general-studies"]!;
-  if (subjectName) {
-    const clean = subjectName.toLowerCase();
-    for (const rule of CLUSTER_KEYWORDS) {
-      if (rule.terms.some((term) => clean.includes(term))) {
-        const found = CLUSTERS[rule.clusterId];
-        if (found) {
-          cluster = found;
-          break;
-        }
-      }
-    }
-  }
+  const cluster = CLUSTERS[matchSubjectClusterId(subjectName)] ?? CLUSTERS["general-studies"]!;
 
   // Construct Level-Specific Intelligence Output
   if (normLevel === "Bachelor") {

@@ -1,17 +1,56 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, useEffect, useRef } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { z } from "zod";
+import { ArrowRight, ExternalLink, SlidersHorizontal, Sparkles } from "lucide-react";
 import { matchProgrammes, type Level, type Match } from "@/lib/match.functions";
-import { SubjectDetailModal } from "@/components/SubjectDetailModal";
-import { Tilt3DCard, Ambient3DBackdrop, DepthSection, ScrollReveal } from "@/components/motion";
+import { byCity, byRegion } from "@/data/universities";
+import {
+  buildCourseCatalogue,
+  compactSearch,
+  countUniversities,
+  facetCounts,
+  filterCourses,
+  isSubjectArea,
+  LEVELS,
+  levelLabel,
+  parseLevel,
+  SUBJECT_AREAS,
+  subjectAreaLabel,
+  type CourseEntry,
+  type CourseLevel,
+} from "@/lib/discovery";
+import {
+  ActiveFilters,
+  ChoicePills,
+  DiscoveryNav,
+  SearchField,
+  SelectField,
+  type ActiveFilter,
+} from "@/components/discovery/DiscoveryShell";
+import { StatusBadge } from "@/components/ui/primitives";
+
+const searchSchema = z.object({
+  q: z.string().optional().catch(undefined),
+  level: z.string().optional().catch(undefined),
+  area: z.string().optional().catch(undefined),
+  region: z.string().optional().catch(undefined),
+  city: z.string().optional().catch(undefined),
+  verified: z.union([z.literal("1"), z.literal(1)]).optional().catch(undefined),
+});
 
 export const Route = createFileRoute("/finder")({
+  validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: "AI Programme Finder – English-Taught Degrees in Italy (Fast Match)" },
-      { name: "description", content: "Instant AI search across 47 Italian public universities. Match your subject interests, degree level, and preferred city to English-taught bachelor's, master's and PhD programmes with official links." },
-      { property: "og:title", content: "AI Programme Finder for Studying in Italy" },
-      { property: "og:description", content: "Find matching bachelor's, master's and PhD programmes in Italy with official links." },
+      { title: "Course Finder – English-Taught Programmes at Italian Public Universities" },
+      {
+        name: "description",
+        content:
+          "Search English-taught Bachelor's, Master's and PhD programmes listed by Italian public universities. Filter by level, subject area, region and city, then open the university's official programme list.",
+      },
+      { property: "og:title", content: "Course Finder – English-taught programmes in Italy" },
+      { property: "og:description", content: "Filter English-taught programmes at Italian public universities by level, subject area and location." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -19,313 +58,417 @@ export const Route = createFileRoute("/finder")({
   component: Finder,
 });
 
-const levelLabel: Record<string, string> = { bachelors: "Bachelor's", masters: "Master's", phd: "PhD", any: "Any Degree" };
-
-const QUICK_TAGS = [
-  "Artificial Intelligence",
-  "Data Science & Analytics",
-  "Computer Science & Software",
-  "International Business & Finance",
-  "Mechanical & Automotive Engineering",
-  "Biomedical Engineering & Medicine",
-  "Architecture & Sustainable Design",
-];
+const PAGE_SIZE = 30;
+const catalogue = buildCourseCatalogue();
+const REGIONS = byRegion().map(([r]) => r).sort((a, b) => a.localeCompare(b));
+const CITIES = byCity();
 
 function Finder() {
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/finder" });
+
+  const level = parseLevel(search.level);
+  const area = isSubjectArea(search.area) ? search.area : "";
+  const region = REGIONS.includes(search.region ?? "") ? (search.region as string) : "";
+  const city = CITIES.some(([c]) => c === search.city) ? (search.city as string) : "";
+  const verifiedOnly = search.verified !== undefined;
+
+  // The text box updates instantly; the URL follows once typing pauses.
+  const [q, setQ] = useState(search.q ?? "");
+  useEffect(() => setQ(search.q ?? ""), [search.q]);
+  useEffect(() => {
+    if ((search.q ?? "") === q) return;
+    const t = setTimeout(() => update({ q }), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+  const deferredQ = useDeferredValue(q);
+
+  function update(patch: Partial<{ q: string; level: string; area: string; region: string; city: string; verified: "1" | undefined }>) {
+    void navigate({
+      search: (prev) => compactSearch({ ...prev, ...patch }) as z.infer<typeof searchSchema>,
+      replace: true,
+      resetScroll: false,
+    });
+  }
+
+  function clearAll() {
+    setQ("");
+    void navigate({ search: {}, replace: true, resetScroll: false });
+  }
+
+  const filters = { q: deferredQ, level, area, region, city, verifiedOnly };
+  const results = useMemo(
+    () =>
+      filterCourses(catalogue, filters).sort(
+        (a, b) => a.programme.localeCompare(b.programme) || a.university.localeCompare(b.university),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deferredQ, level, area, region, city, verifiedOnly],
+  );
+  const uniCount = countUniversities(results);
+
+  const counts = useMemo(
+    () => ({
+      level: facetCounts(catalogue, filters, "level", (c) => c.level),
+      area: facetCounts(catalogue, filters, "area", (c) => c.area),
+      region: facetCounts(catalogue, filters, "region", (c) => c.region),
+      city: facetCounts(catalogue, filters, "city", (c) => c.city),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deferredQ, level, area, region, city, verifiedOnly],
+  );
+
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  useEffect(() => setVisible(PAGE_SIZE), [deferredQ, level, area, region, city, verifiedOnly]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const active: ActiveFilter[] = [];
+  if (q.trim()) active.push({ id: "q", label: `“${q.trim()}”`, onRemove: () => { setQ(""); update({ q: "" }); } });
+  if (level) active.push({ id: "level", label: levelLabel(level), onRemove: () => update({ level: "" }) });
+  if (area) active.push({ id: "area", label: subjectAreaLabel(area), onRemove: () => update({ area: "" }) });
+  if (region) active.push({ id: "region", label: region, onRemove: () => update({ region: "", city: "" }) });
+  if (city) active.push({ id: "city", label: city, onRemove: () => update({ city: "" }) });
+  if (verifiedOnly) active.push({ id: "verified", label: "Checked lists only", onRemove: () => update({ verified: undefined }) });
+  const nonSearchCount = active.filter((a) => a.id !== "q").length;
+
+  const cityOptions = CITIES.filter(([, unis]) => !region || unis.some((u) => u.region === region)).map(([c]) => c).sort((a, b) => a.localeCompare(b));
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <DiscoveryNav current="finder" />
+
+      <section aria-labelledby="finder-search-heading" className="mt-6">
+        <h2 id="finder-search-heading" className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl">
+          Search {catalogue.length.toLocaleString("en-GB")} programme listings
+        </h2>
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)]">
+          Every course below comes from the English-taught programme lists of {countUniversities(catalogue)} Italian public
+          universities. Check the university&apos;s official page before you apply.
+        </p>
+        <div className="mt-4 flex items-stretch gap-2">
+          <SearchField
+            id="course-search"
+            label="Search courses by programme name, university or city"
+            value={q}
+            onChange={setQ}
+            placeholder="Programme, university or city — e.g. data science"
+          />
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            aria-controls="course-filters"
+            className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--foreground)] lg:hidden"
+          >
+            <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" />
+            <span>Filters</span>
+            {nonSearchCount > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-[11px] font-bold text-white tabular-nums">
+                {nonSearchCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </section>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside
+          id="course-filters"
+          aria-label="Course filters"
+          className={`${filtersOpen ? "block" : "hidden"} rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 lg:sticky lg:top-24 lg:block lg:self-start lg:border-0 lg:bg-transparent lg:p-0`}
+        >
+          <div className="space-y-5">
+            <div>
+              <p className="mb-2 text-xs font-semibold text-[var(--muted-foreground)]">Level</p>
+              <ChoicePills<CourseLevel | "">
+                label="Level"
+                value={level}
+                onChange={(v) => update({ level: v })}
+                options={[
+                  { id: "", label: "All" },
+                  ...LEVELS.map((l) => ({ id: l.id, label: l.short, count: counts.level.get(l.id) ?? 0 })),
+                ]}
+              />
+            </div>
+            <SelectField id="course-area" label="Subject area" value={area} onChange={(e) => update({ area: e.target.value })}>
+              <option value="">All subject areas</option>
+              {SUBJECT_AREAS.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.label} ({counts.area.get(a.id) ?? 0})
+                </option>
+              ))}
+            </SelectField>
+            <SelectField id="course-region" label="Region" value={region} onChange={(e) => update({ region: e.target.value, city: "" })}>
+              <option value="">All regions</option>
+              {REGIONS.map((r) => (
+                <option key={r} value={r}>
+                  {r} ({counts.region.get(r) ?? 0})
+                </option>
+              ))}
+            </SelectField>
+            <SelectField id="course-city" label="City" value={city} onChange={(e) => update({ city: e.target.value })}>
+              <option value="">{region ? `All cities in ${region}` : "All cities"}</option>
+              {cityOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c} ({counts.city.get(c) ?? 0})
+                </option>
+              ))}
+            </SelectField>
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--background)] p-3 text-sm text-[var(--foreground)]">
+              <input
+                type="checkbox"
+                checked={verifiedOnly}
+                onChange={(e) => update({ verified: e.target.checked ? "1" : undefined })}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--primary)]"
+              />
+              <span>
+                <span className="font-semibold">Checked lists only</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-[var(--muted-foreground)]">
+                  Universities whose programme list was checked on their official portal.
+                </span>
+              </span>
+            </label>
+            {filtersOpen && (
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--foreground)] px-4 text-sm font-bold text-white lg:hidden"
+              >
+                Show {results.length.toLocaleString("en-GB")} {results.length === 1 ? "course" : "courses"}
+              </button>
+            )}
+          </div>
+        </aside>
+
+        <section aria-labelledby="course-results-heading" className="min-w-0">
+          <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4">
+            <h2 id="course-results-heading" className="text-base font-bold text-[var(--foreground)]" aria-live="polite">
+              {results.length === 0 ? (
+                "No courses match"
+              ) : (
+                <>
+                  <span className="tabular-nums">{results.length.toLocaleString("en-GB")}</span>{" "}
+                  {results.length === 1 ? "course" : "courses"} at <span className="tabular-nums">{uniCount}</span>{" "}
+                  {uniCount === 1 ? "university" : "universities"}
+                </>
+              )}
+            </h2>
+            <ActiveFilters filters={active} onClearAll={clearAll} />
+          </div>
+
+          {results.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 sm:p-8" data-testid="courses-empty">
+              <p className="font-display text-lg font-extrabold text-[var(--foreground)]">Nothing matches all of these filters</p>
+              <p className="mt-2 max-w-lg text-sm leading-relaxed text-[var(--muted-foreground)]">
+                Remove one of the filters above, try a shorter word (for example “engineering” instead of a full programme name),
+                or describe what you want to study below.
+              </p>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white hover:bg-[var(--primary-hover)]"
+              >
+                Clear all filters
+              </button>
+            </div>
+          ) : (
+            <>
+              <ol className="divide-y divide-[var(--border-subtle)]" data-testid="course-results">
+                {results.slice(0, visible).map((c) => (
+                  <CourseRow key={c.id} course={c} />
+                ))}
+              </ol>
+              {visible < results.length && (
+                <div className="mt-6 flex flex-col items-center gap-2">
+                  <p className="text-xs text-[var(--muted-foreground)] tabular-nums">
+                    Showing {visible} of {results.length.toLocaleString("en-GB")}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setVisible((v) => v + PAGE_SIZE)}
+                    className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--foreground)] hover:border-[var(--primary)]/60"
+                  >
+                    Show {Math.min(PAGE_SIZE, results.length - visible)} more
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          <SmartMatch />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function CourseRow({ course: c }: { course: CourseEntry }) {
+  return (
+    <li className="py-4 sm:py-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-full bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--foreground)]">
+          {levelLabel(c.level)}
+        </span>
+        <span className="text-xs text-[var(--muted-foreground)]">{subjectAreaLabel(c.area)}</span>
+      </div>
+      <h3 className="mt-1.5 text-base font-bold leading-snug text-[var(--foreground)] sm:text-lg">{c.programme}</h3>
+      <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+        <Link to="/universities/$slug" params={{ slug: c.slug }} className="font-semibold text-[var(--foreground)] underline-offset-4 hover:text-[var(--primary-text)] hover:underline">
+          {c.university}
+        </Link>
+        <span aria-hidden="true"> · </span>
+        {c.city}, {c.region}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        {c.listVerified ? (
+          <StatusBadge tone="open" title={c.verifiedNote ?? undefined}>List checked on official portal</StatusBadge>
+        ) : (
+          <StatusBadge tone="closing_soon">List not yet verified</StatusBadge>
+        )}
+        <Link
+          to="/universities/$slug"
+          params={{ slug: c.slug }}
+          className="inline-flex min-h-10 items-center gap-1 text-sm font-bold text-[var(--primary-text)] underline-offset-4 hover:underline"
+        >
+          University details <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </Link>
+        <a
+          href={c.officialUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-[var(--foreground)] underline-offset-4 hover:underline"
+        >
+          Official programme list <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
+      </div>
+    </li>
+  );
+}
+
+const MATCH_LEVELS: { id: Level; label: string }[] = [
+  { id: "any", label: "Any level" },
+  { id: "bachelors", label: "Bachelor's" },
+  { id: "masters", label: "Master's" },
+  { id: "phd", label: "PhD" },
+];
+
+/** The existing server matcher, kept as a secondary tool for students who do not know a programme's name. */
+function SmartMatch() {
   const run = useServerFn(matchProgrammes);
   const [interests, setInterests] = useState("");
-  const [level, setLevel] = useState<Level>("masters");
+  const [level, setLevel] = useState<Level>("any");
   const [location, setLocation] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ matches: Match[]; note: string | null; error: string | null } | null>(null);
 
-  // Processing timer state
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const [searchDuration, setSearchDuration] = useState<number | null>(null);
-  const timerRef = useRef<any>(null);
-  const [selectedModalSubject, setSelectedModalSubject] = useState<{
-    name: string;
-    level: string;
-    unis: string[];
-  } | null>(null);
-
-  useEffect(() => {
-    if (busy) {
-      const start = Date.now();
-      timerRef.current = setInterval(() => {
-        setElapsedMs(Date.now() - start);
-      }, 50);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [busy]);
-
-  async function submit(e?: React.FormEvent) {
-    if (e) e.preventDefault();
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
     if (!interests.trim()) return;
-
     setBusy(true);
     setRes(null);
-    setSearchDuration(null);
-    const start = Date.now();
-
     try {
-      const data = await run({ data: { interests, level, location } });
-      const duration = (Date.now() - start) / 1000;
-      setSearchDuration(duration);
-      setRes(data);
+      setRes(await run({ data: { interests, level, location } }));
     } catch (err) {
-      setRes({
-        matches: [],
-        note: null,
-        error: err instanceof Error ? err.message : "Something went wrong.",
-      });
+      setRes({ matches: [], note: null, error: err instanceof Error ? err.message : "Something went wrong." });
     } finally {
       setBusy(false);
     }
   }
 
-  const elapsedSec = (elapsedMs / 1000).toFixed(1);
-
   return (
-    <div className="relative mx-auto max-w-5xl px-4 py-8 sm:py-10 pb-28 overflow-x-hidden">
-      <Ambient3DBackdrop variant="warm" className="-z-10" />
-
-      {/* Quick Search Chips */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-muted-foreground mr-1">Popular Fields:</span>
-        {QUICK_TAGS.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            onClick={() => {
-              setInterests(tag);
-            }}
-            className="rounded-full border bg-card px-3 py-1 text-xs font-medium text-foreground hover:border-primary hover:text-primary transition shadow-sm"
-          >
-            {tag}
-          </button>
-        ))}
+    <section aria-labelledby="smart-match-heading" className="mt-12 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6">
+      <div className="flex items-start gap-3">
+        <Sparkles aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-[var(--primary)]" />
+        <div>
+          <h2 id="smart-match-heading" className="font-display text-lg font-extrabold text-[var(--foreground)]">
+            Not sure what the course is called?
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">
+            Describe what you want to study. We suggest up to 12 programmes from the same university lists.
+          </p>
+        </div>
       </div>
-
-      {/* Search Input Form */}
-      <ScrollReveal>
-      <form onSubmit={submit} className="luxury-glass-card mt-6 grid gap-4 rounded-3xl p-6 md:p-8">
-        <label className="grid gap-1.5 text-xs font-bold text-foreground">
-          Subject Interests or Keywords
-          <textarea
-            required
+      <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="match-interests" className="text-xs font-semibold text-[var(--muted-foreground)]">
+            Your interests
+          </label>
+          <input
+            id="match-interests"
             value={interests}
             onChange={(e) => setInterests(e.target.value)}
-            rows={2}
             maxLength={600}
-            placeholder="e.g. computer science, machine learning, finance, biomedical or automotive engineering..."
-            className="rounded-2xl border bg-background p-3.5 text-xs font-normal focus:outline-none focus:ring-2 focus:ring-primary leading-relaxed"
+            required
+            placeholder="e.g. renewable energy and policy"
+            className="min-h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-3 text-base text-[var(--foreground)] sm:text-sm"
           />
-        </label>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-xs font-bold text-foreground">
-            Degree Level
-            <select
-              value={level}
-              onChange={(e) => setLevel(e.target.value as Level)}
-              className="rounded-xl border bg-background p-3 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="masters">Master's Degree (Laurea Magistrale - 2 Years)</option>
-              <option value="bachelors">Bachelor's Degree (Laurea Triennale - 3 Years)</option>
-              <option value="phd">PhD / Doctorate (3 Years)</option>
-              <option value="any">Any Degree Level</option>
-            </select>
-          </label>
-
-          <label className="grid gap-1.5 text-xs font-bold text-foreground">
-            Preferred City or Region (Optional)
-            <input
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              maxLength={100}
-              placeholder="e.g. Milan, Rome, Turin, Padua, or leave empty for all Italy"
-              className="rounded-xl border bg-background p-3 text-xs font-normal focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </label>
         </div>
-
-        {level === "phd" && (
-          <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-foreground flex items-center justify-between gap-3 animate-in fade-in duration-200">
-            <div className="flex items-center gap-2">
-              <span className="text-base">🎓</span>
-              <span>
-                <strong>PhD Tip:</strong> Italian PhD positions with scholarship are 100% funded with a tax-free stipend of €1,200–€1,650/month (+50% bonus abroad).
-              </span>
-            </div>
-            <Link
-              to="/guides/$slug"
-              params={{ slug: "phd-in-italy" }}
-              className="text-primary hover:underline font-bold whitespace-nowrap"
-            >
-              Read PhD Guide →
-            </Link>
-          </div>
-        )}
-
+        <SelectField id="match-level" label="Level" value={level} onChange={(e) => setLevel(e.target.value as Level)}>
+          {MATCH_LEVELS.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.label}
+            </option>
+          ))}
+        </SelectField>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="match-location" className="text-xs font-semibold text-[var(--muted-foreground)]">
+            City or region (optional)
+          </label>
+          <input
+            id="match-location"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            maxLength={100}
+            placeholder="Anywhere in Italy"
+            className="min-h-11 rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-3 text-base text-[var(--foreground)] sm:text-sm"
+          />
+        </div>
         <button
           type="submit"
           disabled={busy || !interests.trim()}
-          className="luxury-primary-cta rounded-full py-3.5 px-8 text-xs font-bold disabled:opacity-50 transition flex items-center justify-center gap-2 cursor-pointer"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {busy ? (
-            <>
-              <span className="animate-spin text-sm">⏳</span>
-              <span>Scanning Italian universities ({elapsedSec}s)...</span>
-            </>
-          ) : (
-            <>
-              <span>🔍 Find Matching Programmes</span>
-            </>
-          )}
+          {busy ? "Searching…" : "Suggest courses"}
         </button>
       </form>
-      </ScrollReveal>
 
-      {/* Processing Timer & Status Indicator */}
-      {busy && (
-        <div className="mt-8 rounded-3xl border border-primary/20 bg-primary/5 p-6 shadow-soft text-center animate-pulse">
-          <div className="flex items-center justify-center gap-2 text-sm font-bold text-primary">
-            <span className="relative flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-primary"></span>
-            </span>
-            <span>AI Matching in Progress: {elapsedSec} seconds elapsed</span>
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {elapsedMs < 1500
-              ? "Scanning 47 Italian public universities and degree catalogs..."
-              : elapsedMs < 3500
-              ? "Matching curriculum course structures, IELTS rules, and city profiles..."
-              : "Ranking top verified programmes and preparing recommendations..."}
-          </p>
-          <div className="mt-4 mx-auto max-w-xs h-1.5 rounded-full bg-muted overflow-hidden">
-            <div
-              className="h-full bg-primary transition-all duration-200"
-              style={{ width: `${Math.min(95, (elapsedMs / 4000) * 100)}%` }}
-            ></div>
-          </div>
-        </div>
-      )}
-
-      {/* Result Status Banner */}
-      {searchDuration !== null && res && !res.error && (
-        <div className="mt-6 flex items-center justify-between rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs text-emerald-800 font-semibold">
-          <span>⚡ Matched {res.matches.length} programme(s) in {searchDuration.toFixed(2)} seconds</span>
-          <span className="text-[11px] text-emerald-700">All 47 Italian Public Universities Screened</span>
-        </div>
-      )}
-
-      {/* Error display */}
-      {res?.error && (
-        <p className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-xs font-semibold text-destructive">
-          {res.error}
-        </p>
-      )}
-
-      {res?.note && <p className="mt-4 text-xs text-muted-foreground">{res.note}</p>}
-
-      {res && !res.error && res.matches.length === 0 && (
-        <div className="mt-8 rounded-2xl border bg-card p-8 text-center text-muted-foreground text-xs">
-          No matching programmes found for your exact search. Try broader subject keywords (e.g. "engineering", "economics", "data") or remove location restrictions.
-        </div>
-      )}
-
-      {/* Matches Grid */}
-      <ScrollReveal>
-      <div className="mt-6 grid gap-4">
-        {res?.matches.map((m, i) => (
-          <Tilt3DCard key={i} maxTilt={3.5} elevation="md" className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold text-primary uppercase">
-                  {levelLabel[m.level] || m.level}
-                </span>
-                <h2 className="mt-1 text-xl font-bold text-foreground">{m.programme}</h2>
-              </div>
-              {m.verified ? (
-                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700">
-                  ✓ Verified Curriculum
-                </span>
-              ) : (
-                <span className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-700">
-                  ⚠ Check University Portal
-                </span>
-              )}
-            </div>
-
-            <p className="mt-2 text-xs text-muted-foreground">
-              Offered by{" "}
-              <Link to="/universities/$slug" params={{ slug: m.slug }} className="text-primary font-bold hover:underline">
-                {m.university}
-              </Link>{" "}
-              · {m.city}, {m.region}
-            </p>
-
-            <p className="mt-3 text-xs text-foreground leading-relaxed bg-muted/30 p-3 rounded-2xl border">
-              💡 {m.reason}
-            </p>
-
-            {m.verifiedNote && (
-              <p className="mt-2 text-[11px] text-muted-foreground italic">{m.verifiedNote}</p>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center gap-3 pt-3 border-t text-xs">
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedModalSubject({
-                    name: m.programme,
-                    level: m.level,
-                    unis: [m.slug],
-                  })
-                }
-                className="font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1 rounded-full transition flex items-center gap-1"
-              >
-                <span>📘 Subject Overview & Scope ↗</span>
-              </button>
-              <span className="text-muted-foreground">·</span>
-              <a
-                href={m.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-primary hover:underline flex items-center gap-1"
-              >
-                Official Course Page ↗
-              </a>
-              <span className="text-muted-foreground">·</span>
-              <Link
-                to="/universities/$slug"
-                params={{ slug: m.slug }}
-                className="font-semibold text-muted-foreground hover:text-foreground"
-              >
-                University Guide →
-              </Link>
-            </div>
-          </Tilt3DCard>
-        ))}
+      <div aria-live="polite">
+        {res?.error && <p className="mt-4 rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-sm text-[var(--status-danger-fg)]">{res.error}</p>}
+        {res?.note && <p className="mt-4 text-sm text-[var(--muted-foreground)]">{res.note}</p>}
+        {res && !res.error && res.matches.length === 0 && (
+          <p className="mt-4 text-sm text-[var(--muted-foreground)]">No suggestions for that description. Try broader words, such as “engineering” or “economics”.</p>
+        )}
+        {res && res.matches.length > 0 && (
+          <ol className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+            {res.matches.map((m) => (
+              <li key={`${m.slug}-${m.level}-${m.programme}`} className="py-4">
+                <p className="text-xs font-semibold text-[var(--muted-foreground)]">{levelLabel(parseLevel(m.level) || "master")}</p>
+                <h3 className="mt-1 text-base font-bold text-[var(--foreground)]">{m.programme}</h3>
+                <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+                  <Link to="/universities/$slug" params={{ slug: m.slug }} className="font-semibold text-[var(--foreground)] hover:underline">
+                    {m.university}
+                  </Link>{" "}
+                  · {m.city}, {m.region}
+                </p>
+                <p className="mt-2 text-sm text-[var(--foreground)]">{m.reason}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {m.verified ? (
+                    <StatusBadge tone="open" title={m.verifiedNote ?? undefined}>List checked on official portal</StatusBadge>
+                  ) : (
+                    <StatusBadge tone="closing_soon">List not yet verified</StatusBadge>
+                  )}
+                  <a href={m.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-[var(--foreground)] hover:underline">
+                    Official programme list <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
-      </ScrollReveal>
-
-      {/* Interactive Subject Detail Modal */}
-      {selectedModalSubject && (
-        <SubjectDetailModal
-          isOpen={!!selectedModalSubject}
-          onClose={() => setSelectedModalSubject(null)}
-          subjectName={selectedModalSubject.name}
-          level={selectedModalSubject.level}
-          universitySlugs={selectedModalSubject.unis}
-        />
-      )}
-    </div>
+    </section>
   );
 }
