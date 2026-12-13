@@ -44,9 +44,9 @@ export const PAGE_HERO_DEFAULTS: Record<string, PageHeroDefault> = {
     eyebrow: "CISIA @CASA At-Home Exam Monitor",
     title: "CEnT-S Seat Tracker & WhatsApp Alerts",
     subtitle:
-      "Check published CISIA @CASA sessions and the latest source status. Opt in to WhatsApp alerts when the delivery service is configured.",
+      "See which CISIA CEnT-S @CASA at-home sessions show free seats, book on CISIA, or opt in to WhatsApp alerts.",
     videoUrl: "/media/cents-exam-loop.mp4",
-    posterUrl: "/media/editorial/eurobangla-cents-exam.webp",
+    posterUrl: "/media/editorial/eurobangla-application-workspace.webp",
     ctaLabel: "Explore Universities",
     ctaHref: "/universities",
     compact: false,

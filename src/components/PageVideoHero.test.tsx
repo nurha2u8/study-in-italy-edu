@@ -122,7 +122,7 @@ describe("PageVideoHero (daylight page header)", () => {
 describe("secondary pages under the global header", () => {
   // The header renders each of these pages' H1, so their bodies must start at H2.
   const pages = [
-    "checklist", "consultation", "cost-calculator", "deadlines", "eligibility", "erasmus", "finder", "login",
+    "cents-seat-tracker", "checklist", "consultation", "cost-calculator", "deadlines", "eligibility", "erasmus", "finder", "login",
     "map", "privacy-policy", "reviews", "scholarships", "subjects", "terms", "visitors",
   ];
   it.each(pages)("%s has no second H1 in its body", (page) => {
