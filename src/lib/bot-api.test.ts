@@ -186,7 +186,7 @@ describe("Bot API Endpoint Handler", () => {
     const resEng = generateSmartEducationalFallback("what is dov and how to apply for dov vs cimea?");
     expect(resEng).toContain("Dichiarazione di Valore");
     expect(resEng).toContain("Statement of Comparability");
-    expect(resEng).toContain("cimea.it");
+    expect(resEng).toContain("https://cimea-diplome.it/");
     expect(resEng).toContain("MOFA");
 
     const resBen = generateSmartEducationalFallback("ডিওভি কি এবং কিভাবে ডিওভি আবেদন করতে হয়?");
@@ -197,7 +197,7 @@ describe("Bot API Endpoint Handler", () => {
   it("answers CIMEA qualification recognition questions accurately", () => {
     const res = generateSmartEducationalFallback("what is CIMEA and how to get it?");
     expect(res).toContain("Statement of Comparability");
-    expect(res).toContain("cimea.it");
+    expect(res).toContain("https://cimea-diplome.it/");
   });
 
   it("answers Universitaly pre-enrolment questions clearly", () => {

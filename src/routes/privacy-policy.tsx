@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BRAND } from "@/data/brand";
-import { Ambient3DBackdrop, ScrollReveal } from "@/components/motion";
+import { LegalDocument } from "@/components/LegalDocument";
 
 export const Route = createFileRoute("/privacy-policy")({
   head: () => ({
@@ -18,85 +18,56 @@ export const Route = createFileRoute("/privacy-policy")({
   component: PrivacyPolicyPage,
 });
 
+// The wording below is the published policy text; only its layout changed.
 function PrivacyPolicyPage() {
   return (
-    <div className="relative min-h-screen bg-[#FAF9F6] text-[#111827] pb-28 overflow-x-hidden">
-      <Ambient3DBackdrop variant="slate" className="-z-10" />
-      <div className="mx-auto max-w-4xl px-4 pt-6 sm:pt-8 pb-12">
-        <ScrollReveal>
-        <article className="luxury-glass-card rounded-3xl border border-[#111827]/10 bg-white p-6 sm:p-10 shadow-sm space-y-6">
-          <header className="border-b border-[#111827]/10 pb-5">
-            <p className="text-xs text-[#4B5563]">
-              Last updated: December 4, 2026 · {BRAND.name} (it.alii.uk)
-            </p>
-          </header>
-
-          <section className="space-y-2 text-sm leading-relaxed text-[#111827]/90">
-            <h2 className="font-serif text-xl font-bold text-[#111827]">
-              1. Information We Collect
-            </h2>
+    <LegalDocument
+      updated={<>Last updated: December 4, 2026 · {BRAND.name} (it.alii.uk)</>}
+      sections={[
+        {
+          id: "information-we-collect",
+          title: "1. Information We Collect",
+          body: (
             <p>
-              When you submit a consultation request, eligibility check, review,
-              or CEnT-S WhatsApp seat alert registration on{" "}
-              <strong>it.alii.uk</strong>, we collect only the details you
-              voluntarily provide (such as your name, WhatsApp phone number,
-              academic scores, target degree level, and email address).
+              When you submit a consultation request, eligibility check, review, or CEnT-S WhatsApp seat alert registration
+              on <strong>it.alii.uk</strong>, we collect only the details you voluntarily provide (such as your name, WhatsApp
+              phone number, academic scores, target degree level, and email address).
             </p>
-          </section>
-
-          <section className="space-y-2 text-sm leading-relaxed text-[#111827]/90">
-            <h2 className="font-serif text-xl font-bold text-[#111827]">
-              2. How We Use Your Information
-            </h2>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>
-                To evaluate Italian public university admission eligibility,
-                DSU scholarship readiness, and visa documentation requirements.
-              </li>
-              <li>
-                To deliver opted-in CISIA CEnT-S seat availability alerts via
-                WhatsApp.
-              </li>
-              <li>
-                To improve platform performance and aggregate, non-personal
-                route analytics when you grant cookie/analytics consent.
-              </li>
+          ),
+        },
+        {
+          id: "how-we-use",
+          title: "2. How We Use Your Information",
+          body: (
+            <ul className="list-disc space-y-1.5 pl-5">
+              <li>To evaluate Italian public university admission eligibility, DSU scholarship readiness, and visa documentation requirements.</li>
+              <li>To deliver opted-in CISIA CEnT-S seat availability alerts via WhatsApp.</li>
+              <li>To improve platform performance and aggregate, non-personal route analytics when you grant cookie/analytics consent.</li>
             </ul>
-          </section>
-
-          <section className="space-y-2 text-sm leading-relaxed text-[#111827]/90">
-            <h2 className="font-serif text-xl font-bold text-[#111827]">
-              3. Cookies &amp; Local Storage
-            </h2>
+          ),
+        },
+        {
+          id: "cookies",
+          title: "3. Cookies & Local Storage",
+          body: (
             <p>
-              We use essential browser storage for portal authentication
-              sessions and to remember your cookie consent preference (
-              <code>eb_cookie_consent</code>). Non-essential pageview analytics
-              only run if you click <strong>Accept All</strong> in the consent
-              banner.
+              We use essential browser storage for portal authentication sessions and to remember your cookie consent preference
+              (<code className="rounded bg-[var(--surface-subtle)] px-1 py-0.5 text-sm">eb_cookie_consent</code>). Non-essential
+              pageview analytics only run if you click <strong>Accept All</strong> in the consent banner.
             </p>
-          </section>
-
-          <section className="space-y-2 text-sm leading-relaxed text-[#111827]/90">
-            <h2 className="font-serif text-xl font-bold text-[#111827]">
-              4. Data Retention &amp; Your Rights
-            </h2>
+          ),
+        },
+        {
+          id: "retention-and-rights",
+          title: "4. Data Retention & Your Rights",
+          body: (
             <p>
-              We do not sell or rent student data to third parties. You may
-              request deletion or correction of your submitted inquiry or seat
-              alert subscription at any time by contacting{" "}
-              <a
-                href={`mailto:${BRAND.email}`}
-                className="font-semibold text-[#D96B27] underline"
-              >
-                {BRAND.email}
-              </a>
-              .
+              We do not sell or rent student data to third parties. You may request deletion or correction of your submitted
+              inquiry or seat alert subscription at any time by contacting <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a>.
             </p>
-          </section>
-        </article>
-        </ScrollReveal>
-      </div>
-    </div>
+          ),
+        },
+      ]}
+    />
   );
 }

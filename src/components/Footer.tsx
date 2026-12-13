@@ -145,7 +145,7 @@ export function Footer() {
             <Link to="/blog" className="underline underline-offset-2 transition hover:text-[var(--primary-hover)]">Blog</Link>
             <span aria-hidden="true">·</span>
             <a href="https://www.universitaly.it/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 transition hover:text-[var(--primary-hover)]">Universitaly <ExternalLink className="h-3 w-3" /></a>
-            <a href="https://www.cimea.it/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 transition hover:text-[var(--primary-hover)]">CIMEA <ExternalLink className="h-3 w-3" /></a>
+            <a href="https://cimea-diplome.it/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 transition hover:text-[var(--primary-hover)]">CIMEA Diplome <ExternalLink className="h-3 w-3" /><span className="sr-only"> (opens in a new tab)</span></a>
           </div>
         </div>
       </div>

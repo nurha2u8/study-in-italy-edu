@@ -331,7 +331,7 @@ export function Navigation({ config }: { config?: NavigationConfig }) {
               to="/consultation"
               className={`inline-flex items-center whitespace-nowrap rounded-full bg-[var(--primary-text)] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-[filter,transform] duration-150 hover:brightness-[0.92] active:scale-[0.97] motion-reduce:active:scale-100 ${FOCUS_RING}`}
             >
-              Free consultation
+              Talk to an adviser
             </Link>
           </div>
 
@@ -570,7 +570,7 @@ function MobileMenuSheet({
                   onClick={onClose}
                   className={`inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-full bg-[var(--primary-text)] px-3 text-sm font-semibold text-white ${FOCUS_RING}`}
                 >
-                  Free consultation
+                  Talk to an adviser
                 </Link>
                 <a
                   href={whatsappUrl}

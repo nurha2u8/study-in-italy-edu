@@ -1,17 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { VisitorReport } from "@/components/VisitorReport";
-import { Ambient3DBackdrop } from "@/components/motion";
 
 export const Route = createFileRoute("/visitors")({
   head: () => ({
     meta: [
-      { title: "Live Visitor Report – Euro-Bangla Student Helpline" },
+      { title: "Visitor report (staff) – Euro-Bangla Student Helpline" },
       {
         name: "description",
-        content: "Public daily visitor and page-view statistics for the Euro-Bangla study in Italy guide, in Asia/Dhaka time.",
+        content: "Staff report of aggregate daily visitors and page views on the Euro-Bangla study in Italy site, in Asia/Dhaka time.",
       },
-      { property: "og:title", content: "Live Visitor Report – Euro-Bangla" },
-      { property: "og:type", content: "website" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: VisitorsPage,
@@ -19,8 +17,11 @@ export const Route = createFileRoute("/visitors")({
 
 function VisitorsPage() {
   return (
-    <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 pb-28 overflow-x-hidden">
-      <Ambient3DBackdrop variant="slate" className="-z-10" />
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+      <p className="mb-6 max-w-3xl text-sm leading-relaxed text-[var(--muted-foreground)]">
+        Staff only. You are seeing this because you are signed in with a staff account. Figures are aggregate counts from
+        visitors who accepted analytics cookies; no individual is identified.
+      </p>
       <VisitorReport
         title="Live Visitor Report"
         description="Aggregate, cookie-free site statistics. Days follow Asia/Dhaka time (UTC+6). Unique visitors are counted once per day; a person who returns on another day is counted again."

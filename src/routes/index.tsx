@@ -567,15 +567,16 @@ function Index() {
                 />
               </div>
               <div className="p-6 sm:p-7">
-                <h3 className="font-display text-xl font-extrabold text-[var(--foreground)]">Student experiences &amp; reviews</h3>
+                <h3 className="font-display text-xl font-extrabold text-[var(--foreground)]">Student reviews</h3>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--muted-foreground)]">
-                  Read reviews from students who navigated Italian admissions and DSU scholarships with Euro-Bangla.
+                  Students&apos; own words about getting help from Euro-Bangla, published as they wrote them. See how we publish
+                  reviews, or share yours.
                 </p>
                 <Link
                   to="/reviews"
                   className={`luxury-primary-cta mt-5 inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold ${focusRing}`}
                 >
-                  <span>Read Student Reviews</span>
+                  <span>Go to student reviews</span>
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
               </div>
@@ -593,7 +594,7 @@ function Index() {
           <p className="flex items-center gap-2.5 pt-14 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary-text)]">
             <span className="tabular-nums">09</span>
             <span aria-hidden="true" className="h-px w-6 bg-[var(--primary)]" />
-            <span>Free consultation</span>
+            <span>Talk to an adviser</span>
           </p>
         </div>
         <div className="[&>section]:pt-6">

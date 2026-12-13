@@ -752,7 +752,7 @@ Read our full [Visa Guide](/guides/student-visa) or message WhatsApp (+880 1410-
 • Italian law mandates qualification verification for official university matriculation and Type D long-term study visa issuance.
 
 ⚖️ **3. DOV vs CIMEA: Comprehensive Comparison:**
-• **Issuing Authority:** DOV is issued by the Italian Embassy; CIMEA is issued online by the Italian ENIC-NARIC centre (cimea.it), granting a certified **Statement of Comparability** and Statement of Verification.
+• **Issuing Authority:** DOV is issued by the Italian Embassy; CIMEA is issued online by the Italian ENIC-NARIC centre through its Diplome service (https://cimea-diplome.it/), granting a certified **Statement of Comparability** and Statement of Verification.
 • **Format & Process:** DOV is a physical paper with consular ribbons and seals, requiring physical attestations. CIMEA is 100% digital with blockchain QR verification on cimea-diplome.it (cimea.it).
 • **Processing Time:** DOV takes 4–12+ weeks depending on embassy appointment slots. CIMEA takes 15–30 working days (or 7 days express).
 • **Cost:** DOV is exempt from consular fees for study purposes (€0 consular fee, only local attestation/translation costs). CIMEA costs €150–€300.
