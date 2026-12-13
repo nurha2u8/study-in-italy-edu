@@ -120,7 +120,7 @@ export const PAGE_HERO_DEFAULTS: Record<string, PageHeroDefault> = {
     eyebrow: "Regional Welfare Grants · ISEE Parificato",
     title: "Italian Regional DSU Scholarships & Official Portals",
     subtitle:
-      "Directory of 21 regional DSU agencies across 18 Italian regions, ISEE Parificato documentation guidance, and official agency portals.",
+      "How regional right-to-study scholarships work, what they can cover, the ISEE Parificato documents to prepare, and the agency that covers your university.",
     videoUrl: "/media/library-loop.mp4",
     posterUrl: "/media/editorial/eurobangla-scholarship-library.webp",
     ctaLabel: "Calculate Your Budget",

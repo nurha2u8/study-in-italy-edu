@@ -1,10 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import {
-  scholarshipsFeedQuery,
-  type ScholarshipRow,
-} from "@/lib/scholarships";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { scholarshipsFeedQuery, type ScholarshipRow } from "@/lib/scholarships";
 import {
   classifyDeadline,
   DEADLINE_CATEGORIES,
@@ -12,23 +9,28 @@ import {
   formatDeadlineDate,
   type DeadlineCategory,
 } from "@/lib/deadlines";
+import { MUR_DSU_REFERENCE_MINIMUMS } from "@/lib/cost-calculator";
 import { bySlug } from "@/data/universities";
 import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
+import { PageVideoHero } from "@/components/PageVideoHero";
+import { EmptyState, PageContainer, PageSection, StatusBadge } from "@/components/ui/primitives";
 import {
-  Search,
-  MapPin,
   ArrowRight,
-  ShieldCheck,
-  FileText,
-  Home,
-  CreditCard,
-  GraduationCap,
-  Coins,
-  ExternalLink,
+  BookOpen,
+  Building2,
+  Calendar,
   CheckCircle2,
-  Clock,
-  AlertCircle,
-  X,
+  Coins,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  GraduationCap,
+  Home,
+  MapPin,
+  MessageCircle,
+  RotateCcw,
+  Search,
+  Wallet,
 } from "@/components/Icons";
 
 export const Route = createFileRoute("/scholarships")({
@@ -38,7 +40,7 @@ export const Route = createFileRoute("/scholarships")({
       {
         name: "description",
         content:
-          "Directory of Italian Regional DSU (Diritto allo Studio Universitario) scholarship agencies, ISEE Parificato documentation guidance, and covered public universities for Bangladeshi students.",
+          "How Italy's regional DSU (Diritto allo Studio Universitario) scholarships work, who can apply, the application stages, the ISEE Parificato documents, and every regional agency's official portal.",
       },
       {
         property: "og:title",
@@ -47,7 +49,7 @@ export const Route = createFileRoute("/scholarships")({
       {
         property: "og:description",
         content:
-          "Explore 21 regional DSU agencies across 18 Italian regions, check official agency portals, and prepare ISEE Parificato documents.",
+          "Understand DSU, prepare ISEE Parificato documents, and find the regional agency that covers your university.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -57,42 +59,105 @@ export const Route = createFileRoute("/scholarships")({
   component: ScholarshipsPage,
 });
 
-const STATUS_BADGE_CLASSES: Record<DeadlineCategory, string> = {
-  closing_soon:
-    "bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)] border-[var(--status-danger-border)]",
-  open:
-    "bg-[var(--status-success-bg)] text-[var(--status-success-fg)] border-[var(--status-success-border)]",
-  opening_soon:
-    "bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border-[var(--status-warning-border)]",
-  tba: "bg-[var(--bg-surface-muted)] text-[var(--ink-secondary)] border-[var(--border-subtle)]",
-  closed:
-    "bg-[var(--bg-surface-muted)] text-[var(--ink-muted)] border-[var(--border-subtle)]",
-};
+/* ------------------------------------------------------------------ */
+/* Shared styles                                                        */
+/* ------------------------------------------------------------------ */
 
-const DSU_BENEFIT_PILLARS = [
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
+const fieldClass = `min-h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-sm text-[var(--foreground)] ${focusRing}`;
+
+const STATUS_LABEL = (status: DeadlineCategory) =>
+  status === "tba" ? "TBA / Unverified" : DEADLINE_CATEGORY_LABEL[status];
+
+/* ------------------------------------------------------------------ */
+/* Editorial content (existing, sourced copy — no new figures)          */
+/* ------------------------------------------------------------------ */
+
+const ACTORS = [
   {
     icon: GraduationCap,
-    title: "Tuition Fee Exemption",
-    desc: "Eligible DSU recipients are typically exempted from annual public university tuition fees, subject to regional rules and minimal regional tax/stamp duties.",
+    who: "Your university",
+    does: "Admits you and enrols you. Admission is a separate application, and it comes first.",
   },
   {
-    icon: Coins,
-    title: "Annual Cash Grant",
-    desc: "Cash stipend amounts vary by region, academic year, ISEE income bracket, and whether you are classified as a local, commuter, or non-resident student.",
+    icon: FileText,
+    who: "A CAF tax centre",
+    does: "Turns your family's income and property documents into the ISEE Parificato the agency asks for.",
   },
   {
-    icon: Home,
-    title: "Student Accommodation",
-    desc: "Regional agencies allocate subsidized residence halls based on ranking and availability, or factor off-campus rent contracts into non-resident grants.",
-  },
-  {
-    icon: CreditCard,
-    title: "Subsidized Mensa Meals",
-    desc: "Many regional DSU agencies provide free or reduced-cost daily meals at university canteens (mensa) as part of the regional benefit package.",
+    icon: Building2,
+    who: "The regional DSU agency",
+    does: "Publishes the yearly call (bando), ranks applicants, then pays the grant and assigns housing and meals.",
   },
 ] as const;
 
-const BANGLADESH_DOC_CHECKLIST = [
+const NOT_DSU = [
+  "Not merit-only: it is primarily need-based, measured on your family's finances.",
+  "Not automatic: you apply to the agency every year, separately from your university.",
+  "Not a university or MAECI award: those are listed on each university's page.",
+] as const;
+
+const BENEFITS = [
+  {
+    icon: GraduationCap,
+    title: "Tuition exemption",
+    desc: "Recipients are usually exempt from public university fees, apart from the regional tax and stamp duty set in the bando.",
+  },
+  {
+    icon: Coins,
+    title: "Annual grant",
+    desc: "Paid in instalments. The amount depends on your region, your ISEE bracket and whether you are in-town, commuter or out-of-town.",
+  },
+  {
+    icon: Home,
+    title: "Housing",
+    desc: "Residence places are allocated by ranking and availability. Housing and meals can be deducted from the grant.",
+  },
+  {
+    icon: CreditCard,
+    title: "Meals",
+    desc: "Many agencies give free or reduced-price canteen (mensa) meals as part of the package.",
+  },
+] as const;
+
+const MUR_ROWS = [
+  { key: "fuori_sede", label: "Out-of-town", italian: "Fuori sede", note: "You move to the university city" },
+  { key: "pendolare", label: "Commuter", italian: "Pendolare", note: "You travel in from nearby" },
+  { key: "in_sede", label: "In-town", italian: "In sede", note: "You already live in the city" },
+] as const;
+
+const ELIGIBILITY = [
+  {
+    title: "A university the agency covers",
+    detail: "You must be enrolled, or enrolling, at a university in that agency's region. Use the directory below to match them.",
+  },
+  {
+    title: "Your family's economic condition",
+    detail: "Measured with ISEE Parificato for families whose income and property are abroad. The ceilings are set in each bando.",
+  },
+  {
+    title: "A new application each year",
+    detail: "Each academic year has its own call. Being a recipient once does not carry over automatically.",
+  },
+  {
+    title: "Credits to keep it",
+    detail: "The second instalment and renewal depend on earning the minimum credits (CFU) the bando sets for your year.",
+  },
+] as const;
+
+const TIMELINE = [
+  { when: "Before you apply", title: "Get your university admission", detail: "Admission and pre-enrolment come first; the DSU application needs your university and course." },
+  { when: "After 31 December", title: "Collect family documents", detail: "They describe the previous calendar year, including bank balances on 31 December." },
+  { when: "Before the CAF step", title: "Legalise and translate", detail: "Attestation in Bangladesh, MOFA legalisation, then a certified Italian translation." },
+  { when: "Before the DSU deadline", title: "Get your ISEE Parificato", detail: "Submit the translated dossier to an authorised CAF, online or in Italy." },
+  { when: "Calls typically publish June–July", title: "Apply on the agency portal", detail: "Deadlines usually fall from late August to early September. Ask for grant, housing and meals together." },
+  { when: "Typically September–October", title: "Check the rankings", detail: "A provisional ranking (graduatoria provvisoria) comes first, then the final one." },
+  { when: "During your first year", title: "Earn your credits", detail: "The second instalment and next year's renewal depend on the credits your bando requires." },
+] as const;
+
+const DOCUMENTS = [
   {
     title: "Family Composition Certificate",
     detail: "Issued by the Union Parishad, Municipality, or City Corporation listing all household members.",
@@ -109,18 +174,203 @@ const BANGLADESH_DOC_CHECKLIST = [
     title: "Translation, Legalization & CAF Filing",
     detail: "Certified Italian translation, Apostille/consular legalization as required, and submission via an authorized CAF office in Italy.",
   },
+  {
+    title: "Passport and admission summary",
+    detail: "A valid passport and your university admission or pre-enrolment summary.",
+  },
 ] as const;
 
+const NEXT_STEPS = [
+  {
+    to: "/guides/$slug",
+    params: { slug: "scholarship-dsu" },
+    icon: BookOpen,
+    title: "Read the full DSU guide",
+    desc: "Every step in detail, with the official agency links.",
+    cta: "Open the guide",
+  },
+  {
+    to: "/cost-calculator",
+    icon: Wallet,
+    title: "Plan your budget",
+    desc: "See your yearly costs with and without a DSU grant.",
+    cta: "Calculate your budget",
+  },
+  {
+    to: "/deadlines",
+    icon: Calendar,
+    title: "Line up admission first",
+    desc: "University application rounds come before the DSU call.",
+    cta: "View admission deadlines",
+  },
+  {
+    to: "/consultation",
+    icon: MessageCircle,
+    title: "Get help with documents",
+    desc: "Review your university choice, agency and legalisation timeline with an adviser.",
+    cta: "Book consultation",
+  },
+] as const;
+
+/* ------------------------------------------------------------------ */
+/* Small building blocks                                                */
+/* ------------------------------------------------------------------ */
+
+function Chapter({
+  id,
+  index,
+  kicker,
+  title,
+  description,
+}: {
+  id: string;
+  index: string;
+  kicker: string;
+  title: string;
+  description?: ReactNode;
+}) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-12 lg:items-end">
+      <div className="lg:col-span-7">
+        <p className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary-text)]">
+          <span className="tabular-nums">{index}</span>
+          <span aria-hidden="true" className="h-px w-6 bg-[var(--primary)]" />
+          <span>{kicker}</span>
+        </p>
+        <h2
+          id={id}
+          className="mt-3 font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-[-0.025em] text-[var(--foreground)] text-balance sm:text-4xl"
+        >
+          {title}
+        </h2>
+      </div>
+      {description && (
+        <div className="lg:col-span-5 lg:pb-1">
+          <p className="text-sm leading-relaxed text-[var(--muted-foreground)] sm:text-base">{description}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function formatEur(value: number) {
+  return new Intl.NumberFormat("en-IE", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 2,
+  }).format(value);
+}
+
+function formatCheckDate(iso: string | null) {
+  if (!iso) return null;
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (!Number.isFinite(d.getTime())) return null;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/* ------------------------------------------------------------------ */
+/* Agency card                                                          */
+/* ------------------------------------------------------------------ */
+
+function AgencyCard({ row, status }: { row: ScholarshipRow; status: DeadlineCategory }) {
+  const officialUrl = row.source_url ?? row.portal_url;
+  const name = row.agency_name ?? row.agency;
+  const isVerifiedCall = row.verification_status === "officially_verified" && Boolean(row.academic_year);
+  const checked = formatCheckDate(row.verified_at ?? null);
+
+  return (
+    <article className="flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[var(--primary-text)]">
+            <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{row.region}</span>
+          </p>
+          <h3 className="mt-1.5 font-display text-lg font-bold leading-snug text-[var(--foreground)]">{name}</h3>
+        </div>
+        <StatusBadge tone={status} className="shrink-0">
+          {STATUS_LABEL(status)}
+        </StatusBadge>
+      </div>
+
+      <p className="mt-3 text-sm leading-relaxed text-[var(--muted-foreground)]">
+        {isVerifiedCall ? (
+          <>
+            <span className="font-semibold text-[var(--foreground)]">{row.academic_year} call:</span>{" "}
+            <span className="tabular-nums">
+              {formatDeadlineDate(row.application_start ?? null)} – {formatDeadlineDate(row.application_end ?? null)}
+            </span>
+          </>
+        ) : (
+          <>
+            {checked
+              ? `No dates published yet. Portal reachable when we checked on ${checked}.`
+              : "No dates published yet. Portal not confirmed in our last check, so open it directly."}
+          </>
+        )}
+      </p>
+
+      <div className="mt-4">
+        <p className="text-xs font-semibold text-[var(--muted-foreground)]">
+          Covers {row.university_slugs.length} {row.university_slugs.length === 1 ? "university" : "universities"}
+        </p>
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {row.university_slugs.map((slug) => (
+            <li key={slug}>
+              <Link
+                to="/universities/$slug"
+                params={{ slug }}
+                className={`inline-flex min-h-8 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--background)] px-2.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--primary-text)] hover:text-[var(--primary-text)] ${focusRing}`}
+              >
+                {bySlug(slug)?.name ?? slug}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mt-auto pt-5">
+        <div className="border-t border-[var(--border-subtle)] pt-3">
+          {officialUrl ? (
+            <a
+              href={officialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[var(--primary-text)] underline-offset-4 hover:underline ${focusRing}`}
+            >
+              Official agency portal
+              <ExternalLink aria-hidden="true" className="h-4 w-4" />
+              <span className="sr-only">(opens {name} in a new tab)</span>
+            </a>
+          ) : (
+            <p className="py-2.5 text-sm text-[var(--muted-foreground)]">Portal link not available yet</p>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Page                                                                 */
+/* ------------------------------------------------------------------ */
+
 type PortalFilter = "all" | "portal_checked" | "portal_pending";
+
+const INITIAL_CARDS = 9;
 
 function ScholarshipsPage() {
   const { data: feed } = useSuspenseQuery(scholarshipsFeedQuery);
   const rows = feed.rows;
+  const searchId = useId();
+  const regionId = useId();
+  const portalId = useId();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | DeadlineCategory>("all");
   const [portalFilter, setPortalFilter] = useState<PortalFilter>("all");
+  const [showAll, setShowAll] = useState(false);
 
   const regions = useMemo(
     () => Array.from(new Set(rows.map((r) => r.region))).sort((a, b) => a.localeCompare(b)),
@@ -129,21 +379,25 @@ function ScholarshipsPage() {
 
   const coveredUniversities = useMemo(() => {
     const slugs = new Set<string>();
-    for (const r of rows) {
-      for (const s of r.university_slugs) slugs.add(s);
-    }
+    for (const r of rows) for (const s of r.university_slugs) slugs.add(s);
     return slugs.size;
   }, [rows]);
 
   const enrichedRows = useMemo(
     () =>
-      rows.map((row) => {
-        const status = classifyDeadline({
-          open_date: row.application_start ?? null,
-          close_date: row.application_end ?? null,
-        });
-        return { row, status };
-      }),
+      rows
+        .map((row) => ({
+          row,
+          status: classifyDeadline({
+            open_date: row.application_start ?? null,
+            close_date: row.application_end ?? null,
+          }),
+        }))
+        .sort(
+          (a, b) =>
+            a.row.region.localeCompare(b.row.region) ||
+            (a.row.agency_name ?? a.row.agency).localeCompare(b.row.agency_name ?? b.row.agency)
+        ),
     [rows]
   );
 
@@ -155,21 +409,16 @@ function ScholarshipsPage() {
       tba: 0,
       closed: 0,
     };
-    for (const item of enrichedRows) {
-      counts[item.status] += 1;
-    }
+    for (const item of enrichedRows) counts[item.status] += 1;
     return counts;
   }, [enrichedRows]);
 
-  const verifiedCallCount = useMemo(
-    () => rows.filter((r) => r.verification_status === "officially_verified").length,
-    [rows]
-  );
-
-  const portalCheckedCount = useMemo(
-    () => rows.filter((r) => Boolean(r.verified_at)).length,
-    [rows]
-  );
+  const confirmedCalls = rows.length - statusCounts.tba;
+  const portalCheckedCount = useMemo(() => rows.filter((r) => Boolean(r.verified_at)).length, [rows]);
+  const lastChecked = useMemo(() => {
+    const dates = rows.map((r) => r.verified_at).filter((d): d is string => Boolean(d)).sort();
+    return formatCheckDate(dates.at(-1) ?? null);
+  }, [rows]);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -179,9 +428,8 @@ function ScholarshipsPage() {
       if (portalFilter === "portal_checked" && !row.verified_at) return false;
       if (portalFilter === "portal_pending" && row.verified_at) return false;
       if (!q) return true;
-
       const uniNames = row.university_slugs
-        .map((slug) => bySlug(slug)?.name ?? slug)
+        .map((slug) => `${bySlug(slug)?.name ?? ""} ${slug}`)
         .join(" ")
         .toLowerCase();
       return (
@@ -193,21 +441,15 @@ function ScholarshipsPage() {
     });
   }, [enrichedRows, regionFilter, statusFilter, portalFilter, searchQuery]);
 
-  const groupedByRegion = useMemo(() => {
-    const map = new Map<string, Array<{ row: ScholarshipRow; status: DeadlineCategory }>>();
-    for (const item of filteredItems) {
-      const list = map.get(item.row.region) ?? [];
-      list.push(item);
-      map.set(item.row.region, list);
-    }
-    return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
-  }, [filteredItems]);
-
   const hasActiveFilters =
-    searchQuery.trim().length > 0 ||
-    regionFilter !== "all" ||
-    statusFilter !== "all" ||
-    portalFilter !== "all";
+    searchQuery.trim().length > 0 || regionFilter !== "all" || statusFilter !== "all" || portalFilter !== "all";
+
+  // Until the visitor searches or filters, show a first page of cards so the directory
+  // does not bury the next steps; every card stays one click away.
+  const visibleItems =
+    hasActiveFilters || showAll ? filteredItems : filteredItems.slice(0, INITIAL_CARDS);
+  const hiddenCount = filteredItems.length - visibleItems.length;
+  const shownRegions = new Set(visibleItems.map((i) => i.row.region)).size;
 
   const resetFilters = () => {
     setSearchQuery("");
@@ -216,228 +458,320 @@ function ScholarshipsPage() {
     setPortalFilter("all");
   };
 
+  const facts = [
+    { value: rows.length, label: "Regional agencies listed" },
+    { value: regions.length, label: "Italian regions" },
+    { value: coveredUniversities, label: "Public universities linked" },
+    { value: confirmedCalls, label: "Next-year calls confirmed" },
+  ];
+
+  const statusOptions = DEADLINE_CATEGORIES.filter((cat) => statusCounts[cat] > 0 || statusFilter === cat);
+
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-      {/* Editorial Hero */}
-      <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-[var(--ink-secondary)]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                Regional DSU Directory · Italy
-              </div>
-              <h1 className="mt-5 font-serif text-4xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
-                Italian Regional DSU Scholarships &amp; Official Portals
-              </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
-                Italy&apos;s regional <em>Diritto allo Studio Universitario</em> (DSU) agencies administer
-                need-based tuition waivers, grants, housing, and canteen support. Exact amounts and
-                application windows depend on each region&apos;s official annual call (<em>Bando</em>) and
-                your verified ISEE Parificato assessment.
-              </p>
-
-              {/* Verified Dataset Metrics */}
-              <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
-                  <div className="font-serif text-2xl font-semibold tabular-nums text-[var(--ink-primary)]">
-                    {rows.length}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[var(--ink-muted)]">DSU Agencies</div>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
-                  <div className="font-serif text-2xl font-semibold tabular-nums text-[var(--ink-primary)]">
-                    {regions.length}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[var(--ink-muted)]">Italian Regions</div>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
-                  <div className="font-serif text-2xl font-semibold tabular-nums text-[var(--ink-primary)]">
-                    {coveredUniversities}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[var(--ink-muted)]">Universities Linked</div>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
-                  <div className="font-serif text-2xl font-semibold tabular-nums text-[var(--ink-primary)]">
-                    {verifiedCallCount}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[var(--ink-muted)]">Confirmed Active Calls</div>
-                </div>
-              </div>
+    <div className="pb-8">
+      <PageVideoHero routePath="/scholarships" headingAs="h1">
+        <dl className="grid grid-cols-2 gap-y-4 border-t border-[var(--border-subtle)] pt-5 sm:grid-cols-4 sm:divide-x sm:divide-[var(--border-subtle)]">
+          {facts.map((item, index) => (
+            <div
+              key={item.label}
+              className={`flex min-w-0 flex-col-reverse justify-end ${index > 0 ? "sm:pl-5" : ""} ${index % 2 === 1 ? "pl-4 sm:pl-5" : ""}`}
+            >
+              <dt className="mt-1.5 text-xs font-semibold leading-snug text-[var(--muted-foreground)]">{item.label}</dt>
+              <dd className="font-display text-2xl font-extrabold tabular-nums leading-none text-[var(--foreground)] sm:text-[1.75rem]">
+                {item.value}
+              </dd>
             </div>
+          ))}
+        </dl>
+        <nav aria-label="Jump to" className="mt-5 flex flex-wrap gap-2">
+          <a
+            href="#find-your-agency"
+            className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--primary-hover)] ${focusRing}`}
+          >
+            <Search aria-hidden="true" className="h-4 w-4" />
+            Find your agency
+          </a>
+          <a
+            href="#dsu-documents"
+            className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--foreground)] transition-colors hover:border-[var(--primary-text)] ${focusRing}`}
+          >
+            <FileText aria-hidden="true" className="h-4 w-4" />
+            Document checklist
+          </a>
+        </nav>
+      </PageVideoHero>
 
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-sm">
-                <img
-                  src={EDITORIAL_IMAGES.scholarshipLibrary.src}
-                  srcSet={EDITORIAL_IMAGES.scholarshipLibrary.srcSet}
-                  sizes="(min-width: 1024px) 40vw, 100vw"
-                  width={EDITORIAL_IMAGES.scholarshipLibrary.width}
-                  height={EDITORIAL_IMAGES.scholarshipLibrary.height}
-                  alt={EDITORIAL_IMAGES.scholarshipLibrary.alt}
-                  loading="eager"
-                  decoding="async"
-                  className="aspect-[16/10] w-full object-cover"
-                />
-                <div className="border-t border-[var(--border-subtle)] px-4 py-3 text-xs text-[var(--ink-muted)]">
-                  Dataset scope: <strong className="font-medium text-[var(--ink-primary)]">Regional DSU agencies only</strong>.
-                  University-specific merit awards and MAECI government calls are tracked separately on individual university pages.
-                </div>
-              </div>
-            </div>
+      {/* 01 — How it works */}
+      <PageSection surface="canvas" aria-labelledby="dsu-how">
+        <PageContainer>
+          <Chapter
+            id="dsu-how"
+            index="01"
+            kicker="How DSU works"
+            title="Three offices, three separate jobs."
+            description={
+              <>
+                <em>Diritto allo Studio Universitario</em> is Italy&apos;s regional right-to-study support. Your
+                region&apos;s agency runs it, not your university, and each region writes its own yearly rules.
+              </>
+            }
+          />
+          <ol className="mt-10 grid gap-4 md:grid-cols-3">
+            {ACTORS.map((actor, i) => {
+              const Icon = actor.icon;
+              return (
+                <li key={actor.who} className="relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary-text)]">
+                      <Icon aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <span className="font-display text-sm font-bold tabular-nums text-[var(--muted-foreground)]">
+                      Step {i + 1}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 font-display text-lg font-bold text-[var(--foreground)]">{actor.who}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted-foreground)]">{actor.does}</p>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5 sm:p-6">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--foreground)]">What DSU is not</p>
+            <ul className="mt-3 grid gap-3 md:grid-cols-3">
+              {NOT_DSU.map((line) => (
+                <li key={line} className="text-sm leading-relaxed text-[var(--muted-foreground)]">
+                  {line}
+                </li>
+              ))}
+            </ul>
           </div>
+        </PageContainer>
+      </PageSection>
 
-          {/* Transparent Data Provenance Notice */}
-          <div className="mt-8 flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-primary)]" />
-              <div className="text-sm leading-relaxed text-[var(--ink-secondary)]">
-                <span className="font-medium text-[var(--ink-primary)]">
-                  Source &amp; Verification Status:
-                </span>{" "}
-                Loaded from{" "}
-                <span className="font-medium text-[var(--ink-primary)]">
-                  {feed.sourceKind === "supabase"
-                    ? "Supabase regional_scholarships"
-                    : "Bundled regional DSU directory (local fallback)"}
-                </span>
-                . Official agency portal URLs were last checked on{" "}
-                <span className="font-medium text-[var(--ink-primary)]">10 Dec 2026</span> (
-                {portalCheckedCount}/{rows.length} reachable). Upcoming academic-year call dates are
-                marked <strong>TBA / Unverified</strong> until officially published by each agency.
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How DSU Works & Bangladesh Document Checklist */}
-      <section className="border-b border-[var(--border-subtle)] py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <h2 className="font-serif text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
-                How Regional DSU Benefits Work
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                Unlike merit-only scholarships, DSU support is primarily need-based. Benefits and
-                thresholds are defined annually by each region&apos;s official <em>Bando</em>—we never
-                publish unverified universal grant caps.
-              </p>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                {DSU_BENEFIT_PILLARS.map((pillar) => {
-                  const Icon = pillar.icon;
-                  return (
-                    <div
-                      key={pillar.title}
-                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
-                    >
-                      <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--bg-surface-muted)] text-[var(--accent-primary)]">
-                        <Icon className="h-4.5 w-4.5" />
-                      </div>
-                      <h3 className="mt-3 font-serif text-lg font-medium text-[var(--ink-primary)]">
-                        {pillar.title}
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                        {pillar.desc}
-                      </p>
+      {/* 02 — What it can cover */}
+      <PageSection surface="white" bordered aria-labelledby="dsu-benefits">
+        <PageContainer>
+          <Chapter
+            id="dsu-benefits"
+            index="02"
+            kicker="What it can cover"
+            title="Fees, a grant, a room and meals."
+            description="Every agency offers some mix of these four. How much you receive is set by your region's bando and your ISEE assessment, never by a universal figure."
+          />
+          <div className="mt-10 grid gap-8 lg:grid-cols-12">
+            <ul className="grid content-start gap-x-8 gap-y-8 sm:grid-cols-2 lg:col-span-7">
+              {BENEFITS.map((b) => {
+                const Icon = b.icon;
+                return (
+                  <li key={b.title} className="flex gap-4">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary-text)]">
+                      <Icon aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <h3 className="font-display text-base font-bold text-[var(--foreground)]">{b.title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">{b.desc}</p>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                  </li>
+                );
+              })}
+            </ul>
 
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
-                <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--accent-primary)]">
-                  <FileText className="h-4 w-4" />
-                  ISEE Parificato Preparation
-                </div>
-                <h2 className="mt-2 font-serif text-2xl font-semibold text-[var(--ink-primary)]">
-                  Bangladesh Document Checklist
-                </h2>
-                <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
-                  Prepare these core family financial records early, then confirm exact formatting and
-                  reference years in your target agency&apos;s official call.
+            <figure className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] p-5 sm:p-6 lg:col-span-5">
+              <figcaption>
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--primary-text)]">
+                  National minimum grant · AY {MUR_DSU_REFERENCE_MINIMUMS.academicYear}
                 </p>
-                <ul className="mt-5 space-y-4">
-                  {BANGLADESH_DOC_CHECKLIST.map((doc) => (
-                    <li key={doc.title} className="flex items-start gap-3">
-                      <CheckCircle2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[var(--accent-primary)]" />
-                      <div>
-                        <div className="text-sm font-medium text-[var(--ink-primary)]">
-                          {doc.title}
-                        </div>
-                        <div className="mt-0.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                          {doc.detail}
-                        </div>
-                      </div>
-                    </li>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--muted-foreground)]">
+                  The floor the Ministry of University sets for a full yearly grant. Regions may pay more, and
+                  housing or meals can be deducted.
+                </p>
+              </figcaption>
+              <table className="mt-4 w-full text-left text-sm">
+                <caption className="sr-only">
+                  {MUR_DSU_REFERENCE_MINIMUMS.decree} national minimum yearly grant by student category, academic
+                  year {MUR_DSU_REFERENCE_MINIMUMS.academicYear}
+                </caption>
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] text-xs text-[var(--muted-foreground)]">
+                    <th scope="col" className="py-2 font-semibold">
+                      If you are…
+                    </th>
+                    <th scope="col" className="py-2 text-right font-semibold">
+                      Minimum per year
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {MUR_ROWS.map((r) => (
+                    <tr key={r.key} className="border-b border-[var(--border-subtle)] last:border-b-0">
+                      <th scope="row" className="py-3 pr-3 font-normal">
+                        <span className="block font-semibold text-[var(--foreground)]">
+                          {r.label} <span className="font-normal italic text-[var(--muted-foreground)]">({r.italian})</span>
+                        </span>
+                        <span className="block text-xs text-[var(--muted-foreground)]">{r.note}</span>
+                      </th>
+                      <td className="py-3 text-right font-display text-lg font-extrabold tabular-nums text-[var(--foreground)]">
+                        {formatEur(MUR_DSU_REFERENCE_MINIMUMS[r.key])}
+                      </td>
+                    </tr>
                   ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Filter & Search Controls */}
-      <section className="py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="font-serif text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
-                Regional DSU Agency Directory
-              </h2>
-              <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-                Showing{" "}
-                <span className="font-medium text-[var(--ink-primary)]">
-                  {filteredItems.length}
-                </span>{" "}
-                of{" "}
-                <span className="font-medium text-[var(--ink-primary)]">{rows.length}</span>{" "}
-                regional agencies across{" "}
-                <span className="font-medium text-[var(--ink-primary)]">
-                  {groupedByRegion.length}
-                </span>{" "}
-                {groupedByRegion.length === 1 ? "region" : "regions"}.
+                </tbody>
+              </table>
+              <p className="mt-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
+                Source: Italian Ministry of University and Research, {MUR_DSU_REFERENCE_MINIMUMS.decree}. Calls for
+                later years publish their own figures.
               </p>
-            </div>
+            </figure>
+          </div>
+        </PageContainer>
+      </PageSection>
 
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:bg-[var(--bg-surface-muted)] sm:self-auto"
-              >
-                <X className="h-3.5 w-3.5" />
-                Reset filters
-              </button>
-            )}
+      {/* 03 — Who can apply */}
+      <PageSection surface="canvas" aria-labelledby="dsu-eligibility">
+        <PageContainer>
+          <Chapter
+            id="dsu-eligibility"
+            index="03"
+            kicker="Who can apply"
+            title="What the agency checks."
+            description="Every bando looks at these four things. The exact limits, ceilings and credit counts are in your region's call."
+          />
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {ELIGIBILITY.map((item) => (
+              <li key={item.title} className="border-t-2 border-[var(--primary)] pt-4">
+                <h3 className="font-display text-base font-bold text-[var(--foreground)]">{item.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted-foreground)]">{item.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </PageContainer>
+      </PageSection>
+
+      {/* 04 — Timeline */}
+      <PageSection surface="white" bordered aria-labelledby="dsu-timeline">
+        <PageContainer>
+          <Chapter
+            id="dsu-timeline"
+            index="04"
+            kicker="Application stages"
+            title="Start the paperwork before the call opens."
+            description={
+              confirmedCalls === 0 ? (
+                <>
+                  No agency has published confirmed dates for the next call yet, so the months below are the usual
+                  pattern. Confirm them in your bando.
+                </>
+              ) : (
+                <>
+                  {confirmedCalls} of {rows.length} agencies have published confirmed call dates; the rest follow
+                  the usual pattern below. Confirm them in your bando.
+                </>
+              )
+            }
+          />
+          <ol className="mt-10 grid gap-x-10 lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-4">
+            {TIMELINE.map((step, i) => (
+              <li key={step.title} className="grid grid-cols-[2.5rem_1fr] gap-x-4 border-t border-[var(--border-subtle)] py-5">
+                <span className="font-display text-2xl font-extrabold tabular-nums leading-none text-[var(--primary-text)]">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--muted-foreground)]">{step.when}</p>
+                  <h3 className="mt-1 font-display text-base font-bold text-[var(--foreground)]">{step.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">{step.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </PageContainer>
+      </PageSection>
+
+      {/* 05 — Documents */}
+      <PageSection surface="canvas" aria-labelledby="dsu-documents-title">
+        <PageContainer>
+          <div id="dsu-documents" className="scroll-mt-24">
+            <Chapter
+              id="dsu-documents-title"
+              index="05"
+              kicker="ISEE Parificato documents"
+              title="Your Bangladesh document checklist."
+              description="Prepare these family records early, then confirm the format and reference year in your agency's call."
+            />
+          </div>
+          <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-start">
+            <figure className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] lg:col-span-5">
+              <img
+                src={EDITORIAL_IMAGES.studentVisaDocuments.src}
+                srcSet={EDITORIAL_IMAGES.studentVisaDocuments.srcSet}
+                sizes="(min-width: 1024px) 40vw, 100vw"
+                width={EDITORIAL_IMAGES.studentVisaDocuments.width}
+                height={EDITORIAL_IMAGES.studentVisaDocuments.height}
+                alt={EDITORIAL_IMAGES.studentVisaDocuments.alt}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </figure>
+            <ol className="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] lg:col-span-7">
+              {DOCUMENTS.map((doc) => (
+                <li key={doc.title} className="flex gap-3.5 p-5">
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--primary-text)]" />
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--foreground)]">{doc.title}</h3>
+                    <p className="mt-0.5 text-sm leading-relaxed text-[var(--muted-foreground)]">{doc.detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </PageContainer>
+      </PageSection>
+
+      {/* 06 — Directory */}
+      <PageSection surface="white" bordered aria-labelledby="find-your-agency-title">
+        <PageContainer>
+          <div id="find-your-agency" className="scroll-mt-24">
+            <Chapter
+              id="find-your-agency-title"
+              index="06"
+              kicker="Regional agency directory"
+              title="Find the agency for your university."
+              description="Search by your university, city, region or agency. Each card links to the agency's official portal, where the current call is published."
+            />
           </div>
 
-          <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
-            <div className="grid gap-3 md:grid-cols-12">
-              <div className="relative md:col-span-5">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search agency, region, or university..."
-                  aria-label="Search regional DSU agencies"
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2.5 pl-10 pr-3.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
-                />
+          <div className="mt-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] p-4 sm:p-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+              <div className="sm:col-span-2 lg:col-span-6">
+                <label htmlFor={searchId} className="mb-1.5 block text-xs font-semibold text-[var(--foreground)]">
+                  University, region or agency
+                </label>
+                <div className="relative">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]"
+                  />
+                  <input
+                    id={searchId}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="e.g. Padova, Bologna, Sicily"
+                    className={`${fieldClass} pl-10 placeholder:text-[var(--muted-foreground)]`}
+                  />
+                </div>
               </div>
-
-              <div className="md:col-span-4">
+              <div className="lg:col-span-3">
+                <label htmlFor={regionId} className="mb-1.5 block text-xs font-semibold text-[var(--foreground)]">
+                  Region
+                </label>
                 <select
+                  id={regionId}
                   value={regionFilter}
                   onChange={(e) => setRegionFilter(e.target.value)}
-                  aria-label="Filter by Italian region"
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+                  className={fieldClass}
                 >
-                  <option value="all">All Regions ({regions.length})</option>
+                  <option value="all">All regions ({regions.length})</option>
                   {regions.map((region) => (
                     <option key={region} value={region}>
                       {region}
@@ -445,229 +779,147 @@ function ScholarshipsPage() {
                   ))}
                 </select>
               </div>
-
-              <div className="md:col-span-3">
+              <div className="lg:col-span-3">
+                <label htmlFor={portalId} className="mb-1.5 block text-xs font-semibold text-[var(--foreground)]">
+                  Portal check
+                </label>
                 <select
+                  id={portalId}
                   value={portalFilter}
                   onChange={(e) => setPortalFilter(e.target.value as PortalFilter)}
-                  aria-label="Filter by portal check status"
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+                  className={fieldClass}
                 >
-                  <option value="all">All Agencies ({rows.length})</option>
-                  <option value="portal_checked">Portal Reachable ({portalCheckedCount})</option>
-                  <option value="portal_pending">
-                    Blocked / Timeout ({rows.length - portalCheckedCount})
-                  </option>
+                  <option value="all">All agencies ({rows.length})</option>
+                  <option value="portal_checked">Reachable ({portalCheckedCount})</option>
+                  <option value="portal_pending">Not confirmed ({rows.length - portalCheckedCount})</option>
                 </select>
               </div>
             </div>
 
-            {/* Five Official Deadline Status Filters */}
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4">
-              <span className="mr-1 text-xs font-medium text-[var(--ink-muted)]">Call status:</span>
-              <button
-                type="button"
-                onClick={() => setStatusFilter("all")}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                  statusFilter === "all"
-                    ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                All ({rows.length})
-              </button>
-              {DEADLINE_CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setStatusFilter(cat)}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                    statusFilter === cat
-                      ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                  }`}
-                >
-                  {cat === "tba" ? "TBA / Unverified" : DEADLINE_CATEGORY_LABEL[cat]} (
-                  {statusCounts[cat]})
-                </button>
-              ))}
+            <div
+              role="group"
+              aria-label="Call status"
+              className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4"
+            >
+              <span className="mr-1 text-xs font-semibold text-[var(--muted-foreground)]">Call status</span>
+              {(["all", ...statusOptions] as const).map((cat) => {
+                const active = statusFilter === cat;
+                const count = cat === "all" ? rows.length : statusCounts[cat];
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setStatusFilter(cat)}
+                    className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors ${focusRing} ${
+                      active
+                        ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
+                        : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--primary-text)]"
+                    }`}
+                  >
+                    {cat === "all" ? "All" : STATUS_LABEL(cat)}
+                    <span className="ml-1.5 tabular-nums opacity-75">{count}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Empty State or Region-Grouped Agency Cards */}
-          {groupedByRegion.length === 0 ? (
-            <div className="mt-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
-              <p className="font-serif text-xl font-medium text-[var(--ink-primary)]">
-                No regional DSU agencies match your filters
-              </p>
-              <p className="mt-2 text-sm text-[var(--ink-secondary)]">
-                Try clearing your search query or switching back to all call statuses.
-              </p>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-[var(--muted-foreground)]" aria-live="polite">
+              Showing <strong className="font-semibold text-[var(--foreground)]">{visibleItems.length}</strong> of{" "}
+              {rows.length} agencies in {shownRegions} {shownRegions === 1 ? "region" : "regions"}
+            </p>
+            {hasActiveFilters && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-medium text-white transition hover:opacity-95"
+                className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[var(--primary-text)] underline-offset-4 hover:underline ${focusRing}`}
               >
-                Reset all filters
+                <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                Reset filters
+              </button>
+            )}
+          </div>
+
+          {filteredItems.length === 0 ? (
+            <EmptyState
+              className="mt-5"
+              title="No regional agency matches"
+              description="Try your university's city, clear the search, or show all call statuses."
+              action={
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--primary)] px-5 text-sm font-bold text-white hover:bg-[var(--primary-hover)] ${focusRing}`}
+                >
+                  Reset all filters
+                </button>
+              }
+            />
+          ) : (
+            <ul className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {visibleItems.map(({ row, status }) => (
+                <li key={row.id}>
+                  <AgencyCard row={row} status={status} />
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {hiddenCount > 0 && (
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--foreground)] transition-colors hover:border-[var(--primary-text)] ${focusRing}`}
+              >
+                Show all {filteredItems.length} agencies
+                <span className="font-normal text-[var(--muted-foreground)]">({hiddenCount} more)</span>
               </button>
             </div>
-          ) : (
-            <div className="mt-8 space-y-10">
-              {groupedByRegion.map(([regionName, items]) => (
-                <div key={regionName}>
-                  <div className="mb-4 flex items-baseline justify-between border-b border-[var(--border-subtle)] pb-2">
-                    <h3 className="flex items-center gap-2 font-serif text-xl font-semibold text-[var(--ink-primary)]">
-                      <MapPin className="h-4.5 w-4.5 text-[var(--accent-primary)]" />
-                      {regionName}
-                    </h3>
-                    <span className="text-xs text-[var(--ink-muted)]">
-                      {items.length} {items.length === 1 ? "agency" : "agencies"}
-                    </span>
-                  </div>
-
-                  <div className="grid gap-5 md:grid-cols-2">
-                    {items.map(({ row, status }) => {
-                      const officialUrl = row.source_url ?? row.portal_url;
-                      const isVerifiedCall =
-                        row.verification_status === "officially_verified" &&
-                        Boolean(row.academic_year);
-
-                      return (
-                        <article
-                          key={row.id}
-                          className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition hover:border-[var(--border-strong)]"
-                        >
-                          <div>
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div>
-                                <div className="text-xs font-medium uppercase tracking-wider text-[var(--accent-primary)]">
-                                  {row.scholarship_type ?? "Regional DSU"}
-                                </div>
-                                <h4 className="mt-1 font-serif text-xl font-semibold text-[var(--ink-primary)]">
-                                  {row.agency_name ?? row.agency}
-                                </h4>
-                              </div>
-                              <span
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${STATUS_BADGE_CLASSES[status]}`}
-                              >
-                                <Clock className="h-3 w-3" />
-                                {status === "tba"
-                                  ? "TBA / Unverified"
-                                  : DEADLINE_CATEGORY_LABEL[status]}
-                              </span>
-                            </div>
-
-                            {/* Call Window & Provenance */}
-                            <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs">
-                              {isVerifiedCall ? (
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--ink-primary)]">
-                                  <span>
-                                    Academic Year: <strong>{row.academic_year}</strong>
-                                  </span>
-                                  <span className="tabular-nums">
-                                    {formatDeadlineDate(row.application_start ?? null)} –{" "}
-                                    {formatDeadlineDate(row.application_end ?? null)}
-                                  </span>
-                                </div>
-                              ) : (
-                                <div className="space-y-1 text-[var(--ink-secondary)]">
-                                  <div className="font-medium text-[var(--ink-primary)]">
-                                    Next call dates: Not yet officially announced
-                                  </div>
-                                  <div>
-                                    {row.verified_at
-                                      ? `Official portal URL reachable on ${row.verified_at}. Check agency site for current Bando.`
-                                      : "Automated portal check timed out or blocked; verify directly in browser."}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Covered Universities */}
-                            <div className="mt-4">
-                              <div className="text-xs font-medium text-[var(--ink-muted)]">
-                                Covered Public Universities ({row.university_slugs.length})
-                              </div>
-                              <div className="mt-2 flex flex-wrap gap-1.5">
-                                {row.university_slugs.map((slug) => {
-                                  const uni = bySlug(slug);
-                                  return (
-                                    <Link
-                                      key={slug}
-                                      to="/universities/$slug"
-                                      params={{ slug }}
-                                      className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
-                                    >
-                                      {uni?.name ?? slug}
-                                    </Link>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
-                            <span className="text-xs text-[var(--ink-muted)]">
-                              Region: {row.region}
-                            </span>
-                            {officialUrl ? (
-                              <a
-                                href={officialUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline"
-                              >
-                                Official Agency Portal
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </a>
-                            ) : (
-                              <span className="text-xs text-[var(--ink-muted)]">
-                                Portal URL unavailable
-                              </span>
-                            )}
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
           )}
-        </div>
-      </section>
 
-      {/* Consultation CTA */}
-      <section className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div>
-              <h2 className="font-serif text-2xl font-semibold text-[var(--ink-primary)]">
-                Need Help Preparing Your DSU &amp; ISEE Parificato Documents?
-              </h2>
-              <p className="mt-1.5 max-w-2xl text-sm text-[var(--ink-secondary)]">
-                Review your university choices, regional agency requirements, and document
-                legalization timeline with an admissions advisor.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to="/consultation"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-5 py-3 text-sm font-medium text-white transition hover:opacity-95"
-              >
-                Book Consultation
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/deadlines"
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-medium text-[var(--ink-primary)] transition hover:bg-[var(--bg-surface-muted)]"
-              >
-                View Admission Deadlines
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+          <p className="mt-6 max-w-3xl text-xs leading-relaxed text-[var(--muted-foreground)]">
+            <span className="font-semibold text-[var(--foreground)]">About this data.</span> Loaded from{" "}
+            {feed.sourceKind === "supabase" ? "our regional scholarship database" : "our bundled regional DSU directory"}.
+            {lastChecked ? ` We last checked the official portal links on ${lastChecked}; ${portalCheckedCount} of ${rows.length} were reachable.` : ""}{" "}
+            Call dates stay “TBA / Unverified” until an agency publishes them. University merit awards and MAECI
+            government scholarships are not part of this directory.
+          </p>
+        </PageContainer>
+      </PageSection>
+
+      {/* 07 — Next steps */}
+      <PageSection surface="canvas" aria-labelledby="dsu-next">
+        <PageContainer>
+          <Chapter id="dsu-next" index="07" kicker="Next steps" title="Where to go from here." />
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {NEXT_STEPS.map((step) => {
+              const Icon = step.icon;
+              return (
+                <li key={step.title}>
+                  <Link
+                    to={step.to as never}
+                    params={("params" in step ? step.params : undefined) as never}
+                    className={`group flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--border-strong)] ${focusRing}`}
+                  >
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary-text)]">
+                      <Icon aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <h3 className="mt-4 font-display text-base font-bold text-[var(--foreground)]">{step.title}</h3>
+                    <p className="mt-1 flex-1 text-sm leading-relaxed text-[var(--muted-foreground)]">{step.desc}</p>
+                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--primary-text)]">
+                      {step.cta}
+                      <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </PageContainer>
+      </PageSection>
     </div>
   );
 }
