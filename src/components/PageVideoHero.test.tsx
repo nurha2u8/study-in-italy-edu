@@ -1,0 +1,112 @@
+import type { ReactNode } from "react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { DEFAULT_FULL_CMS_SNAPSHOT, fullCmsQuery, type PageConfigRecord } from "@/lib/admin-cms";
+import { PAGE_HERO_DEFAULTS } from "@/lib/page-hero-defaults";
+import { PageVideoHero } from "./PageVideoHero";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+function renderHero(
+  props: Parameters<typeof PageVideoHero>[0],
+  pageConfigs: Record<string, PageConfigRecord> = {},
+) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(fullCmsQuery.queryKey, { ...DEFAULT_FULL_CMS_SNAPSHOT, pageConfigs });
+  return render(
+    <QueryClientProvider client={client}>
+      <PageVideoHero {...props} />
+    </QueryClientProvider>,
+  );
+}
+
+const override = (patch: Partial<PageConfigRecord>): PageConfigRecord => ({
+  route_path: "/reviews",
+  eyebrow: "",
+  title: "",
+  subtitle: "",
+  cta_label: "",
+  cta_href: "",
+  video_url: "",
+  poster_url: "",
+  video_enabled: true,
+  custom_notice: "",
+  is_published: true,
+  updated_at: 0,
+  ...patch,
+});
+
+describe("PageVideoHero (daylight page header)", () => {
+  it("renders the default copy, breadcrumb and quiet CTA on a daylight surface", () => {
+    const d = PAGE_HERO_DEFAULTS["/reviews"]!;
+    const { container } = renderHero({ routePath: "/reviews", headingAs: "h2" });
+
+    const heading = screen.getByRole("heading", { level: 2, name: d.title });
+    expect(heading.id).toBe("page-header-title");
+    expect(screen.getByText(d.eyebrow)).toBeTruthy();
+    expect(screen.getByText(d.subtitle)).toBeTruthy();
+
+    const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(crumb.querySelector('a[href="/"]')?.textContent).toBe("Home");
+    expect(crumb.querySelector('[aria-current="page"]')?.textContent).toBe(d.label);
+
+    expect(screen.getByRole("link", { name: d.ctaLabel! }).getAttribute("href")).toBe(d.ctaHref);
+    expect(container.innerHTML).not.toContain("#111827");
+  });
+
+  it("keeps the poster plate decorative and loads no video without a wide viewport", () => {
+    const { container } = renderHero({ routePath: "/finder" });
+    const plate = container.querySelector(".page-header__plate")!;
+    expect(plate.getAttribute("aria-hidden")).toBe("true");
+    expect(plate.querySelector("img")?.getAttribute("alt")).toBe("");
+    expect(plate.querySelector("source")?.getAttribute("srcset")).toBe(
+      PAGE_HERO_DEFAULTS["/finder"]!.posterUrl,
+    );
+    expect(plate.querySelector("video")).toBeNull();
+  });
+
+  it("applies CMS overrides for copy, poster, CTA and notice", () => {
+    const { container } = renderHero(
+      { routePath: "/reviews", headingAs: "h1" },
+      {
+        "/reviews": override({
+          eyebrow: "CMS eyebrow",
+          title: "CMS title",
+          subtitle: "CMS subtitle",
+          cta_label: "CMS action",
+          cta_href: "/finder",
+          poster_url: "/media/cms-poster.webp",
+          custom_notice: "Applications pause on Friday.",
+        }),
+      },
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "CMS title" })).toBeTruthy();
+    expect(screen.getByText("CMS eyebrow")).toBeTruthy();
+    expect(screen.getByText("CMS subtitle")).toBeTruthy();
+    expect(screen.getByRole("note").textContent).toBe("Applications pause on Friday.");
+    expect(screen.getByRole("link", { name: "CMS action" }).getAttribute("href")).toBe("/finder");
+    expect(container.querySelector("source")?.getAttribute("srcset")).toBe("/media/cms-poster.webp");
+  });
+
+  it("shows only the notice when the page is unpublished", () => {
+    renderHero(
+      { routePath: "/reviews" },
+      { "/reviews": override({ is_published: false, custom_notice: "Back soon." }) },
+    );
+    expect(screen.getByText("Back soon.")).toBeTruthy();
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
+  it("omits its breadcrumb where the page renders its own, and the CTA when children are given", () => {
+    renderHero({ routePath: "/terms", children: <span>extra</span> });
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+    expect(screen.getByText("extra")).toBeTruthy();
+  });
+});

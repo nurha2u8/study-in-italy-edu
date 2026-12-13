@@ -710,3 +710,45 @@
     animation: none;
   }
 }
+
+/* ----------------------------------------------------------------------
+ * Secondary page opener (T3, PageVideoHero)
+ * Daylight: ivory fading into warm sand, closed by a hairline.
+ * Text rises once per route; no motion under reduced-motion.
+ * ---------------------------------------------------------------------- */
+.page-header {
+  background:
+    radial-gradient(60rem 18rem at 0% 0%, rgb(217 107 39 / 0.05), transparent 70%),
+    linear-gradient(180deg, var(--background) 0%, var(--surface-subtle) 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-header__rise {
+    animation: page-header-rise 520ms var(--ease-editorial) both;
+  }
+  .page-header__plate {
+    animation: page-header-plate 700ms var(--ease-editorial) 120ms both;
+  }
+}
+
+@keyframes page-header-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes page-header-plate {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

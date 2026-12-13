@@ -208,7 +208,7 @@ function RootComponent() {
             return null;
           }
           const headingAs = matched === "/consultation" || matched === "/visitors" ? "h1" : "h2";
-          return <PageVideoHero routePath={matched} headingAs={headingAs} />;
+          return <PageVideoHero key={matched} routePath={matched} headingAs={headingAs} />;
         })()}
         <Outlet />
       </main>
