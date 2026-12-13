@@ -12,6 +12,7 @@ import { runOutboxScheduledJobs } from "./lib/outbox-schedule";
 import { handleAnalyticsApiRequest } from "./lib/analytics-api";
 import { handleReadinessLeadRequest } from "./lib/readiness-api";
 import { handleAdminCmsApiRequest } from "./lib/admin-api";
+import { handleReviewModerationRequest } from "./lib/review-moderation-api";
 import { getRuntimeDb, setRuntimeDb } from "./lib/d1-runtime";
 import { syncDeadlinesFromSource } from "./lib/deadlines-sync";
 import { getLiveCallData } from "./lib/aws-sync";
@@ -283,6 +284,12 @@ export default {
     if (url.pathname.startsWith("/api/portal/admin/notifications/outbox")) {
       const outboxResponse = await handleNotificationOutboxAdminRequest(request, resolvedEnv);
       if (outboxResponse) return applySecurityHeaders(outboxResponse);
+    }
+
+    // Staff-only review moderation (admin/consultant session; Supabase service role server-side)
+    if (url.pathname === "/api/admin/reviews" || url.pathname.startsWith("/api/admin/reviews/")) {
+      const moderationResponse = await handleReviewModerationRequest(request, resolvedEnv);
+      if (moderationResponse) return applySecurityHeaders(moderationResponse);
     }
 
     // Direct High-Speed API Route: /api/portal/*, /api/auth/login, /api/admin/users, /api/admin/students/* & /api/cms/config

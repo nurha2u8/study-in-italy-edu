@@ -382,7 +382,7 @@ export function SubjectDetailModal({
         {/* Modal Footer CTAs */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border bg-card p-4 sm:px-6">
           <p className="text-xs text-muted-foreground text-center sm:text-left">
-            Unsure if your academic profile meets the prerequisites? Get a free evaluation from Euro-Bangla advisors.
+            Unsure if your academic profile meets the prerequisites? Ask a Euro-Bangla adviser to look at your profile.
           </p>
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto">

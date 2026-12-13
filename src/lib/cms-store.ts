@@ -94,7 +94,7 @@ export const DEFAULT_CMS_CONFIG: CmsConfig = {
     headline: "Your Trusted Pathway to Study in Italy, Step by Step.",
     subheadline:
       "Explore 47 public universities, verified English-taught programmes, live admission deadlines, up to 100% DSU tuition waiver & annual stipend (based on regional ISEE eligibility), CIMEA and DOV equivalence, and mandatory consular visa guidance — all in one unified portal.",
-    primaryCtaText: "Book Free Consultation",
+    primaryCtaText: "Talk to an adviser",
     secondaryCtaText: "Chat on WhatsApp",
     stats: [
       { label: "Public Universities", value: "47" },

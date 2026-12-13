@@ -3,16 +3,18 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { reviewSubmissionSchema, reportSubmissionSchema, consultationSubmissionSchema } from "./submission-schemas";
 import { checkRateLimit, SECURITY_TIERS, getClientIpFromContext, validatePayloadSize } from "./rate-limiter";
-import { processConsultationRequest, type ConsultationIntakeResult, type CrmOutcome } from "./consultation-intake";
-import { readConfigValue, wacrmFetch, WP_CRM_BASE_URL } from "./seat-alerts-api";
+import { processConsultationRequest, type ConsultationIntakeResult } from "./consultation-intake";
+import { publicReviewsTable } from "./reviews-public";
 
-const DEFAULT_SUPABASE_URL = "https://khmmjhnwqgnvaqzngriy.supabase.co";
-const DEFAULT_SUPABASE_KEY = "sb_publishable_O2aftWEcZlE1eERl3_Pn6w_HRmpMv1M";
-
-function getSubmissionSupabaseClient() {
-  const url = process.env["SUPABASE_URL"] || DEFAULT_SUPABASE_URL;
+/**
+ * Server-side Supabase client for public form submissions.
+ * It uses only the configured environment: with no SUPABASE_URL and key it returns null, so a form
+ * reports an honest failure instead of writing to a hard-coded project.
+ */
+export function getSubmissionSupabaseClient() {
+  const url = process.env["SUPABASE_URL"];
   // Prioritize service role key if configured; otherwise use publishable key
-  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"] || process.env["SUPABASE_PUBLISHABLE_KEY"] || DEFAULT_SUPABASE_KEY;
+  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"] || process.env["SUPABASE_PUBLISHABLE_KEY"];
 
   if (!url || !key) return null;
 
@@ -84,23 +86,21 @@ export const submitReview = createServerFn({ method: "POST" })
     }
 
     try {
-      const client = getSubmissionSupabaseClient();
-      if (!client) {
+      // Stored as "pending": it is not public until a staff member approves it.
+      const table = publicReviewsTable();
+      if (!table) {
         return { success: false, error: "Review service is temporarily unavailable. Please try again later." };
       }
-
-      const { error } = await client.from("reviews").insert({
+      const { error } = await table.insertPending({
         name: data.name,
         country: data.country || null,
         rating: data.rating,
         comment: data.comment,
       });
-
       if (error) {
-        console.warn("submitReview insert error:", error.message);
+        console.warn("submitReview insert failed:", error.code ?? "unknown");
         return { success: false, error: "Could not save your review. Please try again later." };
       }
-
       return { success: true };
     } catch {
       return { success: false, error: "Failed to submit review." };
@@ -169,7 +169,7 @@ export const submitProgramReport = createServerFn({ method: "POST" })
       });
 
       if (error) {
-        console.warn("submitProgramReport insert error:", error.message);
+        console.warn("submitProgramReport insert failed:", error.code ?? "unknown");
         return { success: false, error: "Could not submit report. Please try again." };
       }
 
@@ -252,40 +252,10 @@ export const submitConsultationRequest = createServerFn({ method: "POST" })
           message: row.message || null,
         });
         if (error) {
-          console.warn("submitConsultationRequest db insert failed:", error.message);
+          console.warn("submitConsultationRequest insert failed:", error.code ?? "unknown");
           return "failed";
         }
         return "saved";
       },
-      syncCrm: (contact) => syncConsultationContact(contact),
     });
   });
-
-const CRM_TIMEOUT_MS = 8000;
-
-/** Adds the requester to the staff CRM as a tagged contact. Contacts endpoint only: no message is sent. */
-async function syncConsultationContact(contact: { phone: string; name: string; tags: string[] }): Promise<CrmOutcome> {
-  const apiKey = readConfigValue(undefined, "WACRM_API_KEY");
-  if (!apiKey) return "unconfigured";
-  const baseUrl = (readConfigValue(undefined, "WACRM_API_URL") || readConfigValue(undefined, "WACRM_BASE_URL") || WP_CRM_BASE_URL).replace(/\/+$/, "");
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CRM_TIMEOUT_MS);
-  try {
-    const res = await wacrmFetch(undefined, baseUrl, "/api/v1/contacts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ phone: contact.phone, name: contact.name, tags: contact.tags }),
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      console.warn(`submitConsultationRequest CRM contact sync failed (${res.status})`);
-      return "failed";
-    }
-    return "synced";
-  } catch (error) {
-    console.warn("submitConsultationRequest CRM request failed:", error instanceof Error ? error.name : "unknown");
-    return "failed";
-  } finally {
-    clearTimeout(timer);
-  }
-}

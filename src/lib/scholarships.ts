@@ -201,9 +201,10 @@ export const listScholarships = createServerFn({ method: "GET" }).handler(async 
   return result.rows;
 });
 
-export const listReviews = createServerFn({ method: "GET" }).handler(async () => {
-  // Reviews are served from verified static records; public.reviews is not provisioned in Supabase.
-  return [] as ReviewRow[];
+export const listReviews = createServerFn({ method: "GET" }).handler(async (): Promise<ReviewRow[]> => {
+  // Only reviews a staff member approved are ever returned; pending and rejected stay private.
+  const { listApprovedReviews, publicReviewsTable } = await import("./reviews-public");
+  return listApprovedReviews(publicReviewsTable());
 });
 
 export const scholarshipsFeedQuery = queryOptions({

@@ -1,15 +1,13 @@
 /**
  * Server-side intake for website consultation requests.
  *
- * A request is recorded in two independent places:
- *  1. the `consultation_requests` table (Supabase), and
- *  2. the staff CRM (wp.alii.uk) as a tagged contact, through the contacts endpoint only —
- *     the same path /api/eligibility/lead uses. It never calls a messaging endpoint,
- *     so a consultation request cannot send a WhatsApp message to anyone.
+ * A request counts as received only when it is saved to the `consultation_requests` table.
+ * Nothing else is contacted: no CRM, WhatsApp or other provider.
  *
- * The student is told the request was sent only when at least one of the two succeeded.
+ * Duplicate protection: an identical request (same name, phone and level) seen again within
+ * DUPLICATE_WINDOW_MS is acknowledged without inserting a second row. The memory is per server
+ * instance, so it complements (does not replace) the client resubmit guard and the IP rate limit.
  */
-import { normalizeSeatAlertPhone } from "./seat-alerts-phone";
 
 export interface ConsultationRecord {
   name: string;
@@ -25,61 +23,72 @@ export interface ConsultationRecord {
 }
 
 export type StoreOutcome = "saved" | "failed" | "unconfigured";
-export type CrmOutcome = "synced" | "failed" | "unconfigured" | "skipped";
 
 export interface ConsultationIntakeDeps {
-  /** Inserts the row. Resolves "unconfigured" when no database client exists. */
+  /** Inserts the row. Resolves "unconfigured" when no database is configured. */
   store: (row: ConsultationRecord) => Promise<StoreOutcome>;
-  /** Creates or updates the CRM contact. Resolves "unconfigured" when no CRM key is set. */
-  syncCrm: (contact: { phone: string; name: string; tags: string[] }) => Promise<CrmOutcome>;
+  now?: () => number;
 }
 
 export interface ConsultationIntakeResult {
   success: boolean;
   error?: string;
-  saved: boolean;
-  crmSynced: boolean;
+  /** True when this exact request was already received moments ago and no new row was created. */
+  duplicate?: boolean;
 }
 
 export const CONSULTATION_NOT_RECORDED_ERROR =
   "We could not record your request right now. Please message us on WhatsApp so an adviser still sees it.";
 
-const LEVEL_TAG: Record<string, string> = {
-  "Bachelor's": "consultation-bachelor",
-  "Master's": "consultation-master",
-  PhD: "consultation-phd",
-  "Not sure yet": "consultation-undecided",
-};
+export const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
+const MAX_REMEMBERED = 500;
+const recent = new Map<string, number>();
 
-export function consultationTags(level: string): string[] {
-  return ["web-consultation", LEVEL_TAG[level] ?? "consultation-undecided"];
+/** A stable key for "the same request": case/space-insensitive name, digits-only phone, level. */
+export function consultationFingerprint(row: Pick<ConsultationRecord, "name" | "phone" | "level">): string {
+  const name = row.name.trim().toLowerCase().replace(/\s+/g, " ");
+  const phone = row.phone.replace(/\D/g, "");
+  return `${name}|${phone}|${row.level}`;
+}
+
+function rememberedRecently(key: string, now: number): boolean {
+  for (const [k, at] of recent) {
+    if (now - at > DUPLICATE_WINDOW_MS) recent.delete(k);
+  }
+  const at = recent.get(key);
+  return at !== undefined && now - at <= DUPLICATE_WINDOW_MS;
+}
+
+function remember(key: string, now: number) {
+  recent.set(key, now);
+  while (recent.size > MAX_REMEMBERED) {
+    const oldest = recent.keys().next().value;
+    if (oldest === undefined) break;
+    recent.delete(oldest);
+  }
+}
+
+/** Test helper: forget remembered requests. */
+export function resetConsultationMemory() {
+  recent.clear();
 }
 
 export async function processConsultationRequest(
   data: ConsultationRecord,
   deps: ConsultationIntakeDeps,
 ): Promise<ConsultationIntakeResult> {
-  let store: StoreOutcome = "failed";
+  const now = (deps.now ?? Date.now)();
+  const key = consultationFingerprint(data);
+  if (rememberedRecently(key, now)) return { success: true, duplicate: true };
+
+  let outcome: StoreOutcome;
   try {
-    store = await deps.store(data);
+    outcome = await deps.store(data);
   } catch {
-    store = "failed";
+    outcome = "failed";
   }
 
-  let crm: CrmOutcome = "skipped";
-  const phone = normalizeSeatAlertPhone(data.phone);
-  if (phone.ok) {
-    try {
-      crm = await deps.syncCrm({ phone: phone.phone, name: data.name, tags: consultationTags(data.level) });
-    } catch {
-      crm = "failed";
-    }
-  }
-
-  const saved = store === "saved";
-  const crmSynced = crm === "synced";
-  if (!saved && !crmSynced) {
-    return { success: false, error: CONSULTATION_NOT_RECORDED_ERROR, saved, crmSynced };
-  }
-  return { success: true, saved, crmSynced };
+  if (outcome !== "saved") return { success: false, error: CONSULTATION_NOT_RECORDED_ERROR };
+  remember(key, now);
+  return { success: true };
 }

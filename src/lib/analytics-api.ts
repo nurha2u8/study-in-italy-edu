@@ -1,5 +1,6 @@
 import analyticsSchemaSql from "../../d1/migrations/0001_site_analytics.sql?raw";
 import { getServerEnv } from "./server-env";
+import { authorizeStaffRequest } from "./staff-auth";
 import {
   ANALYTICS_TIMEZONE,
   dhakaDate,
@@ -354,6 +355,9 @@ export async function handleAnalyticsApiRequest(
     if (request.method !== "GET") {
       return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET" } });
     }
+    // Visitor statistics are a staff report, like the /visitors page: admins and consultants only.
+    const access = await authorizeStaffRequest(request, env);
+    if (!access.ok) return json({ ok: false, error: access.error }, access.status);
     return handleSummary(env);
   }
 

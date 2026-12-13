@@ -133,14 +133,14 @@ describe("/visitors", () => {
 
 describe("legal pages", () => {
   it.each([
-    ["privacy-policy", ["Information We Collect", "We do not sell or rent student data to third parties."]],
-    ["terms", ["No Guaranteed Admission or Visa", "does not guarantee admission, scholarship awards, or visa issuance."]],
-  ])("%s keeps its text and links every section from the contents list", async (page, phrases) => {
+    ["privacy-policy", ["Information We Collect", "We do not sell or rent student data to third parties."], "December 14, 2026", 5],
+    ["terms", ["No Guaranteed Admission or Visa", "does not guarantee admission, scholarship awards, or visa issuance."], "December 4, 2026", 4],
+  ] as const)("%s keeps its text and links every section from the contents list", async (page, phrases, updated, sections) => {
     await renderRoute(page);
     for (const p of phrases) expect(document.body.textContent).toContain(p);
-    expect(document.body.textContent).toContain("Last updated: December 4, 2026");
+    expect(document.body.textContent).toContain(`Last updated: ${updated}`);
     const links = within(screen.getByRole("navigation", { name: "On this page" })).getAllByRole("link");
-    expect(links).toHaveLength(4);
+    expect(links).toHaveLength(sections);
     for (const a of links) expect(document.getElementById(a.getAttribute("href")!.slice(1))).not.toBeNull();
   });
 });

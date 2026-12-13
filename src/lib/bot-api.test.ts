@@ -172,14 +172,19 @@ describe("Bot API Endpoint Handler", () => {
     expect(resEng).toContain("historical deadline");
     expect(resEng).not.toContain("no fixed euro threshold");
     expect(resEng).toContain("Universitaly Summary");
-    expect(resEng).toContain("IELTS 6.0 Mandatory");
+    expect(resEng).not.toMatch(/IELTS 6\.0 Mandatory|strictly mandate/i);
+    expect(resEng).toContain("globally recognised institutes or by universities");
+    expect(resEng).toContain("listening, reading, speaking and writing");
+    expect(resEng).toContain("Admission is a separate check");
 
     const resBen = generateSmartEducationalFallback("ইতালি স্টুডেন্ট ভিসার জন্য কত ব্যাংক ব্যালেন্স লাগে?");
     expect(resBen).toContain("€10,179.85");
     expect(resBen).toContain("১২ মাসের");
     expect(resBen).toContain("১০ জুন ২০২৬");
     expect(resBen).not.toContain("কোনো নির্দিষ্ট ইউরো সীমা উল্লেখ নেই");
-    expect(resBen).toContain("IELTS 6.0 বাধ্যতামূলক");
+    expect(resBen).not.toContain("IELTS 6.0 বাধ্যতামূলক");
+    expect(resBen).toContain("বিশ্বব্যাপী স্বীকৃত প্রতিষ্ঠান বা বিশ্ববিদ্যালয়");
+    expect(resBen).toContain("ভর্তির শর্ত আলাদা");
   });
 
   it("answers DOV vs CIMEA and how to apply for DOV questions accurately", () => {

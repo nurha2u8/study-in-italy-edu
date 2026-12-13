@@ -172,7 +172,7 @@ describe("/reviews", () => {
       fireEvent.submit(form);
     });
     expect(submitReview).toHaveBeenCalledWith({ data: { name: "Synthetic", country: undefined, rating: 3, comment: "Clear and honest guidance.", hp_website: "" } });
-    expect(within(form).getByRole("status").textContent).toBe("Thank you. Your review has been sent to the team.");
+    expect(within(form).getByRole("status").textContent).toBe("Thank you. Your review has been sent. It will appear here only after a member of our team approves it.");
     expect(form.textContent).not.toMatch(/posted/i);
   });
 });

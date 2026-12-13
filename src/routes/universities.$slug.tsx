@@ -787,7 +787,7 @@ function UniversityDossierPage() {
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-[#10B981] shrink-0" />
-                  <span>Book a free 1-on-1 consultation for CIMEA, Universitaly &amp; Dhaka VFS review</span>
+                  <span>Talk to an adviser about CIMEA, Universitaly &amp; your Dhaka VFS file</span>
                 </li>
               </ul>
             </div>

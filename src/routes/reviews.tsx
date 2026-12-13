@@ -27,6 +27,7 @@ export const Route = createFileRoute("/reviews")({
 const PRINCIPLES = [
   { title: "In their own words", body: "We publish a review as the student wrote it and do not rewrite what someone said. Reviews containing links are not accepted." },
   { title: "Only what they chose to share", body: "A name and a country as the student gave them. Never documents, phone numbers or private records." },
+  { title: "Read before publishing", body: "Every review is checked by a member of our team. It stays private until it is approved, and a rejected review is never shown." },
   { title: "No outcomes we cannot show", body: "We do not add admissions, scholarships or visas to a review, and we publish no success rates." },
 ];
 
@@ -96,7 +97,7 @@ function Page() {
 
       <section aria-labelledby="principles-heading" className="mt-14 border-t border-[var(--border-subtle)] pt-10">
         <h2 id="principles-heading" className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)]">How we publish reviews</h2>
-        <dl className="mt-5 grid gap-6 md:grid-cols-3">
+        <dl className="mt-5 grid gap-6 md:grid-cols-2">
           {PRINCIPLES.map((p) => (
             <div key={p.title}>
               <dt className="text-base font-bold text-[var(--foreground)]">{p.title}</dt>
@@ -145,7 +146,7 @@ function ReviewForm() {
       }
       setF({ name: "", country: "", rating: 5, comment: "" });
       setHpWebsite("");
-      setStatus({ ok: true, text: "Thank you. Your review has been sent to the team." });
+      setStatus({ ok: true, text: "Thank you. Your review has been sent. It will appear here only after a member of our team approves it." });
       void qc.invalidateQueries({ queryKey: ["reviews"] });
     } catch {
       setStatus({ ok: false, text: "We could not send your review. Please try again later." });
@@ -162,8 +163,8 @@ function ReviewForm() {
         <div>
           <h2 id="share-heading" className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)]">Share your experience</h2>
           <p className="mt-2 text-sm leading-relaxed text-[var(--muted-foreground)]">
-            Used our guidance or spoke with an adviser? Tell other students what helped and what did not. Your name, country,
-            rating and review may be shown publicly on this page.
+            Used our guidance or spoke with an adviser? Tell other students what helped and what did not. A member of our team
+            reads every review first; if approved, your name, country, rating and review are shown publicly on this page.
           </p>
           <p className="mt-2 text-sm leading-relaxed text-[var(--muted-foreground)]">Please do not include phone numbers, links or private details.</p>
         </div>

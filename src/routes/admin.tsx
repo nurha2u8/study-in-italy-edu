@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AdminReviewModeration } from "@/components/admin/AdminReviewModeration";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { universities, type University } from "@/data/universities";
@@ -1132,6 +1133,7 @@ function AdminCommandCenter({
             {/* 7. CONSULTATIONS, VISITORS & STUDENT PORTAL */}
             {activeMod === "operations" && (
               <div className="space-y-6">
+                <AdminReviewModeration />
                 <div className="luxury-glass-card rounded-3xl p-6 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-extrabold text-[#111827]">Registered Students ({students.length})</h2>

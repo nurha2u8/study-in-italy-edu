@@ -994,7 +994,7 @@ function Page() {
                     to="/consultation"
                     className="flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#D96B27]/40 bg-white py-2.5 text-xs font-bold text-[#D96B27] transition hover:-translate-y-0.5 hover:bg-[#D96B27]/5"
                   >
-                    Book Free Consultation
+                    Talk to an adviser
                   </Link>
                   <a
                     href={waUrl}

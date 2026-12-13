@@ -1,68 +1,72 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CONSULTATION_NOT_RECORDED_ERROR,
-  consultationTags,
+  consultationFingerprint,
+  DUPLICATE_WINDOW_MS,
   processConsultationRequest,
-  type ConsultationIntakeDeps,
+  resetConsultationMemory,
   type ConsultationRecord,
+  type StoreOutcome,
 } from "@/lib/consultation-intake";
 
-const request: ConsultationRecord = { name: "Synthetic Student", phone: "01712345678", level: "Master's", cgpa: "3.4" };
+const request: ConsultationRecord = { name: "Synthetic Student", phone: "+880 1712-345678", level: "Master's", cgpa: "3.4" };
 
-function deps(store: Awaited<ReturnType<ConsultationIntakeDeps["store"]>> | Error, crm: Awaited<ReturnType<ConsultationIntakeDeps["syncCrm"]>> | Error) {
+function deps(outcome: StoreOutcome | Error, now = 1_000_000) {
   return {
     store: vi.fn(async () => {
-      if (store instanceof Error) throw store;
-      return store;
+      if (outcome instanceof Error) throw outcome;
+      return outcome;
     }),
-    syncCrm: vi.fn(async () => {
-      if (crm instanceof Error) throw crm;
-      return crm;
-    }),
+    now: () => now,
   };
 }
 
+beforeEach(() => resetConsultationMemory());
+
 describe("processConsultationRequest", () => {
-  it("reports success with both records when the row is saved and the CRM contact is created", async () => {
-    const d = deps("saved", "synced");
-    expect(await processConsultationRequest(request, d)).toEqual({ success: true, saved: true, crmSynced: true });
+  it("reports success only when the row is saved", async () => {
+    const d = deps("saved");
+    expect(await processConsultationRequest(request, d)).toEqual({ success: true });
     expect(d.store).toHaveBeenCalledWith(request);
-    expect(d.syncCrm).toHaveBeenCalledWith({ phone: "+8801712345678", name: "Synthetic Student", tags: ["web-consultation", "consultation-master"] });
   });
 
-  it("still succeeds when only one of the two records is made", async () => {
-    expect(await processConsultationRequest(request, deps("saved", "failed"))).toEqual({ success: true, saved: true, crmSynced: false });
-    expect(await processConsultationRequest(request, deps("failed", "synced"))).toEqual({ success: true, saved: false, crmSynced: true });
-    expect(await processConsultationRequest(request, deps("unconfigured", "synced"))).toEqual({ success: true, saved: false, crmSynced: true });
-  });
-
-  it("reports a failure when the request was recorded nowhere, instead of claiming success", async () => {
-    for (const [store, crm] of [["failed", "failed"], ["unconfigured", "unconfigured"], ["failed", "unconfigured"]] as const) {
-      expect(await processConsultationRequest(request, deps(store, crm))).toEqual({
+  it("reports an honest failure when the database is missing, rejects the insert or throws", async () => {
+    for (const outcome of ["unconfigured", "failed", new Error("connection reset")] as const) {
+      resetConsultationMemory();
+      expect(await processConsultationRequest(request, deps(outcome))).toEqual({
         success: false,
         error: CONSULTATION_NOT_RECORDED_ERROR,
-        saved: false,
-        crmSynced: false,
       });
     }
   });
 
-  it("treats thrown errors as failures", async () => {
-    const result = await processConsultationRequest(request, deps(new Error("db down"), new Error("timeout")));
-    expect(result.success).toBe(false);
+  it("does not insert the same request twice within the duplicate window", async () => {
+    const first = deps("saved", 1_000_000);
+    await processConsultationRequest(request, first);
+    const again = deps("saved", 1_000_000 + 60_000);
+    const sameButFormattedDifferently = { ...request, name: "  synthetic   student ", phone: "+8801712345678" };
+    expect(await processConsultationRequest(sameButFormattedDifferently, again)).toEqual({ success: true, duplicate: true });
+    expect(again.store).not.toHaveBeenCalled();
   });
 
-  it("skips the CRM when the phone number cannot be normalised, and relies on the saved row", async () => {
-    const d = deps("saved", "synced");
-    const result = await processConsultationRequest({ ...request, phone: "12345" }, d);
-    expect(d.syncCrm).not.toHaveBeenCalled();
-    expect(result).toEqual({ success: true, saved: true, crmSynced: false });
+  it("stores again after the window, or when the request differs", async () => {
+    await processConsultationRequest(request, deps("saved", 0));
+    const later = deps("saved", DUPLICATE_WINDOW_MS + 1);
+    expect(await processConsultationRequest(request, later)).toEqual({ success: true });
+    expect(later.store).toHaveBeenCalledTimes(1);
+    const otherLevel = deps("saved", DUPLICATE_WINDOW_MS + 2);
+    await processConsultationRequest({ ...request, level: "PhD" }, otherLevel);
+    expect(otherLevel.store).toHaveBeenCalledTimes(1);
   });
 
-  it("tags every level, with undecided as the fallback", () => {
-    expect(consultationTags("Bachelor's")).toEqual(["web-consultation", "consultation-bachelor"]);
-    expect(consultationTags("PhD")).toEqual(["web-consultation", "consultation-phd"]);
-    expect(consultationTags("Not sure yet")).toEqual(["web-consultation", "consultation-undecided"]);
-    expect(consultationTags("other")).toEqual(["web-consultation", "consultation-undecided"]);
+  it("does not remember failed attempts, so a retry is stored", async () => {
+    await processConsultationRequest(request, deps("failed"));
+    const retry = deps("saved");
+    expect(await processConsultationRequest(request, retry)).toEqual({ success: true });
+    expect(retry.store).toHaveBeenCalledTimes(1);
+  });
+
+  it("builds the duplicate key without letters or spacing in the phone", () => {
+    expect(consultationFingerprint(request)).toBe("synthetic student|8801712345678|Master's");
   });
 });

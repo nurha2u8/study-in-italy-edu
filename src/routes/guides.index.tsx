@@ -399,14 +399,14 @@ function GuidesIndexPage() {
               Need help checking your documents before applying?
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">
-              Book a free initial consultation for university shortlisting, CIMEA/DOV steps, or VFS Dhaka file preparation.
+              Talk to an adviser about university shortlisting, CIMEA/DOV steps, or preparing your VFS Dhaka file.
             </p>
           </div>
           <Link
             to="/consultation"
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#D96B27] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#c05c1e] transition-colors"
           >
-            Free Consultation
+            Talk to an adviser
             <ArrowRight className="h-4 w-4" />
           </Link>
         </section>

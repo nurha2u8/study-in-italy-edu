@@ -171,13 +171,13 @@ MISSION & BEHAVIOR:
 3. **MANDATORY ACADEMIC & EMBASSY RULES (CRITICAL TO PREVENT MISINFORMATION):**
    - **Bachelor's Degrees (Laurea Triennale):**
      • Evaluated on High School GPA (12-year formal education: SSC + HSC or A-Levels) — NOT university CGPA!
-     • IELTS Academic is STRICTLY MANDATORY (minimum 5.5–6.0 overall; Italian Embassy in Dhaka strictly requires at least 6.0 overall).
-     • English Medium of Instruction (MOI) is NEVER ACCEPTED for Bachelor's degree admissions.
+     • English proof for admission is PROGRAMME-SPECIFIC: each programme call states which certificates it accepts (e.g. IELTS, TOEFL) and any minimum score. Never state one universal score.
+     • Embassy of Italy in Dhaka (notice of 10 June 2026): for the study visa it accepts language certificates issued by globally recognised institutes or by universities, provided they clearly state the applicant's level in listening, reading, speaking and writing. It does NOT publish a universal IELTS minimum in that notice.
      • Most programs require entrance exams: CISIA English TOLC (TOLC-E, TOLC-I, TOLC-F), SAT, or IMAT (for Medicine).
    - **Master's Degrees (Laurea Magistrale):**
      • Evaluated on 3-4 year Bachelor's Degree CGPA (typically min. 2.80–3.20/4.00) and curricular credit alignment (min. 60–80 ECTS in related prerequisite fields).
      • Most Italian universities accept an English Medium of Instruction (MOI) certificate from your undergraduate university for the admission offer letter.
-     • HOWEVER, the Embassy of Italy in Dhaka strictly requires an official IELTS Academic score of at least 6.0 overall (or TOEFL iBT equivalent) for the National Type D study visa stamping.
+     • Admission and visa are separate checks: a document the university accepted (such as an MOI letter) may not meet the Embassy's language rule. The Embassy of Italy in Dhaka (notice of 10 June 2026) accepts certificates from globally recognised institutes or universities that clearly state listening, reading, speaking and writing levels. Tell students to check the programme call and the current VFS checklist; never claim a mandatory IELTS score for the visa.
 
 4. **DOV vs CIMEA & LEGALIZATION PROCESS (EXPLAIN CLEARLY WHEN ASKED):**
    - **DOV (Dichiarazione di Valore / Declaration of Value):**
@@ -643,8 +643,10 @@ Explore program requirements on our [Eligibility Checker](/eligibility) or consu
     if (isBengali) {
       return `ইতালি স্টুডেন্ট ভিসা (National Type D) ও এম্বাসির অফিসিয়াল চেকলিস্ট নির্দেশিকা:
 
-⚠️ **গুরুত্বপূর্ণ এম্বাসি শর্ত: IELTS 6.0 বাধ্যতামূলক!**
-• বিশ্ববিদ্যালয় যদি MOI (Medium of Instruction) দিয়ে অফার লেটার দেয়, তবুও **ঢাকার ইতালি এম্বাসি ও VFS Global স্টুডেন্ট ভিসার জন্য নূন্যতম IELTS 6.0 (Overall) বাধ্যতামূলক** করেছে। IELTS 6.0 ছাড়া ভিসার আবেদন করলে ভিসা রিজেকশন বা ফাইল আটকে যাওয়ার তীব্র ঝুঁকি থাকে।
+⚠️ **ভাষাগত যোগ্যতা (ঢাকার ইতালীয় দূতাবাসের ১০ জুন ২০২৬ তারিখের বিজ্ঞপ্তি):**
+• স্টুডেন্ট ভিসার জন্য দূতাবাস **বিশ্বব্যাপী স্বীকৃত প্রতিষ্ঠান বা বিশ্ববিদ্যালয় কর্তৃক প্রদত্ত ভাষা সনদ** গ্রহণ করে, তবে সনদে আবেদনকারীর **লিসেনিং, রিডিং, স্পিকিং ও রাইটিং—চারটি দক্ষতার স্তর স্পষ্টভাবে উল্লেখ** থাকতে হবে।
+• **ভর্তির শর্ত আলাদা:** কোন ইংরেজি প্রমাণ (যেমন IELTS, TOEFL বা MOI) এবং কত ন্যূনতম স্কোর লাগবে, তা প্রতিটি বিশ্ববিদ্যালয়ের প্রোগ্রাম কল-এ নির্ধারিত থাকে।
+• ভর্তির জন্য গৃহীত কাগজ ভিসার শর্ত পূরণ নাও করতে পারে—দুটোই যাচাই করুন এবং অ্যাপয়েন্টমেন্টের আগে সর্বশেষ VFS চেকলিস্ট পড়ুন।
 
 📑 **VFS গ্লোবাল সাবমিশন ও ফর্মের নিয়মাবলী:**
 1. **পাসপোর্ট মেয়াদ:** সাবমিশনের দিন থেকে পাসপোর্টের মেয়াদ নূন্যতম **৬ মাস** থাকতে হবে।
@@ -668,8 +670,10 @@ Explore program requirements on our [Eligibility Checker](/eligibility) or consu
 
     return `Official requirements for the **Italian National Student Visa (Type D)** at the Embassy of Italy & VFS Global:
 
-⚠️ **CRITICAL EMBASSY REQUIREMENT: IELTS 6.0 Mandatory!**
-• Even if your Italian university granted an admission offer letter based on Medium of Instruction (MOI), the **Embassy of Italy in Dhaka and VFS Global strictly mandate an official IELTS Academic score of at least 6.0 overall** (or certified TOEFL iBT equivalent) for the Type D Study Visa. Applying without IELTS 6.0 carries a high risk of visa refusal.
+⚠️ **Language requirement (Embassy of Italy in Dhaka, notice of 10 June 2026):**
+• For the study visa, the Embassy accepts language certificates issued by **globally recognised institutes or by universities**, provided they **clearly state your level in listening, reading, speaking and writing**.
+• **Admission is a separate check:** each university programme sets which English proof it accepts (for example IELTS, TOEFL or a medium-of-instruction letter) and any minimum score — read the programme call.
+• A document accepted for admission may not meet the Embassy's rule, so check both, and read the current VFS checklist before your appointment.
 
 📑 **VFS Submission Rules & Requirements:**
 1. **Passport Validity:** Must be valid for at least **6 months** from the date of submission, with at least 2 blank pages.
@@ -738,7 +742,7 @@ Read our full [Visa Guide](/guides/student-visa) or message WhatsApp (+880 1410-
 6. **ভিএফএসে জমা:** মূল সত্যায়িত দলিল, ইতালিয়ান অনুবাদ, নূন্যতম ৬ মাস মেয়াদের পাসপোর্ট, অফার লেটার ও এক সেট A4 ফটোকপিসহ জমা দেওয়া।
 7. **DOV সংগ্রহ:** এম্বাসি থেকে সত্যায়িত ও সিলযুক্ত DOV পেপার সংগ্রহ।
 
-⚠️ **স্মর্তব্য:** DOV থাকলেও স্টুডেন্ট ভিসার জন্য এম্বাসিতে নূন্যতম **IELTS 6.0 বাধ্যতামূলক**!
+⚠️ **স্মর্তব্য:** DOV থাকলেও ভিসার জন্য আলাদা ভাষাগত শর্ত আছে—দূতাবাস (১০ জুন ২০২৬ বিজ্ঞপ্তি) স্বীকৃত প্রতিষ্ঠান বা বিশ্ববিদ্যালয়ের এমন ভাষা সনদ চায় যাতে চারটি দক্ষতার স্তর স্পষ্টভাবে উল্লেখ থাকে।
 সম্পূর্ণ তথ্য জানতে আমাদের [DOV vs CIMEA Guide](/guides/declaration-of-value-dov) পড়ুন অথবা হোয়াটসঅ্যাপে (+880 1410-005623) যোগাযোগ করুন!`;
     }
 
@@ -934,7 +938,7 @@ Universitaly is the mandatory Italian Ministry of University and Research (MUR) 
 • Many Italian universities evaluate applications holistically without rigid minimum GPA thresholds.
 • **High Acceptance / Low CGPA Friendly Options:** University of Macerata, University of Messina, University of Camerino, University of Cassino, University of Genoa, and University of Calabria.
 
-Explore institution requirements on our [Eligibility Checker](/eligibility) or consult WhatsApp (+880 1410-005623) for free evaluation!`;
+Explore institution requirements on our [Eligibility Checker](/eligibility) or ask a counsellor on WhatsApp (+880 1410-005623)!`;
   }
 
   // 12. Entrance Exams: TOLC, CEnT-S, IMAT

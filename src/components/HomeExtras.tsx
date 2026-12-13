@@ -89,8 +89,8 @@ export function StudyLevels() {
  */
 const SERVICE_FAQ = [
   [
-    "Is the initial consultation completely free?",
-    "Yes. The first consultation is 100% free with no commitment required. We evaluate your eligibility for Italian public universities and regional scholarships transparently.",
+    "What happens in a first consultation?",
+    "An adviser talks through your studies, the public universities and programmes that may fit, and the documents and steps ahead, including regional scholarships. Ask the adviser about any costs before you decide to continue.",
   ],
   [
     "Can I receive full guidance remotely online?",
