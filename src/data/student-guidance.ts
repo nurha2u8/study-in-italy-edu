@@ -103,10 +103,10 @@ export const OFFICIAL_SOURCES = {
   },
   cimea: {
     id: "cimea",
-    title: "CIMEA – qualification recognition",
+    title: "CIMEA Diplome – comparability and verification",
     publisher: "CIMEA (Italian ENIC-NARIC centre)",
-    url: "https://www.cimea.it/",
-    use: "Statements of comparability and verification for foreign qualifications.",
+    url: "https://cimea-diplome.it/",
+    use: "Request statements of comparability and verification for foreign qualifications.",
   },
   erasmusStudyAbroad: {
     id: "erasmusStudyAbroad",

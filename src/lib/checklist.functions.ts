@@ -36,7 +36,7 @@ function buildSources(u: Uni) {
   add("Universitaly – pre-enrolment & visa", "https://www.universitaly.it/");
   add("Study in Italy (Ministry of Foreign Affairs)", "https://studyinitaly.esteri.it/");
   add("Italian visa requirements (Visto per l'Italia)", "https://vistoperitalia.esteri.it/");
-  add("CIMEA – qualification recognition", "https://www.cimea.it/");
+  add("CIMEA Diplome – comparability and verification", "https://cimea-diplome.it/");
   for (const g of guides) add(`Our guide: ${g.title}`, `/guides/${g.slug}`);
   add(`Our ${u.name} student-life guide`, `/blog/${u.slug}`);
   return s;
