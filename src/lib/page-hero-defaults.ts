@@ -143,13 +143,13 @@ export const PAGE_HERO_DEFAULTS: Record<string, PageHeroDefault> = {
   "/cost-calculator": {
     routePath: "/cost-calculator",
     label: "Cost Calculator",
-    eyebrow: "Interactive Living & Pre-Departure Budget",
-    title: "Italy Study Cost & DSU Savings Calculator",
+    eyebrow: "Budget planner · EUR",
+    title: "Study in Italy Budget & Cost Calculator",
     subtitle:
-      "Estimate monthly rent, food, transit, CIMEA, visa fees, and net out-of-pocket costs in EUR and BDT with DSU offsets.",
+      "Estimate your yearly costs, the cash you need before you arrive, and a total for your whole programme. It runs in your browser and saves nothing.",
     videoUrl: "/media/library-loop.mp4",
     posterUrl: "/media/editorial/eurobangla-scholarship-financial-planning.webp",
-    ctaLabel: "Explore City Costs",
+    ctaLabel: "Explore Italian cities",
     ctaHref: "/cities",
     compact: true,
   },
