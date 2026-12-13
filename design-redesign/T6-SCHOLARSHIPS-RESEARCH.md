@@ -57,14 +57,24 @@ section. This file records only what those notes do not cover for a scholarship 
 
 ## 5. Factual gaps and defects found (documented, not fixed — outside T6 scope)
 
-1. **Duplicate agencies in the live feed.** `listScholarshipsWithMeta` merges Supabase rows with fallback
-   rows whose `agency` string differs, so the local feed shows 33 rows: e.g. `ESU` *and* `ESU Padova`,
-   `ESU Venezia`, `ESU Verona`; `ADSU` and `ADSU L'Aquila / Teramo`; `ARDIS` and `ARDIS FVG`; `ADISU RC`
-   and `ADISURC`; `ERSU Cagliari` (pointing to ersusassari.it) and `ERSU Sassari`. Fixing it needs a
-   data/sync decision (match by region + university set, or retire fallback rows), which T6 must not change.
-2. **ISEE ceiling conflict.** `guides.ts` says the threshold is "typically under €25,000–€27,000", the
-   bundled `notes` say "< €25,000", and TASK-11B.1 records a national ceiling of €28,339.88 ISEE /
-   €61,608.48 ISPE. No threshold is shown on /scholarships until one is reconciled against the MUR decree.
+1. **Duplicate agencies in the live feed — fixed in the follow-up commit.** `listScholarshipsWithMeta`
+   added every bundled row whose `agency` string differed from a database row, so the feed showed 33 rows
+   (`ESU` beside `ESU Padova/Venezia/Verona`, `ADSU` beside `ADSU L'Aquila / Teramo`, `ARDIS` beside
+   `ARDIS FVG`, `ADISU RC` beside `ADISURC`, `ERSU Cagliari` beside `ERSU Sassari`, `DSU PoliMi`,
+   `Opera Universitaria`, `DSU Calabria`, `DSU Basilicata`). The database (24 rows, UUID ids) is now
+   authoritative: `mergeScholarshipSources` adds a bundled row only if it covers a university no database
+   row in the same region covers. All 9 near-duplicates were fully covered, so the feed is 24 rows and
+   still covers all 47 bundled universities. Database rows also inherit the bundled portal check date, but
+   only when region and portal URL (host without www + path) match exactly — 11 of 24 now show a check
+   date (was 7 of 33); the database name is kept; `ESU Padova` and `ERSU Sassari` do not, because the bundle checked a different page.
+   No data file, database row or migration was changed.
+2. **ISEE ceiling conflict — reconciled, copy left for owner review.**
+   | Where | Figure | Status |
+   |---|---|---|
+   | TASK-11B.1 audit; Italian press (pmi.it, studentville.it, informazionefiscale.it) | €28,339.88 ISEE / €61,608.48 ISPE, AY 2026/27, MUR Decreto Direttoriale n. 176 of 10 Feb 2026 (2025/26 was €27,948.60) | Best-supported national **maximum**; regions may set lower limits. Primary MUR page not readable (bot check, 403) on 2026-12-13. |
+   | `src/data/guides.ts:461` (scholarship-dsu guide) and `src/lib/bot-knowledge.ts:204, 1057` (chatbot) | "under €25,000–€27,000" | Unsourced, below even last year's national ceiling; could discourage eligible students. Needs owner decision: replace with the national maximum plus "your region may set a lower limit". |
+   | `src/data/scholarships.json` `notes` | "< €25,000" | Not rendered anywhere; template text. |
+   /scholarships still shows no threshold.
 3. **No call is confirmed for 2027/28.** All rows are `unverified` with `academic_year: null`; the page
    says so instead of showing template dates.
 4. **Credit rule.** The guide states "usually 20 CFU by August 10" as law; the page only says each bando
