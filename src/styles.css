@@ -114,6 +114,8 @@
   --surface-elevated: #FFFFFF;
   --subtle-foreground: #6B7280;
   --primary-hover: #C25A1B;
+  /* Terracotta for small text and white-on-fill labels: AA 4.5:1+ on canvas, white, sand and primary-soft. */
+  --primary-text: #AD4E17;
   --primary-soft: rgba(217, 107, 39, 0.10);
   --status-open-soft: #ECFDF5;
   --status-soon-soft: #FFFBEB;
@@ -143,7 +145,7 @@
   --ink-primary: var(--foreground);
   --ink-secondary: var(--muted-foreground);
   --ink-muted: var(--subtle-foreground);
-  --accent-primary: var(--primary-hover);
+  --accent-primary: var(--primary-text);
   --status-success-fg: var(--success);
   --status-success-bg: var(--status-open-soft);
   --status-success-border: #A7F3D0;
