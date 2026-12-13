@@ -570,3 +570,119 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------------------
+ * Homepage hero: full-bleed photograph behind the foreground content.
+ * The veil is warm ivory (daylight), not a dark overlay.
+ * ---------------------------------------------------------------------- */
+.home-hero {
+  position: relative;
+  z-index: 10; /* lets the search results overlay the section below */
+}
+.home-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.home-hero__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%; /* keeps the clock tower in frame on narrow screens */
+  animation: home-hero-settle 6s var(--ease-editorial) both;
+}
+.home-hero__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(250 249 246 / 0) 0,
+    rgb(250 249 246 / 0.25) 2.75rem,
+    rgb(250 249 246 / 0.88) 7rem,
+    rgb(250 249 246 / 0.88) 15rem,
+    rgb(250 249 246 / 0.7) 20rem,
+    rgb(250 249 246 / 0.66) 30rem,
+    rgb(250 249 246 / 0.45) 100%
+  );
+}
+.home-hero__content {
+  position: relative;
+  padding-top: 2.75rem; /* clear strip of sky and rooftops above the content */
+  padding-bottom: 1.25rem;
+}
+@media (max-width: 639px) {
+  /* The input keeps its accessible name; hiding the visual caption saves height. */
+  .home-hero #home-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.home-hero .home-search__results {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.home-hero .home-search > div {
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .home-hero__image {
+    object-position: 60% 45%;
+  }
+  .home-hero__veil {
+    background: linear-gradient(
+      90deg,
+      rgb(250 249 246 / 0.93) 0,
+      rgb(250 249 246 / 0.88) 34rem,
+      rgb(250 249 246 / 0.25) 46rem,
+      rgb(250 249 246 / 0) 100%
+    );
+  }
+  .home-hero__content {
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-hero__image {
+    object-position: 50% 42%;
+  }
+  .home-hero__veil {
+    /* stops follow the left edge of the 80rem content column on wide screens */
+    background: linear-gradient(
+      90deg,
+      rgb(250 249 246 / 0.94) 0,
+      rgb(250 249 246 / 0.88) calc(max(0px, 50% - 40rem) + 35rem),
+      rgb(250 249 246 / 0.4) calc(max(0px, 50% - 40rem) + 44rem),
+      rgb(250 249 246 / 0) calc(max(0px, 50% - 40rem) + 54rem)
+    );
+  }
+  .home-hero__content {
+    padding-top: 2.25rem;
+    padding-bottom: 2.5rem;
+  }
+}
+
+@keyframes home-hero-settle {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__image {
+    animation: none;
+  }
+}

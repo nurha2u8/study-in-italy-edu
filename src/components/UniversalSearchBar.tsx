@@ -222,7 +222,7 @@ export function UniversalSearchBar({
 
         {/* Instant Results Dropdown */}
         {focused && query.trim().length >= 2 && (
-          <div className="mt-3 overflow-hidden rounded-xl border border-[var(--border)] bg-white shadow-elevated divide-y divide-[var(--border)]">
+          <div className="home-search__results mt-3 overflow-hidden rounded-xl border border-[var(--border)] bg-white shadow-elevated divide-y divide-[var(--border)]">
             {results.length === 0 ? (
               <div className="p-4 text-center text-sm text-[var(--muted-foreground)]">
                 No direct match for "{query}".{" "}

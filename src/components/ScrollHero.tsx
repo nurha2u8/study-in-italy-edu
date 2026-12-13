@@ -96,10 +96,27 @@ export function ScrollHero({
   const upcoming = useMemo(() => selectNextUpcomingDeadline(calls), [calls]);
 
   return (
-    <section data-hero-section className="home-hero bg-[var(--background)] text-[var(--foreground)]">
-      <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 pb-6 pt-5 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12 lg:px-8 lg:pb-10 lg:pt-10">
-        {/* Left column: Compact deadline highlight → H1 → Context → Description → Search & CTAs */}
-        <div className="min-w-0 max-w-2xl">
+    <section data-hero-section className="home-hero text-[var(--foreground)]">
+      {/* Full-bleed Italian photograph behind the whole hero, with a daylight veil for legibility */}
+      <div className="home-hero__backdrop">
+        <img
+          src={posterSrc}
+          srcSet={!hasCustomPoster && posterSrc === HERO_MEDIA.poster.src ? HERO_MEDIA.poster.srcSet : undefined}
+          sizes="(max-width: 1023px) 1376px, 100vw"
+          onError={() => setPosterSrc(fallbackHeroImg)}
+          alt={HERO_MEDIA.poster.alt}
+          width={HERO_MEDIA.poster.width}
+          height={HERO_MEDIA.poster.height}
+          fetchPriority="high"
+          decoding="async"
+          className="home-hero__image"
+        />
+        <div aria-hidden="true" className="home-hero__veil" />
+      </div>
+
+      <div className="home-hero__content mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Compact deadline highlight → H1 → Context → Description → Search & CTAs */}
+        <div className="min-w-0 max-w-xl lg:max-w-[38rem]">
           {/* 1. Compact Upcoming-Deadline Highlight (above headline & intro copy) */}
           {upcoming ? (
             <Link
@@ -155,19 +172,19 @@ export function ScrollHero({
           )}
 
           {/* 2. Primary Homepage Headline */}
-          <h1 className="max-w-[18ch] font-display text-[2.15rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-[var(--foreground)] text-balance sm:text-5xl lg:text-[3.35rem]">
+          <h1 className="max-w-[18ch] font-display text-[2rem] min-[390px]:text-[2.15rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-[var(--foreground)] text-balance sm:text-5xl lg:text-[3.35rem]">
             {effectiveHeadline}
           </h1>
 
           {/* 3. Academic-Year / Admissions Context */}
           {badgeText && (
-            <p className="mt-3 text-xs sm:text-sm font-semibold text-[var(--primary-hover)] tracking-[-0.01em]">
+            <p className="mt-2 text-xs sm:mt-3 sm:text-sm font-semibold text-[var(--focus-ring)] tracking-[-0.01em]">
               {badgeText}
             </p>
           )}
 
           {/* 4. Supporting Description */}
-          <p className="mt-3 max-w-[60ch] text-[0.95rem] leading-[1.55] text-[var(--muted-foreground)] sm:text-base lg:text-[1.05rem] lg:leading-[1.6]">
+          <p className="mt-2 max-w-[60ch] text-sm leading-[1.5] sm:mt-3 text-[var(--secondary-foreground)] sm:text-base lg:text-[1.05rem] lg:leading-[1.6]">
             {effectiveSubheadline}
           </p>
           {!effectiveSubheadline.includes(String(universities.length)) && (
@@ -177,7 +194,7 @@ export function ScrollHero({
           )}
 
           {/* 5. Search & Clear Primary / Secondary Actions */}
-          <div className="mt-5 max-w-xl">
+          <div className="mt-3 max-w-xl sm:mt-5">
             <UniversalSearchBar
               calls={calls}
               submitLabel={effectivePrimaryCta}
@@ -185,45 +202,24 @@ export function ScrollHero({
             />
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 pr-14 sm:pr-0">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 pr-14 sm:pr-0">
             <Link
               to="/deadlines"
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--primary-hover)] underline-offset-4 transition hover:underline"
+              className="luxury-secondary-cta inline-flex min-h-12 items-center gap-2 rounded-xl px-5 text-sm font-bold"
             >
+              <Calendar className="h-4 w-4 text-[var(--primary)]" />
               <span>Check all deadlines</span>
-              <ArrowRight className="h-4 w-4" />
-              {openCount > 0 && (
-                <span className="tabular-nums font-semibold text-[var(--muted-foreground)]">
-                  ({openCount} open{closingSoonCount > 0 ? ` · ${closingSoonCount} closing soon` : ""})
-                </span>
-              )}
+              {openCount > 0 && <span className="sr-only">({openCount} open{closingSoonCount > 0 ? `, ${closingSoonCount} closing soon` : ""})</span>}
             </Link>
             <Link
               to="/scholarships"
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--foreground)] underline-offset-4 transition hover:text-[var(--primary-hover)] hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--foreground)] underline underline-offset-4 transition hover:text-[var(--focus-ring)]"
             >
               <span>Explore DSU Scholarships</span>
             </Link>
           </div>
         </div>
 
-        {/* Right column: Sunlit Italian Editorial Photography (no decorative caption below image) */}
-        <div className="min-w-0">
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] shadow-soft lg:rounded-3xl">
-            <img
-              src={posterSrc}
-              srcSet={!hasCustomPoster && posterSrc === HERO_MEDIA.poster.src ? HERO_MEDIA.poster.srcSet : undefined}
-              sizes="(max-width: 1023px) 100vw, 46vw"
-              onError={() => setPosterSrc(fallbackHeroImg)}
-              alt={HERO_MEDIA.poster.alt}
-              width={HERO_MEDIA.poster.width}
-              height={HERO_MEDIA.poster.height}
-              fetchPriority="high"
-              decoding="async"
-              className="home-hero__image aspect-[4/3] w-full object-cover object-center lg:aspect-[5/4]"
-            />
-          </div>
-        </div>
       </div>
     </section>
   );
