@@ -1,15 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { BRAND } from "@/data/brand";
-import { Tilt3DCard, Ambient3DBackdrop, DepthSection, ScrollReveal } from "@/components/motion";
+import {
+  CheckedNote,
+  GuidanceNav,
+  GuidanceSection,
+  SectionNav,
+  SourceLink,
+  SourceList,
+} from "@/components/guidance/GuidanceShell";
 
 export const Route = createFileRoute("/erasmus")({
   head: () => ({
     meta: [
-      { title: "Erasmus Mundus, Erasmus+ Exchange & Italian Government Scholarships" },
-      { name: "description", content: "Official guide to Erasmus Mundus Joint Masters (€1,400/mo), Erasmus+ semester exchange, MAECI Italian Government grants (€900/mo), and Invest Your Talent in Italy (IYT) corporate scholarships." },
-      { property: "og:title", content: "Erasmus & Government Scholarships for Studying in Italy" },
-      { property: "og:description", content: "Portals, funding amounts, eligibility and application timeline for Erasmus Mundus, Erasmus+, MAECI, and IYT." },
+      { title: "Erasmus+ and Erasmus Mundus – What They Mean for Studying in Italy" },
+      {
+        name: "description",
+        content:
+          "How Erasmus+ exchanges and Erasmus Mundus Joint Masters actually work, who can apply, what the EU grants cover, and why neither is a route to an ordinary full degree in Italy. Checked against European Commission sources.",
+      },
+      { property: "og:title", content: "Erasmus+ and Erasmus Mundus, explained accurately" },
+      { property: "og:description", content: "Exchange, joint Master's or full degree: which route fits, who can apply and how." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -17,278 +27,241 @@ export const Route = createFileRoute("/erasmus")({
   component: ErasmusPage,
 });
 
-interface ScholarshipProgram {
-  id: string;
-  category: "mundus" | "exchange" | "government" | "corporate";
-  title: string;
-  badge: string;
-  grantAmount: string;
-  targetAudience: string;
-  overview: string;
-  benefits: string[];
-  timeline: string;
-  officialUrl: string;
-  portalLabel: string;
-}
+const SECTIONS = [
+  { id: "routes", label: "Which route fits you" },
+  { id: "exchange", label: "Erasmus+ exchange" },
+  { id: "mundus", label: "Erasmus Mundus Joint Masters" },
+  { id: "full-degree", label: "A full degree in Italy" },
+  { id: "other", label: "Italian government scholarships" },
+  { id: "myths", label: "Common misunderstandings" },
+  { id: "sources", label: "Official sources" },
+];
 
-const SCHOLARSHIPS: ScholarshipProgram[] = [
+const ROUTES = [
   {
-    id: "emjm",
-    category: "mundus",
-    title: "Erasmus Mundus Joint Masters (EMJM)",
-    badge: "100% Fully Funded EU Master's",
-    grantAmount: "€1,400 / month (~185,000 BDT)",
-    targetAudience: "Students worldwide holding a Bachelor's degree (any nationality)",
-    overview: "The most prestigious scholarship awarded by the European Commission. You study across 2 to 4 different European countries over 2 years, receiving joint or double Master's degrees from world-class universities.",
-    benefits: [
-      "€1,400/month tax-free living allowance for up to 24 months",
-      "100% complete tuition fee waiver at all host universities",
-      "€1,000 – €3,000 per year travel, visa, and installation grant",
-      "Comprehensive worldwide health and medical insurance coverage",
-      "Italian consortium partners: Bologna, Polimi, Padua, Sapienza, Pisa, Ca' Foscari",
-    ],
-    timeline: "Applications open October – November; deadlines close January – March for the next academic year.",
-    officialUrl: "https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en",
-    portalLabel: "Official Erasmus Mundus Catalogue ↗",
+    id: "full-degree",
+    name: "Full degree in Italy",
+    what: "A complete Bachelor's or Master's at an Italian university.",
+    who: "Anyone meeting the university's and the programme's requirements.",
+    how: "Apply to the university, then pre-enrol on Universitaly and apply for a study visa.",
+    funding: "No EU grant. Regional DSU scholarships are means-tested and competitive.",
   },
   {
-    id: "erasmus-exchange",
-    category: "exchange",
-    title: "Erasmus+ Intra-European Semester Mobility",
-    badge: "Study Abroad During Your Italian Degree",
-    grantAmount: "€350 – €600 / month EU Grant",
-    targetAudience: "Enrolled students at any Italian public university",
-    overview: "Once you are studying your Bachelor's or Master's degree in Italy, you have the right to spend 1 or 2 semesters (3 to 12 months) studying in Germany, France, Spain, Sweden, or the Netherlands while paying zero extra tuition.",
-    benefits: [
-      "Monthly EU Erasmus mobility allowance of €350 to €600 to cover rent and living costs abroad",
-      "Zero tuition fee at the host European university",
-      "All exam credits (ECTS) transfer seamlessly to your Italian degree transcript",
-      "Additional university hardship top-ups for low-income (DSU) students (up to +€400/mo)",
-    ],
-    timeline: "Internal university calls open twice a year: December–February (Fall semester) and September–October (Spring semester).",
-    officialUrl: "https://erasmus-plus.ec.europa.eu/",
-    portalLabel: "Erasmus+ EU Official Portal ↗",
+    id: "exchange",
+    name: "Erasmus+ exchange",
+    what: "2 to 12 months abroad as part of a degree you are already enrolled in. You stay a student of your home university.",
+    who: "Students enrolled at a participating university, chosen by that university.",
+    how: "Through the international or Erasmus+ office of your own university. There is no central application.",
+    funding: "An EU grant towards travel and living costs; no tuition at the host university.",
   },
   {
-    id: "maeci",
-    category: "government",
-    title: "Italian Government (MAECI) Grants",
-    badge: "Ministry of Foreign Affairs Italy",
-    grantAmount: "€900 / month + Tuition Exemption",
-    targetAudience: "International students applying for Master's or PhD degrees in Italy",
-    overview: "Offered annually by the Italian Ministry of Foreign Affairs and International Cooperation (MAECI) to foster international cooperation and cultural exchange between Italy and partner countries.",
-    benefits: [
-      "Monthly stipend of €900 paid quarterly directly into your Italian bank account",
-      "Full exemption from university enrollment tuition fees",
-      "National health insurance coverage policy provided for the entire duration",
-      "Available for 6 or 9-month Master's durations and 3-year PhD research programs",
-    ],
-    timeline: "Call opens annually around April – May; application deadline usually in mid-June on Study in Italy portal.",
-    officialUrl: "https://studyinitaly.esteri.it/en/call-for-procedure",
-    portalLabel: "MAECI Study in Italy Portal ↗",
-  },
-  {
-    id: "iyt",
-    category: "corporate",
-    title: "Invest Your Talent in Italy (IYT)",
-    badge: "Scholarship + Paid Enterprise Internship",
-    grantAmount: "€1,000 / month + Corporate Internship",
-    targetAudience: "Postgraduate students in Engineering, High-Tech, Architecture, Design & Economics",
-    overview: "A prestigious program supported by the Italian Ministry of Foreign Affairs and Italian Trade Agency (ITA). Combines academic study at top Italian universities with a mandatory 3-month paid internship at leading Italian corporations.",
-    benefits: [
-      "€1,000 monthly living scholarship grant",
-      "Complete exemption from university enrollment tuition fees",
-      "Guaranteed, paid 3-month corporate internship in Italian high-tech industry (e.g. Ferrari, Eni, Leonardo, Pirelli)",
-      "Free Italian language and cultural immersion courses included",
-    ],
-    timeline: "Annual call opens in December; closing deadline around February – March.",
-    officialUrl: "https://postgradinitaly.esteri.it/postgradinitaly/en/invest-your-talent-in-italy",
-    portalLabel: "Invest Your Talent in Italy Portal ↗",
+    id: "mundus",
+    name: "Erasmus Mundus Joint Master",
+    what: "A complete Master's taught by a group of universities in different countries.",
+    who: "Master's-level students from any country.",
+    how: "Directly to each programme, on its own website.",
+    funding: "A limited number of EU scholarships for top-ranked applicants.",
   },
 ];
 
 function ErasmusPage() {
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-
-  const filtered = SCHOLARSHIPS.filter((s) => {
-    if (selectedCategory === "all") return true;
-    return s.category === selectedCategory;
-  });
-
   return (
-    <div className="relative mx-auto max-w-6xl px-4 pt-8 sm:pt-10 pb-28 overflow-x-hidden">
-      <Ambient3DBackdrop variant="warm" className="-z-10" />
-      {/* Introduction (the page title lives in the global page header) */}
-      <DepthSection className="max-w-3xl">
-        <p className="text-base text-muted-foreground leading-relaxed">
-          Beyond <Link to="/scholarships" className="text-primary font-bold hover:underline">Italian regional DSU scholarships</Link>, you can study in Italy with prestigious European Union and Italian government grants offering up to <strong>€1,400/month living allowances</strong>, zero tuition, and corporate internships.
-        </p>
-      </DepthSection>
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <GuidanceNav current="erasmus" />
 
-      {/* Category Filter Pills */}
-      <div className="mt-8 flex flex-wrap items-center gap-2">
-        {[
-          { key: "all", label: "All Scholarships (4 Programmes)" },
-          { key: "mundus", label: "🇪🇺 Erasmus Mundus Joint Masters" },
-          { key: "exchange", label: "✈️ Erasmus+ Semester Exchange" },
-          { key: "government", label: "🏛️ MAECI Italian Government" },
-          { key: "corporate", label: "💼 Invest Your Talent (IYT)" },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setSelectedCategory(tab.key)}
-            className={`rounded-full px-4 py-2 text-xs font-bold transition shadow-sm ${
-              selectedCategory === tab.key
-                ? "bg-primary text-primary-foreground shadow"
-                : "border bg-card text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="mt-6 max-w-3xl rounded-2xl border border-[var(--primary)]/25 bg-[var(--primary-soft)] p-5" data-testid="erasmus-key-point">
+        <p className="text-base font-bold text-[var(--foreground)]">Erasmus+ is not a scholarship for starting a degree in Italy.</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--foreground)]">
+          It funds study periods abroad for students who are already enrolled at a participating university, chosen by that
+          university. Erasmus Mundus is different: a full joint Master&apos;s with a limited number of competitive scholarships.
+          No agency can apply for either on your behalf.
+        </p>
       </div>
 
-      {/* Scholarship Cards Grid */}
-      <ScrollReveal>
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
-        {filtered.map((item) => (
-          <Tilt3DCard
-            key={item.id}
-            maxTilt={4.5}
-            elevation="md"
-            className="p-6 flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                <span className="rounded-full bg-olive/15 px-3 py-0.5 text-xs font-bold text-olive">
-                  {item.badge}
-                </span>
-                <span className="text-xs font-black text-primary">
-                  {item.grantAmount}
-                </span>
-              </div>
-
-              <h2 className="mt-3 text-xl font-bold text-foreground">{item.title}</h2>
-              <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                Target: {item.targetAudience}
-              </p>
-
-              <p className="mt-3 text-xs text-foreground leading-relaxed">
-                {item.overview}
-              </p>
-
-              {/* Key Benefits List */}
-              <div className="mt-4 rounded-2xl bg-muted/40 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
-                  Key Scholarship Inclusions:
-                </p>
-                <ul className="space-y-1.5 text-xs text-foreground">
-                  {item.benefits.map((b, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="text-emerald-600 font-bold">✓</span>
-                      <span>{b}</span>
-                    </li>
+      <div className="mt-8 grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
+        <SectionNav sections={SECTIONS} />
+        <div className="min-w-0 space-y-12">
+          <GuidanceSection id="routes" title="Which route fits you" lead="Three different things are often called “Erasmus”. Start from what you want to do.">
+            <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
+              <table className="hidden w-full border-collapse text-left text-sm md:table" data-testid="routes-table">
+                <thead className="bg-[var(--surface-subtle)]">
+                  <tr>
+                    <th scope="col" className="w-36 p-4 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]"><span className="sr-only">Question</span></th>
+                    {ROUTES.map((r) => (
+                      <th key={r.id} scope="col" className="p-4 text-base font-bold text-[var(--foreground)]">
+                        <a href={`#${r.id}`} className="underline-offset-4 hover:underline">{r.name}</a>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--surface)]">
+                  {(["what", "who", "how", "funding"] as const).map((k) => (
+                    <tr key={k}>
+                      <th scope="row" className="p-4 align-top text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">
+                        {{ what: "What it is", who: "Who can apply", how: "How you apply", funding: "Funding" }[k]}
+                      </th>
+                      {ROUTES.map((r) => (
+                        <td key={r.id} className="p-4 align-top leading-relaxed text-[var(--foreground)]">{r[k]}</td>
+                      ))}
+                    </tr>
                   ))}
-                </ul>
-              </div>
-
-              <p className="mt-4 text-xs text-muted-foreground">
-                🗓 <strong>Timeline:</strong> {item.timeline}
-              </p>
+                </tbody>
+              </table>
+              <ul className="divide-y divide-[var(--border-subtle)] bg-[var(--surface)] md:hidden">
+                {ROUTES.map((r) => (
+                  <li key={r.id} className="p-4">
+                    <h3 className="text-base font-bold text-[var(--foreground)]"><a href={`#${r.id}`} className="inline-flex min-h-10 items-center underline-offset-4 hover:underline">{r.name}</a></h3>
+                    <dl className="mt-2 space-y-2 text-sm">
+                      {(["what", "who", "how", "funding"] as const).map((k) => (
+                        <div key={k}>
+                          <dt className="text-xs font-semibold text-[var(--muted-foreground)]">{{ what: "What it is", who: "Who can apply", how: "How you apply", funding: "Funding" }[k]}</dt>
+                          <dd className="leading-relaxed text-[var(--foreground)]">{r[k]}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                ))}
+              </ul>
             </div>
+          </GuidanceSection>
 
-            <div className="mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-3">
+          <GuidanceSection
+            id="exchange"
+            title="Erasmus+ exchange"
+            lead={<>A study period of 2 to 12 months within one study cycle (up to 24 months in single-cycle courses such as medicine). You pay no tuition, registration or exam fees at the host university, and your home university recognises the credits (<SourceLink id="erasmusStudyAbroad">European Commission</SourceLink>).</>}
+          >
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Scenario
+                title="You study at a university in Bangladesh"
+                points={[
+                  "Bangladesh is a “third country not associated to the programme” (Region 5, Asia). Exchanges with Italy are possible only when your university and an Italian university have an Erasmus+ inter-institutional agreement.",
+                  "Your own university selects students for the places in that agreement. Ask its international office whether such an agreement exists.",
+                  "For students coming from these countries, the Programme Guide sets the EU grant to Italy at €900 a month. The receiving institution pays it.",
+                  "You stay enrolled at home and return to finish your degree there. It does not give you an Italian degree.",
+                ]}
+                sources={["erasmusCountries", "erasmusHeMobility"]}
+              />
+              <Scenario
+                title="You are already enrolled at an Italian university"
+                points={[
+                  "Your Italian university publishes internal calls for exchange places with its partner universities.",
+                  "The monthly EU grant is set nationally within ranges: €292–606, or €348–674 when moving to a country with higher living costs.",
+                  "Students with fewer opportunities receive a top-up of €250 a month. The criteria are set nationally.",
+                  "You must hold an exchange place and sign a learning agreement before you leave.",
+                ]}
+                sources={["erasmusHeMobility", "erasmusStudyAbroad"]}
+              />
+            </div>
+          </GuidanceSection>
+
+          <GuidanceSection
+            id="mundus"
+            title="Erasmus Mundus Joint Masters"
+            lead="A full Master's delivered by a group of at least three universities in different countries, ending with a joint or multiple degree. Some include Italian universities."
+          >
+            <ul className="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)]">
+              {[
+                ["Who can apply", "Master's-level students from anywhere in the world, meeting each programme's own entry requirements."],
+                ["The scholarship", "€1,400 a month for the length of the programme, covering travel, visa, installation and living costs. Scholarship holders pay no tuition or other mandatory participation costs."],
+                ["How competitive", "Scholarships go to the best-ranked applicants and are limited in number. Some listed programmes no longer offer EU scholarships, and you can also join a programme without one."],
+                ["When to apply", "Most programmes take applications between October and January for the following academic year."],
+                ["Where to apply", "On each programme's own website, found through the official catalogue. Funded programmes cannot charge application fees."],
+              ].map(([k, v]) => (
+                <li key={k} className="grid gap-1 p-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 sm:p-5">
+                  <h3 className="text-sm font-bold text-[var(--foreground)]">{k}</h3>
+                  <p className="text-sm leading-relaxed text-[var(--foreground)]">{v}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+              Sources: <SourceLink id="erasmusMundusAction">Programme Guide</SourceLink> ·{" "}
+              <SourceLink id="erasmusMundusCatalogue">Erasmus Mundus catalogue</SourceLink>
+            </p>
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+              <Link to="/guides/$slug" params={{ slug: "europass-cv" }} className="inline-flex min-h-10 items-center text-sm font-semibold text-[var(--primary-text)] underline underline-offset-4">Europass CV guide</Link>
+              <Link to="/guides/$slug" params={{ slug: "cover-letter-offer-letter" }} className="inline-flex min-h-10 items-center text-sm font-semibold text-[var(--primary-text)] underline underline-offset-4">Motivation letter guide</Link>
+            </div>
+          </GuidanceSection>
+
+          <GuidanceSection
+            id="full-degree"
+            title="A full degree in Italy"
+            lead="If you want an Italian Bachelor's or Master's, you apply like any international student: to the university, then pre-enrolment on Universitaly and the study visa. Erasmus+ plays no part in that."
+          >
+            <div className="flex flex-wrap gap-3">
+              <Link to="/eligibility" className="inline-flex min-h-11 items-center rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white hover:bg-[var(--primary-hover)]">Check eligibility</Link>
+              <Link to="/universities" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--foreground)]">Browse universities</Link>
+              <Link to="/scholarships" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--foreground)]">Regional DSU scholarships</Link>
+            </div>
+          </GuidanceSection>
+
+          <GuidanceSection
+            id="other"
+            title="Italian government scholarships"
+            lead={<>The Italian Ministry of Foreign Affairs publishes a yearly call for scholarships for foreign students on <SourceLink id="studyInItaly">Study in Italy</SourceLink>. Amounts, eligible countries, levels and deadlines change with each call, so read the current one; we do not repeat figures that may be out of date.</>}
+          >
+            <p className="text-sm text-[var(--muted-foreground)]">Questions about the call go to the Ministry at the contact address published on that site.</p>
+          </GuidanceSection>
+
+          <GuidanceSection id="myths" title="Common misunderstandings">
+            <ul className="space-y-3" data-testid="erasmus-myths">
+              {[
+                ["“Erasmus+ will pay for my full degree in Italy.”", "It funds exchange periods for students already enrolled at a participating university. A full degree is applied for separately."],
+                ["“An agency can get me an Erasmus+ place.”", "Places are allocated by your own university under its agreements. There is no central application form."],
+                ["“Every Erasmus Mundus programme pays a scholarship.”", "Scholarships are limited, competitive and not offered by every programme in the catalogue."],
+                ["“A scholarship means the visa is certain.”", "The embassy alone decides on the visa, and a scholarship does not replace any document the embassy asks for."],
+              ].map(([myth, fact]) => (
+                <li key={myth} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
+                  <p className="text-sm font-bold text-[var(--foreground)]">{myth}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">{fact}</p>
+                </li>
+              ))}
+            </ul>
+          </GuidanceSection>
+
+          <GuidanceSection id="sources" title="Official sources">
+            <SourceList ids={["erasmusStudyAbroad", "erasmusHeMobility", "erasmusCountries", "erasmusMundusAction", "erasmusMundusCatalogue", "studyInItaly"]} testId="erasmus-sources" />
+            <div className="mt-3"><CheckedNote /></div>
+            <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
+              <p className="text-sm text-[var(--foreground)]">Not sure which route fits you? A counsellor can talk it through. We cannot apply for Erasmus+ or Erasmus Mundus on your behalf.</p>
               <a
-                href={item.officialUrl}
+                href={`${BRAND.whatsappUrl}?text=${encodeURIComponent("Hello! I would like guidance on Erasmus+ or Erasmus Mundus options.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 transition shadow-sm"
+                className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-5 text-sm font-bold text-[var(--foreground)]"
               >
-                {item.portalLabel}
-              </a>
-
-              <a
-                href={`${BRAND.whatsappUrl}?text=${encodeURIComponent(
-                  `Hello! I would like guidance on applying for the ${item.title}.`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-bold text-olive hover:underline"
-              >
-                Ask Advisor on WhatsApp ↗
+                Ask a counsellor on WhatsApp
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </div>
-          </Tilt3DCard>
-        ))}
+          </GuidanceSection>
+        </div>
       </div>
-      </ScrollReveal>
+    </div>
+  );
+}
 
-      {/* Step-by-Step Erasmus Mundus Application Guide */}
-      <section className="luxury-glass-card mt-16 rounded-3xl p-6 md:p-8">
-        <h2 className="text-2xl font-bold text-foreground">
-          Step-by-Step: How to Apply for an Erasmus Mundus Joint Master (EMJM)
-        </h2>
-        <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-          You do not apply through an agency or a centralized embassy. Follow these 5 proven steps to submit your application directly to the university consortia:
-        </p>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="rounded-2xl border bg-muted/30 p-4">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">1</span>
-            <h3 className="mt-2 font-bold text-xs text-foreground">Search EU Catalogue</h3>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Filter the official catalogue by your discipline (Engineering, Data Science, AI, Business, Public Health, Environmental Studies).
-            </p>
-          </div>
-
-          <div className="rounded-2xl border bg-muted/30 p-4">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">2</span>
-            <h3 className="mt-2 font-bold text-xs text-foreground">Pick 3 Programmes</h3>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              You are officially allowed to submit applications to up to <strong>3 different EMJM master's programmes</strong> per year.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border bg-muted/30 p-4">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">3</span>
-            <h3 className="mt-2 font-bold text-xs text-foreground">Prepare Dossier</h3>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Prepare a Europass CV, tailored Statement of Purpose (SOP), 2 Academic Recommendation Letters, bachelor's transcripts, and IELTS (6.5+).
-            </p>
-          </div>
-
-          <div className="rounded-2xl border bg-muted/30 p-4">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">4</span>
-            <h3 className="mt-2 font-bold text-xs text-foreground">Submit Online</h3>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Apply directly on the programme's specific consortium portal. Most programmes have <strong>zero application fee (€0)</strong>.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border bg-muted/30 p-4">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">5</span>
-            <h3 className="mt-2 font-bold text-xs text-foreground">Award & Visa</h3>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Results arrive March – April. Awardees receive the full scholarship letter and apply for the visa of their Country 1 host university.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-xs">
-          <p className="text-muted-foreground">
-            💡 Need help crafting a winning Erasmus Mundus SOP or Europass CV?
-          </p>
-          <div className="flex items-center gap-3">
-            <Link to="/guides/$slug" params={{ slug: "europass-cv" }} className="font-bold text-primary hover:underline">
-              Europass CV Guide →
-            </Link>
-            <Link to="/guides/$slug" params={{ slug: "cover-letter-offer-letter" }} className="font-bold text-primary hover:underline">
-              Motivation Letter Guide →
-            </Link>
-          </div>
-        </div>
-      </section>
+function Scenario({ title, points, sources }: { title: string; points: string[]; sources: Parameters<typeof SourceLink>[0]["id"][] }) {
+  return (
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
+      <h3 className="text-base font-bold text-[var(--foreground)]">{title}</h3>
+      <ul className="mt-3 space-y-2.5">
+        {points.map((p) => (
+          <li key={p} className="flex gap-2.5 text-sm leading-relaxed text-[var(--foreground)]">
+            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
+            <span>{p}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+        Source:{" "}
+        {sources.map((id, i) => (
+          <span key={id}>
+            {i > 0 && " · "}
+            <SourceLink id={id} />
+          </span>
+        ))}
+      </p>
     </div>
   );
 }
