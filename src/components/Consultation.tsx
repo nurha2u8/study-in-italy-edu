@@ -16,6 +16,11 @@ export const CONSULTATION_WHATSAPP_URL = `${BRAND.whatsappUrl}?text=${encodeURIC
   "Hello Euro-Bangla, I sent a consultation request on your website.",
 )}`;
 
+/** Used when the request could not be recorded: does not claim anything was sent. */
+export const CONSULTATION_HELP_WHATSAPP_URL = `${BRAND.whatsappUrl}?text=${encodeURIComponent(
+  "Hello Euro-Bangla, I would like a consultation about studying in Italy.",
+)}`;
+
 const FRIENDLY: Partial<Record<FieldKey, string>> = {
   email: "Enter a valid email address, or leave it empty.",
   level: "Choose the level you want to apply for.",
@@ -247,9 +252,13 @@ export function ConsultationForm() {
               </p>
 
               {formError && (
-                <p role="alert" className="rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-sm text-[var(--status-danger-fg)] sm:col-span-2">
-                  {formError}
-                </p>
+                <div role="alert" className="rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-sm text-[var(--status-danger-fg)] sm:col-span-2">
+                  <p>{formError}</p>
+                  <a href={CONSULTATION_HELP_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-10 items-center gap-1.5 font-bold text-[var(--status-danger-fg)] underline underline-offset-4">
+                    <WhatsAppIcon className="h-4 w-4 shrink-0 fill-current" /> Message us on WhatsApp
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </div>
               )}
 
               <button

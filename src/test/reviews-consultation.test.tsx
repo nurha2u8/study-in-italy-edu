@@ -102,7 +102,11 @@ describe("ConsultationForm", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Send consultation request" }));
     });
-    expect(screen.getByRole("alert").textContent).toBe("Submission limit reached.");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Submission limit reached.");
+    const help = within(alert).getByRole("link", { name: /WhatsApp/ }).getAttribute("href")!;
+    expect(help).toMatch(/^https:\/\/wa\.me\//);
+    expect(decodeURIComponent(help)).not.toMatch(/I sent/);
     expect(screen.queryByTestId("consultation-sent")).toBeNull();
   });
 

@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { reviewSubmissionSchema, reportSubmissionSchema, consultationSubmissionSchema } from "./submission-schemas";
 import { checkRateLimit, SECURITY_TIERS, getClientIpFromContext, validatePayloadSize } from "./rate-limiter";
+import { processConsultationRequest, type ConsultationIntakeResult, type CrmOutcome } from "./consultation-intake";
+import { readConfigValue, wacrmFetch, WP_CRM_BASE_URL } from "./seat-alerts-api";
 
 const DEFAULT_SUPABASE_URL = "https://khmmjhnwqgnvaqzngriy.supabase.co";
 const DEFAULT_SUPABASE_KEY = "sb_publishable_O2aftWEcZlE1eERl3_Pn6w_HRmpMv1M";
@@ -224,7 +226,7 @@ export function validateAndFilterConsultation(
 
 export const submitConsultationRequest = createServerFn({ method: "POST" })
   .validator((input: unknown) => consultationSubmissionSchema.parse(input))
-  .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
+  .handler(async ({ data }): Promise<ConsultationIntakeResult | { success: boolean; error?: string }> => {
     const clientIp = await getClientIpFromContext();
     const check = validateAndFilterConsultation(data, clientIp);
     if (!check.allowed) {
@@ -232,33 +234,58 @@ export const submitConsultationRequest = createServerFn({ method: "POST" })
       return { success: false, error: check.error ?? "Submission rejected." };
     }
 
-    try {
-      const client = getSubmissionSupabaseClient();
-      if (client) {
+    return processConsultationRequest(data, {
+      store: async (row) => {
+        const client = getSubmissionSupabaseClient();
+        if (!client) return "unconfigured";
         const { error } = await client.from("consultation_requests").insert({
-          name: data.name,
-          phone: data.phone,
+          name: row.name,
+          phone: row.phone,
           status: "new",
-          email: data.email || null,
-          city: data.city || null,
-          level: data.level,
-          intake: data.intake || null,
-          last_degree: data.last_degree || null,
-          cgpa: data.cgpa || null,
-          english_test: data.english_test || null,
-          message: data.message || null,
+          email: row.email || null,
+          city: row.city || null,
+          level: row.level,
+          intake: row.intake || null,
+          last_degree: row.last_degree || null,
+          cgpa: row.cgpa || null,
+          english_test: row.english_test || null,
+          message: row.message || null,
         });
-
         if (error) {
-          console.warn("submitConsultationRequest db insert warning:", error.message);
-          // Never block student from opening WhatsApp consultation even if DB insert fails
+          console.warn("submitConsultationRequest db insert failed:", error.message);
+          return "failed";
         }
-      }
-
-      return { success: true };
-    } catch (err) {
-      console.warn("submitConsultationRequest exception:", err);
-      // Still succeed so student is forwarded to WhatsApp
-      return { success: true };
-    }
+        return "saved";
+      },
+      syncCrm: (contact) => syncConsultationContact(contact),
+    });
   });
+
+const CRM_TIMEOUT_MS = 8000;
+
+/** Adds the requester to the staff CRM as a tagged contact. Contacts endpoint only: no message is sent. */
+async function syncConsultationContact(contact: { phone: string; name: string; tags: string[] }): Promise<CrmOutcome> {
+  const apiKey = readConfigValue(undefined, "WACRM_API_KEY");
+  if (!apiKey) return "unconfigured";
+  const baseUrl = (readConfigValue(undefined, "WACRM_API_URL") || readConfigValue(undefined, "WACRM_BASE_URL") || WP_CRM_BASE_URL).replace(/\/+$/, "");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CRM_TIMEOUT_MS);
+  try {
+    const res = await wacrmFetch(undefined, baseUrl, "/api/v1/contacts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ phone: contact.phone, name: contact.name, tags: contact.tags }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      console.warn(`submitConsultationRequest CRM contact sync failed (${res.status})`);
+      return "failed";
+    }
+    return "synced";
+  } catch (error) {
+    console.warn("submitConsultationRequest CRM request failed:", error instanceof Error ? error.name : "unknown");
+    return "failed";
+  } finally {
+    clearTimeout(timer);
+  }
+}
