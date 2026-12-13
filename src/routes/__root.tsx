@@ -153,7 +153,7 @@ function RootComponent() {
         <GlobalRouteLoader isLoading={isPageLoading} targetPath={currentPath} label="Opening portal…" />
         <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] antialiased">
           <Navigation config={{ showAnnouncementBar: false }} />
-          <main>
+          <main id="main-content" tabIndex={-1} className="outline-none">
             {currentPath !== "/student" &&
               !currentPath.startsWith("/student/") &&
               currentPath !== "/admin" &&
@@ -187,7 +187,7 @@ function RootComponent() {
       />
 
       {/* Main Content Area */}
-      <main className="min-h-[calc(100vh-280px)] overflow-x-clip pb-36 sm:pb-32 lg:pb-0">
+      <main id="main-content" tabIndex={-1} className="min-h-[calc(100vh-280px)] overflow-x-clip pb-36 sm:pb-32 lg:pb-0 outline-none">
         {(() => {
           const matched = resolveMatchedRoutePath(currentPath);
           if (
