@@ -1,21 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Activity,
   AlertCircle,
   ArrowRight,
-  Bookmark,
-  CalendarClock,
+  Check,
   CheckCircle2,
   Compass,
   ExternalLink,
-  FileText,
-  GraduationCap,
-  LayoutDashboard,
   Loader2,
   LogOut,
-  ShieldCheck,
-  UserCheck,
+  Mail,
+  MessageCircle,
+  Phone,
 } from "lucide-react";
 import {
   DEFAULT_DOCUMENT_CHECKLIST,
@@ -35,12 +31,19 @@ import {
   resolveCanonicalUniversitySlug,
   sortCalls,
   type CallRow,
-  type DeadlineCategory,
 } from "@/lib/deadlines";
 import rawFallbackCalls from "@/data/calls.json";
 import { PortalApplicationsSection } from "@/components/student-portal/PortalApplicationsSection";
 import { PortalDocumentsSection } from "@/components/student-portal/PortalDocumentsSection";
 import { PortalProfileSection } from "@/components/student-portal/PortalProfileSection";
+import { PageVideoHero } from "@/components/PageVideoHero";
+import { StatusBadge } from "@/components/ui/primitives";
+import {
+  checklistStats,
+  deriveJourney,
+  deriveNextActions,
+  type StudentUploadedDocument,
+} from "@/lib/student-journey";
 
 const fallbackCalls = rawFallbackCalls as CallRow[];
 
@@ -49,40 +52,43 @@ export const Route = createFileRoute("/student")({
   component: StudentPortalPage,
 });
 
-type PortalTab =
-  | "overview"
-  | "applications"
-  | "saved"
-  | "documents"
-  | "deadlines"
-  | "profile";
+type PortalTab = "overview" | "applications" | "documents" | "deadlines" | "profile";
 
-const TABS: Array<{
-  id: PortalTab;
-  label: string;
-  icon: typeof LayoutDashboard;
-}> = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "applications", label: "My Applications", icon: GraduationCap },
-  { id: "saved", label: "Saved Universities", icon: Bookmark },
-  { id: "documents", label: "Documents", icon: FileText },
-  { id: "deadlines", label: "Deadlines", icon: CalendarClock },
-  { id: "profile", label: "Profile", icon: UserCheck },
+const TABS: Array<{ id: PortalTab; label: string }> = [
+  { id: "overview", label: "Overview" },
+  { id: "applications", label: "Applications" },
+  { id: "documents", label: "Documents" },
+  { id: "deadlines", label: "Deadlines" },
+  { id: "profile", label: "Profile" },
 ];
 
-function statusBadgeTone(category: DeadlineCategory): string {
-  switch (category) {
-    case "closing_soon":
-      return "bg-rose-50 text-rose-800 border-rose-200";
-    case "open":
-      return "bg-emerald-50 text-emerald-800 border-emerald-200";
-    case "opening_soon":
-      return "bg-amber-50 text-amber-900 border-amber-200";
-    case "tba":
-      return "bg-slate-100 text-slate-700 border-slate-200";
-    case "closed":
-      return "bg-slate-100 text-slate-500 border-slate-200";
-  }
+function readTabFromHash(): PortalTab {
+  if (typeof window === "undefined") return "overview";
+  const raw = window.location.hash.replace("#", "");
+  // "saved" was a separate tab before T9; it now lives under Applications.
+  if (raw === "saved") return "applications";
+  return (TABS.some((t) => t.id === raw) ? raw : "overview") as PortalTab;
+}
+
+function isSessionExpiredMessage(text: string | undefined | null): boolean {
+  return /session expired|unauthori[sz]ed/i.test(text ?? "");
+}
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+const textLink = `inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[var(--primary-text)] underline-offset-4 hover:underline ${focusRing}`;
+const secondaryButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--primary-text)] disabled:opacity-60 ${focusRing}`;
+
+function Panel({ title, action, children, className = "" }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 ${className}`}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-bold text-[var(--foreground)]">{title}</h2>
+        {action}
+      </div>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
 }
 
 function makeActivityLog(
@@ -107,7 +113,7 @@ function StudentPortalPage() {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [student, setStudent] = useState<PaidStudent | null>(null);
-  const [activeTab, setActiveTab] = useState<PortalTab>("overview");
+  const [activeTab, setActiveTab] = useState<PortalTab>(readTabFromHash);
   const [liveCalls, setLiveCalls] = useState<CallRow[]>(fallbackCalls);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -115,6 +121,9 @@ function StudentPortalPage() {
     text: string;
   } | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [uploads, setUploads] = useState<StudentUploadedDocument[]>([]);
+  const [uploadsState, setUploadsState] = useState<"loading" | "ready" | "unavailable" | "error">("loading");
 
   // Authenticate via server-validated session cookie on mount
   useEffect(() => {
@@ -186,6 +195,7 @@ function StudentPortalPage() {
         const res = await StudentStore.saveStudentSelf(next);
         if (!res.ok || !res.student) {
           setStudent(previous);
+          if (isSessionExpiredMessage(res.error)) setSessionExpired(true);
           setFeedback({
             type: "error",
             text:
@@ -450,21 +460,6 @@ function StudentPortalPage() {
     [student]
   );
 
-  const docStats = useMemo(() => {
-    const total = documents.length;
-    const verified = documents.filter((d) => d.status === "Verified").length;
-    const linked = documents.filter(
-      (d) => d.status === "Submitted" || Boolean(d.driveUrl)
-    ).length;
-    const completed = documents.filter(
-      (d) =>
-        d.status === "Verified" ||
-        d.status === "Submitted" ||
-        Boolean(d.driveUrl)
-    ).length;
-    const remaining = Math.max(0, total - completed);
-    return { total, verified, linked, completed, remaining };
-  }, [documents]);
 
   const trackedSlugs = useMemo(() => {
     const set = new Set<string>();
@@ -496,600 +491,504 @@ function StudentPortalPage() {
     return (matched.length > 0 ? matched : active).slice(0, 8);
   }, [liveCalls, trackedSlugs]);
 
-  const nextActionText = useMemo(() => {
-    if (!student) return "";
-    if (student.universityCredentials.length === 0) {
-      return "Add your first target university in My Applications";
+
+  // ---- Private uploads list (own documents only; no Drive IDs are returned) ----
+  const loadUploads = useCallback(async () => {
+    try {
+      const res = await fetch("/api/portal/documents", { credentials: "include" });
+      if (res.status === 401) {
+        setSessionExpired(true);
+        setUploadsState("error");
+        return;
+      }
+      if (res.status === 503) {
+        setUploadsState("unavailable");
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; documents?: StudentUploadedDocument[] };
+      if (!res.ok || !data.ok) {
+        setUploadsState("error");
+        return;
+      }
+      setUploads(Array.isArray(data.documents) ? data.documents : []);
+      setUploadsState("ready");
+    } catch {
+      setUploadsState("error");
     }
-    if (docStats.remaining > 0) {
-      return `${docStats.remaining} checklist item${docStats.remaining === 1 ? "" : "s"} remaining in Documents`;
+  }, []);
+
+  useEffect(() => {
+    if (student) void loadUploads();
+    // Load once per signed-in student.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [student?.id]);
+
+  const selectTab = (tab: PortalTab) => {
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", tab === "overview" ? window.location.pathname : `#${tab}`);
     }
-    return "All checklist items have links or verification recorded";
-  }, [student, docStats.remaining]);
+  };
+
+  const checklist = useMemo(() => checklistStats(documents), [documents]);
+  const rejectedUploads = useMemo(() => uploads.filter((u) => u.review_status === "rejected"), [uploads]);
+  const journey = useMemo(() => (student ? deriveJourney(student, documents) : []), [student, documents]);
+  const nextActions = useMemo(
+    () => (student ? deriveNextActions(student, documents, rejectedUploads.length) : []),
+    [student, documents, rejectedUploads.length],
+  );
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#FAF9F6] flex items-center justify-center px-6 py-24">
-        <div className="flex items-center gap-3 text-slate-600 text-sm">
-          <Loader2 className="h-5 w-5 animate-spin text-[#D96B27]" />
+      <div className="flex min-h-[60vh] items-center justify-center px-6 py-24" role="status">
+        <div className="flex items-center gap-3 text-sm text-[var(--muted-foreground)]">
+          <Loader2 aria-hidden="true" className="h-5 w-5 text-[var(--primary-text)] motion-safe:animate-spin" />
           <span>Loading your student workspace…</span>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (authError || !student) {
     return (
-      <main className="min-h-screen bg-[#FAF9F6] flex items-center justify-center px-6 py-24">
-        <div className="max-w-md w-full rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-          <div className="flex items-center gap-2 text-rose-800 font-semibold">
-            <AlertCircle className="h-5 w-5" />
-            <span>Session unavailable</span>
-          </div>
-          <p className="text-sm text-slate-600">
+      <div className="flex min-h-[60vh] items-center justify-center px-6 py-24">
+        <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6">
+          <p className="flex items-center gap-2 font-semibold text-[var(--status-danger-fg)]">
+            <AlertCircle aria-hidden="true" className="h-5 w-5" />
+            Session unavailable
+          </p>
+          <p className="text-sm text-[var(--muted-foreground)]">
             {authError || "Please sign in to access your Student Portal."}
           </p>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#D96B27] px-4 py-2 text-sm font-medium text-white hover:bg-[#c05c1e]"
-          >
-            Go to Sign In
-            <ArrowRight className="h-4 w-4" />
+          <Link to="/login" className={secondaryButton}>
+            Go to sign in <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
+  const firstName = student.name.split(/\s+/)[0] || student.name;
+  const apps = student.universityCredentials;
+  const hasAdviser = Boolean(student.assignedConsultantName || student.assignedConsultantEmail || student.assignedConsultantPhone);
+  const reviewedUploads = uploads.filter((u) => u.review_status !== "pending_review").slice(0, 3);
+
   return (
-    <main className="min-h-screen bg-[#FAF9F6] text-[#111827]">
-      {/* A. Welcome Header */}
-      <header className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-slate-600">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-[#FAF9F6] px-3 py-1 text-slate-700">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#D96B27]" />
-                  {student.id}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-emerald-800">
-                  Stage: {student.currentStage || "Onboarding"}
-                </span>
-                {student.targetYear && (
-                  <span className="text-slate-500">
-                    Intake {student.targetYear}
-                  </span>
-                )}
-              </div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-[#111827]">
-                Welcome, {student.name}
-              </h1>
-              <p className="text-sm text-slate-600 max-w-2xl">
-                Next step:{" "}
-                <span className="font-medium text-[#111827]">
-                  {nextActionText}
-                </span>
-              </p>
+    <div className="pb-12">
+      <PageVideoHero
+        routePath="/student"
+        headingAs="h1"
+        compact
+        titleOverride={`Welcome, ${firstName}`}
+        subtitleOverride={`${student.degreeLevel === "Bachelor" ? "Bachelor's" : "Master's"} applicant${student.targetYear ? ` · intake ${student.targetYear}` : ""}`}
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <div>
+              <dt className="text-xs text-[var(--muted-foreground)]">Student ID</dt>
+              <dd className="font-semibold tabular-nums text-[var(--foreground)]">{student.id}</dd>
             </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                to="/universities"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-              >
-                <Compass className="h-4 w-4 text-[#D96B27]" />
-                Browse Universities
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-[#FAF9F6] px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-60"
-              >
-                <LogOut className="h-4 w-4" />
-                {loggingOut ? "Signing out…" : "Sign Out"}
-              </button>
+            <div>
+              <dt className="text-xs text-[var(--muted-foreground)]">Stage set by your adviser</dt>
+              <dd className="font-semibold text-[var(--foreground)]" data-testid="staff-stage">
+                {student.currentStage || "Onboarding"}
+              </dd>
             </div>
+          </dl>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/universities" className={secondaryButton}>
+              <Compass aria-hidden="true" className="h-4 w-4" />
+              Universities
+            </Link>
+            <button type="button" onClick={handleLogout} disabled={loggingOut} className={secondaryButton}>
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+              {loggingOut ? "Signing out…" : "Sign out"}
+            </button>
           </div>
+        </div>
+      </PageVideoHero>
 
-          {/* C. Clear Portal Navigation */}
-          <nav
-            aria-label="Student portal sections"
-            className="mt-8 -mb-px flex items-center gap-1 overflow-x-auto border-t border-slate-100 pt-3"
-          >
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
+      {/* Section navigation: one pill row, sticky under the site header */}
+      <nav
+        aria-label="Student portal sections"
+        className="sticky top-[61px] z-30 border-b border-[var(--border-subtle)] bg-[var(--background)]/95 backdrop-blur-md lg:top-[4.25rem]"
+      >
+        <ul className="mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] sm:px-6 lg:px-8">
+          {TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            const count =
+              tab.id === "applications" ? apps.length : tab.id === "documents" ? checklist.remaining : 0;
+            return (
+              <li key={tab.id} className="shrink-0">
                 <button
-                  key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
-                    isActive
-                      ? "bg-[#D96B27] text-white"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-[#111827]"
+                  onClick={() => selectTab(tab.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors ${focusRing} ${
+                    active
+                      ? "bg-[var(--foreground)] text-[var(--background)]"
+                      : "text-[var(--foreground)] hover:bg-[var(--surface-subtle)]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
                   {tab.label}
-                  {tab.id === "applications" &&
-                    student.universityCredentials.length > 0 && (
-                      <span
-                        className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
-                          isActive
-                            ? "bg-white/20 text-white"
-                            : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {student.universityCredentials.length}
-                      </span>
-                    )}
-                  {tab.id === "saved" && student.selectedUniversities.length > 0 && (
+                  {count > 0 && (
                     <span
-                      className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
-                        isActive
-                          ? "bg-white/20 text-white"
-                          : "bg-slate-100 text-slate-700"
-                      }`}
+                      className={`rounded-full px-1.5 text-xs tabular-nums ${active ? "bg-white/20" : "bg-[var(--surface-subtle)]"}`}
+                      aria-label={tab.id === "documents" ? `${count} to prepare` : `${count} tracked`}
                     >
-                      {student.selectedUniversities.length}
+                      {count}
                     </span>
                   )}
                 </button>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
-      {/* Main Workspace Body */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {feedback && (
+      <div className="mx-auto max-w-7xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+        {sessionExpired && (
+          <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-4 text-sm text-[var(--status-danger-fg)] sm:flex-row sm:items-center sm:justify-between" data-testid="session-expired">
+            <p className="flex items-start gap-2">
+              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              Your session has expired, so changes cannot be saved. Sign in again to continue.
+            </p>
+            <Link to="/login" className={secondaryButton}>
+              Sign in again
+            </Link>
+          </div>
+        )}
+
+        {feedback && !(feedback.type === "error" && sessionExpired && isSessionExpiredMessage(feedback.text)) && (
           <div
-            role="status"
-            className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+            role={feedback.type === "error" ? "alert" : "status"}
+            className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-sm ${
               feedback.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                : "border-rose-200 bg-rose-50 text-rose-900"
+                ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-fg)]"
+                : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]"
             }`}
           >
-            <div className="flex items-center gap-2">
+            <p className="flex items-start gap-2">
               {feedback.type === "success" ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
               ) : (
-                <AlertCircle className="h-4 w-4 shrink-0" />
+                <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
               )}
               <span>{feedback.text}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setFeedback(null)}
-              className="text-xs font-medium underline opacity-80 hover:opacity-100"
-            >
+            </p>
+            <button type="button" onClick={() => setFeedback(null)} className={`shrink-0 text-sm font-semibold underline ${focusRing}`}>
               Dismiss
             </button>
           </div>
         )}
 
         {saving && (
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D96B27]" />
-            <span>Saving changes to your portal record…</span>
-          </div>
+          <p className="flex items-center gap-2 text-sm text-[var(--muted-foreground)]" role="status">
+            <Loader2 aria-hidden="true" className="h-4 w-4 text-[var(--primary-text)] motion-safe:animate-spin" />
+            Saving your changes…
+          </p>
         )}
 
-        {/* OVERVIEW TAB */}
+        {/* OVERVIEW */}
         {activeTab === "overview" && (
-          <div className="space-y-8">
-            {/* B. Spire-Inspired Progress Overview */}
-            <section aria-labelledby="progress-overview-heading">
-              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-4">
-                <div>
-                  <h2
-                    id="progress-overview-heading"
-                    className="font-serif text-xl font-semibold text-[#111827]"
-                  >
-                    Progress Overview
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Calculated directly from your saved shortlist, tracked applications, and {docStats.total}-item document checklist.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("saved")}
-                  className="text-left rounded-xl border border-slate-200 bg-white p-5 hover:border-[#D96B27]/50 transition-colors"
-                >
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Saved Universities
-                  </p>
-                  <p className="mt-2 font-serif text-3xl font-semibold text-[#111827]">
-                    {student.selectedUniversities.length}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-600">
-                    Shortlisted programmes
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("applications")}
-                  className="text-left rounded-xl border border-slate-200 bg-white p-5 hover:border-[#D96B27]/50 transition-colors"
-                >
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Applications Tracked
-                  </p>
-                  <p className="mt-2 font-serif text-3xl font-semibold text-[#111827]">
-                    {student.universityCredentials.length}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-600">
-                    Active university entries
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("documents")}
-                  className="text-left rounded-xl border border-slate-200 bg-white p-5 hover:border-[#D96B27]/50 transition-colors"
-                >
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Checklist Completed
-                  </p>
-                  <p className="mt-2 font-serif text-3xl font-semibold text-[#111827]">
-                    {docStats.completed}{" "}
-                    <span className="text-base font-normal text-slate-400">
-                      / {docStats.total}
-                    </span>
-                  </p>
-                  <p className="mt-1 text-xs text-slate-600">
-                    {docStats.verified} verified · {docStats.linked} link saved
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("documents")}
-                  className="text-left rounded-xl border border-slate-200 bg-white p-5 hover:border-[#D96B27]/50 transition-colors"
-                >
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Remaining Items
-                  </p>
-                  <p className="mt-2 font-serif text-3xl font-semibold text-[#111827]">
-                    {docStats.remaining}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-600">
-                    Pending preparation
-                  </p>
-                </button>
-              </div>
-            </section>
-
-            {/* D. Upcoming Deadlines + Recent Activity */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <section className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h2 className="font-serif text-lg font-semibold text-[#111827]">
-                      {trackedSlugs.size > 0
-                        ? "Deadlines for Your Universities"
-                        : "Upcoming Application Deadlines"}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="space-y-6 lg:col-span-8">
+              <section aria-labelledby="next-step-title" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary-text)]">Your next step</p>
+                {nextActions.length === 0 ? (
+                  <>
+                    <h2 id="next-step-title" className="mt-2 font-display text-2xl font-extrabold text-[var(--foreground)]">
+                      You&apos;re up to date.
                     </h2>
-                    <p className="text-xs text-slate-500">
-                      Synchronized from the platform deadlines feed.
+                    <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+                      Your applications and checklist have nothing waiting on you. Check your deadlines and messages from your adviser.
                     </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("deadlines")}
-                    className="text-xs font-medium text-[#D96B27] hover:underline"
-                  >
-                    View all
-                  </button>
-                </div>
-
-                {relevantDeadlines.length === 0 ? (
-                  <p className="text-sm text-slate-600 py-4">
-                    No active deadlines match your current filter. Browse the{" "}
-                    <Link
-                      to="/deadlines"
-                      className="text-[#D96B27] font-medium hover:underline"
-                    >
-                      full Deadlines Tracker
-                    </Link>
-                    .
-                  </p>
+                  </>
                 ) : (
-                  <div className="divide-y divide-slate-100">
-                    {relevantDeadlines.slice(0, 5).map((call) => {
-                      const cat = classifyDeadline(call);
-                      const remainingDays = daysLeft(call.close_date);
-                      return (
-                        <div
-                          key={call.id}
-                          className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-[#111827] truncate">
-                              {call.university_name || call.university_slug}
-                            </p>
-                            <p className="text-xs text-slate-600 truncate">
-                              {call.call_name}
-                              {call.close_date
-                                ? ` · Closes ${formatDeadlineDate(call.close_date)}`
-                                : ""}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span
-                              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusBadgeTone(cat)}`}
+                  <>
+                    <h2 id="next-step-title" className="mt-2 font-display text-2xl font-extrabold leading-tight text-[var(--foreground)]" data-testid="next-step">
+                      {nextActions[0]!.source === "adviser" ? nextActions[0]!.detail : nextActions[0]!.title}
+                    </h2>
+                    {nextActions[0]!.source === "adviser" ? (
+                      <p className="mt-1 text-sm font-semibold text-[var(--muted-foreground)]">Message from your adviser</p>
+                    ) : (
+                      <p className="mt-1 text-sm text-[var(--muted-foreground)]">{nextActions[0]!.detail}</p>
+                    )}
+                    {nextActions[0]!.tab && (
+                      <button type="button" onClick={() => selectTab(nextActions[0]!.tab!)} className={`${textLink} mt-2`}>
+                        Go to {nextActions[0]!.tab} <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    )}
+                    {nextActions.length > 1 && (
+                      <ul className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                        {nextActions.slice(1, 4).map((a) => (
+                          <li key={a.id}>
+                            <button
+                              type="button"
+                              onClick={() => a.tab && selectTab(a.tab)}
+                              className={`flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left ${focusRing}`}
                             >
-                              {DEADLINE_CATEGORY_LABEL[cat]}
-                              {cat === "closing_soon" &&
-                              remainingDays !== null &&
-                              remainingDays >= 0
-                                ? ` (${remainingDays}d)`
-                                : ""}
-                            </span>
-                            {call.portal_url && (
-                              <a
-                                href={call.portal_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-[#D96B27]"
-                              >
-                                Portal
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                              <span>
+                                <span className="block text-sm font-semibold text-[var(--foreground)]">{a.title}</span>
+                                <span className="block text-xs text-[var(--muted-foreground)]">{a.detail}</span>
+                              </span>
+                              <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary-text)]" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
                 )}
               </section>
 
-              {/* Recent Activity (honest persisted logs only) */}
-              <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-4 w-4 text-[#D96B27]" />
-                  <h2 className="font-serif text-lg font-semibold text-[#111827]">
-                    Recent Activity
-                  </h2>
-                </div>
+              <section aria-labelledby="journey-title" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6">
+                <h2 id="journey-title" className="font-display text-lg font-bold text-[var(--foreground)]">
+                  Where you stand
+                </h2>
+                <p className="mt-1 text-sm text-[var(--muted-foreground)]">Worked out from your applications and document checklist.</p>
+                <ol className="mt-5 grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="journey">
+                  {journey.map((step, i) => (
+                    <li key={step.id} className="flex gap-3 border-t border-[var(--border-subtle)] py-3">
+                      <span
+                        aria-hidden="true"
+                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                          step.state === "done"
+                            ? "bg-[var(--status-success-fg)] text-white"
+                            : step.state === "current"
+                              ? "border-2 border-[var(--primary)] text-[var(--primary-text)]"
+                              : "border border-[var(--border-strong)] text-[var(--muted-foreground)]"
+                        }`}
+                      >
+                        {step.state === "done" ? <Check className="h-4 w-4" /> : i + 1}
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold text-[var(--foreground)]">
+                          {step.label}
+                          <span className="sr-only">
+                            {step.state === "done" ? " (done)" : step.state === "current" ? " (current step)" : " (not started)"}
+                          </span>
+                        </span>
+                        <span className="block text-xs text-[var(--muted-foreground)]">{step.detail}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
 
-                {student.activityLogs.length === 0 ? (
-                  <p className="text-sm text-slate-600">
-                    No activity recorded yet. Updates appear here when you add
-                    applications or your advisor logs a milestone.
+              <Panel
+                title={apps.length > 0 ? "Deadlines for your universities" : "Upcoming deadlines"}
+                action={
+                  <button type="button" onClick={() => selectTab("deadlines")} className={textLink}>
+                    All deadlines
+                  </button>
+                }
+              >
+                {relevantDeadlines.length === 0 ? (
+                  <p className="text-sm text-[var(--muted-foreground)]">No open or upcoming rounds right now.</p>
+                ) : (
+                  <ul className="divide-y divide-[var(--border-subtle)]">
+                    {relevantDeadlines.slice(0, 3).map((call) => {
+                      const cat = classifyDeadline(call);
+                      const rem = daysLeft(call.close_date);
+                      return (
+                        <li key={call.id} className="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[var(--foreground)]">{call.university_name || call.university_slug}</p>
+                            <p className="truncate text-xs text-[var(--muted-foreground)]">
+                              {call.call_name}
+                              {call.close_date ? ` · closes ${formatDeadlineDate(call.close_date)}` : ""}
+                            </p>
+                          </div>
+                          <StatusBadge tone={cat} className="self-start sm:self-auto">
+                            {DEADLINE_CATEGORY_LABEL[cat]}
+                            {cat === "closing_soon" && rem !== null && rem >= 0 ? ` · ${rem}d` : ""}
+                          </StatusBadge>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Panel>
+            </div>
+
+            <div className="space-y-6 lg:col-span-4">
+              {hasAdviser && (
+                <Panel title="Your adviser">
+                  <p className="text-base font-semibold text-[var(--foreground)]">{student.assignedConsultantName || "Euro-Bangla adviser"}</p>
+                  <ul className="mt-2 space-y-1">
+                    {student.assignedConsultantEmail && (
+                      <li>
+                        <a href={`mailto:${student.assignedConsultantEmail}`} className={`${textLink} font-semibold`}>
+                          <Mail aria-hidden="true" className="h-4 w-4" />
+                          {student.assignedConsultantEmail}
+                        </a>
+                      </li>
+                    )}
+                    {student.assignedConsultantPhone && (
+                      <li>
+                        <a href={`tel:${student.assignedConsultantPhone}`} className={`${textLink} font-semibold`}>
+                          <Phone aria-hidden="true" className="h-4 w-4" />
+                          {student.assignedConsultantPhone}
+                        </a>
+                      </li>
+                    )}
+                  </ul>
+                </Panel>
+              )}
+
+              <Panel title="Updates">
+                {reviewedUploads.length === 0 && student.activityLogs.length === 0 ? (
+                  <p className="text-sm text-[var(--muted-foreground)]">
+                    Nothing yet. Staff reviews of your documents and milestones your adviser records appear here.
                   </p>
                 ) : (
-                  <ol className="space-y-3">
-                    {student.activityLogs.slice(0, 6).map((item) => (
-                      <li
-                        key={item.id}
-                        className="border-l-2 border-slate-200 pl-3 py-0.5"
-                      >
-                        <p className="text-sm font-medium text-[#111827]">
-                          {item.title}
+                  <ol className="space-y-3" data-testid="updates">
+                    {reviewedUploads.map((u) => (
+                      <li key={u.id} className="border-l-2 border-[var(--border-strong)] pl-3">
+                        <p className="text-sm font-semibold text-[var(--foreground)]">
+                          {u.review_status === "verified" ? "Document approved" : "New copy requested"}
                         </p>
-                        <p className="text-xs text-slate-600">
-                          {item.description}
+                        <p className="break-words text-xs text-[var(--muted-foreground)]">
+                          {u.original_filename}
+                          {u.review_note ? ` — ${u.review_note}` : ""}
                         </p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
-                          {item.timestamp}
-                        </p>
+                      </li>
+                    ))}
+                    {student.activityLogs.slice(0, 5).map((item) => (
+                      <li key={item.id} className="border-l-2 border-[var(--border-subtle)] pl-3">
+                        <p className="text-sm font-semibold text-[var(--foreground)]">{item.title}</p>
+                        <p className="text-xs text-[var(--muted-foreground)]">{item.description}</p>
+                        <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{item.timestamp}</p>
                       </li>
                     ))}
                   </ol>
                 )}
+              </Panel>
 
-                {student.nextStepMessage && (
-                  <div className="rounded-lg border border-slate-200 bg-[#FAF9F6] p-3.5 text-xs text-slate-700 space-y-1">
-                    <p className="font-semibold text-[#111827]">
-                      Advisor Note
-                    </p>
-                    <p>{student.nextStepMessage}</p>
-                  </div>
-                )}
-              </section>
-            </div>
-
-            {/* Helpful Resources */}
-            <section className="rounded-xl border border-slate-200 bg-white p-6">
-              <h2 className="font-serif text-lg font-semibold text-[#111827] mb-3">
-                Planning Resources
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                {[
-                  {
-                    to: "/universities" as const,
-                    label: "University Directory",
-                    desc: `${universities.length} Italian institutions`,
-                  },
-                  {
-                    to: "/deadlines" as const,
-                    label: "Deadline Tracker",
-                    desc: "All active calls & rounds",
-                  },
-                  {
-                    to: "/scholarships" as const,
-                    label: "DSU & Scholarships",
-                    desc: "Regional agency directory",
-                  },
-                  {
-                    to: "/cents-seat-tracker" as const,
-                    label: "CEnT-S Seat Tracker",
-                    desc: "CISIA live session monitor",
-                  },
-                  {
-                    to: "/guides" as const,
-                    label: "Student Guides",
-                    desc: "Visa, CIMEA & arrival steps",
-                  },
-                ].map((link) => (
-                  <Link
-                    key={link.to}
-                    to={link.to}
-                    className="group rounded-lg border border-slate-200 bg-[#FAF9F6] p-3.5 hover:border-[#D96B27]/60 transition-colors"
-                  >
-                    <p className="text-sm font-medium text-[#111827] group-hover:text-[#D96B27] flex items-center justify-between">
-                      {link.label}
-                      <ArrowRight className="h-3.5 w-3.5 opacity-60 group-hover:translate-x-0.5 transition-transform" />
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">{link.desc}</p>
+              <Panel title="Need help?">
+                <p className="text-sm text-[var(--muted-foreground)]">Guides for visa, CIMEA and arrival, or a conversation with the helpline.</p>
+                <div className="mt-2 flex flex-col">
+                  <Link to="/guides" className={textLink}>
+                    Student guides <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   </Link>
-                ))}
-              </div>
-            </section>
+                  <Link to="/consultation" className={textLink}>
+                    <MessageCircle aria-hidden="true" className="h-4 w-4" /> Contact the helpline
+                  </Link>
+                </div>
+              </Panel>
+            </div>
           </div>
         )}
 
-        {/* MY APPLICATIONS TAB */}
+        {/* APPLICATIONS (tracker + shortlist) */}
         {activeTab === "applications" && (
-          <PortalApplicationsSection
-            student={student}
-            liveCalls={liveCalls}
-            mode="applications"
-            onAddChoice={handleAddChoice}
-            onRemoveSaved={handleRemoveSaved}
-            onUpdateApplication={handleUpdateApplication}
-            onRemoveApplication={handleRemoveApplication}
-          />
+          <div className="space-y-12">
+            <PortalApplicationsSection
+              student={student}
+              liveCalls={liveCalls}
+              mode="applications"
+              onAddChoice={handleAddChoice}
+              onRemoveSaved={handleRemoveSaved}
+              onUpdateApplication={handleUpdateApplication}
+              onRemoveApplication={handleRemoveApplication}
+            />
+            <PortalApplicationsSection
+              student={student}
+              liveCalls={liveCalls}
+              mode="saved"
+              onAddChoice={handleAddChoice}
+              onRemoveSaved={handleRemoveSaved}
+              onUpdateApplication={handleUpdateApplication}
+              onRemoveApplication={handleRemoveApplication}
+            />
+          </div>
         )}
 
-        {/* SAVED UNIVERSITIES TAB */}
-        {activeTab === "saved" && (
-          <PortalApplicationsSection
-            student={student}
-            liveCalls={liveCalls}
-            mode="saved"
-            onAddChoice={handleAddChoice}
-            onRemoveSaved={handleRemoveSaved}
-            onUpdateApplication={handleUpdateApplication}
-            onRemoveApplication={handleRemoveApplication}
-          />
-        )}
-
-        {/* DOCUMENTS TAB */}
+        {/* DOCUMENTS */}
         {activeTab === "documents" && (
           <PortalDocumentsSection
             documents={documents}
             onSubmitExternalLink={handleSubmitExternalLink}
+            uploads={uploads}
+            uploadsState={uploadsState}
+            onUploaded={() => void loadUploads()}
+            onSessionExpired={() => setSessionExpired(true)}
           />
         )}
 
-        {/* DEADLINES TAB */}
+        {/* DEADLINES */}
         {activeTab === "deadlines" && (
-          <section className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <section aria-labelledby="deadlines-heading" className="space-y-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="font-serif text-2xl font-semibold text-[#111827]">
-                  Application Deadlines
+                <h2 id="deadlines-heading" className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl">
+                  Deadlines
                 </h2>
-                <p className="text-sm text-slate-600">
+                <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                   {trackedSlugs.size > 0
-                    ? "Showing open and upcoming rounds matching your saved and tracked universities."
-                    : "Showing active rounds from the platform deadline tracker."}
+                    ? "Open and upcoming rounds for the universities you track."
+                    : "Open and upcoming rounds from the deadline tracker."}
                 </p>
               </div>
-              <Link
-                to="/deadlines"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-[#111827] hover:border-[#D96B27]/50"
-              >
-                Open Full Deadlines Page
-                <ArrowRight className="h-4 w-4 text-[#D96B27]" />
+              <Link to="/deadlines" className={textLink}>
+                All deadlines <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {relevantDeadlines.map((call) => {
-                const cat = classifyDeadline(call);
-                const rem = daysLeft(call.close_date);
-                const canonicalSlug = resolveCanonicalUniversitySlug(
-                  call.university_slug
-                );
-                const matchedUni = bySlug(canonicalSlug);
-                return (
-                  <article
-                    key={call.id}
-                    className="rounded-xl border border-slate-200 bg-white p-5 flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-3">
-                        <h3 className="font-serif text-lg font-semibold text-[#111827]">
-                          {call.university_name || call.university_slug}
-                        </h3>
-                        <span
-                          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusBadgeTone(cat)}`}
-                        >
-                          {DEADLINE_CATEGORY_LABEL[cat]}
-                          {cat === "closing_soon" && rem !== null && rem >= 0
-                            ? ` · ${rem}d`
-                            : ""}
-                        </span>
-                      </div>
-                      <p className="text-sm text-slate-600">{call.call_name}</p>
-                      <div className="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
-                        {call.open_date && (
-                          <span>Opens: {formatDeadlineDate(call.open_date)}</span>
-                        )}
-                        {call.close_date && (
-                          <span>
-                            Closes: {formatDeadlineDate(call.close_date)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs font-medium">
-                      {matchedUni ? (
-                        <Link
-                          to="/universities/$slug"
-                          params={{ slug: matchedUni.slug }}
-                          className="text-[#D96B27] hover:underline"
-                        >
-                          University Dossier
-                        </Link>
-                      ) : (
-                        <span className="text-slate-400">
-                          External university call
-                        </span>
-                      )}
-                      {call.portal_url && (
-                        <a
-                          href={call.portal_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-slate-700 hover:text-[#D96B27]"
-                        >
-                          Official Portal
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            {relevantDeadlines.length === 0 ? (
+              <p className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 text-sm text-[var(--muted-foreground)]">
+                No open or upcoming rounds right now.
+              </p>
+            ) : (
+              <ul className="grid gap-4 md:grid-cols-2">
+                {relevantDeadlines.map((call) => {
+                  const cat = classifyDeadline(call);
+                  const rem = daysLeft(call.close_date);
+                  const matchedUni = bySlug(resolveCanonicalUniversitySlug(call.university_slug));
+                  return (
+                    <li key={call.id}>
+                      <article className="flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="font-display text-base font-bold text-[var(--foreground)]">{call.university_name || call.university_slug}</h3>
+                          <StatusBadge tone={cat} className="shrink-0">
+                            {DEADLINE_CATEGORY_LABEL[cat]}
+                            {cat === "closing_soon" && rem !== null && rem >= 0 ? ` · ${rem}d` : ""}
+                          </StatusBadge>
+                        </div>
+                        <p className="mt-1 text-sm text-[var(--muted-foreground)]">{call.call_name}</p>
+                        <p className="mt-2 flex flex-wrap gap-x-4 text-xs text-[var(--muted-foreground)]">
+                          {call.open_date && <span>Opens {formatDeadlineDate(call.open_date)}</span>}
+                          {call.close_date && <span>Closes {formatDeadlineDate(call.close_date)}</span>}
+                        </p>
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+                          {matchedUni ? (
+                            <Link to="/universities/$slug" params={{ slug: matchedUni.slug }} className={textLink}>
+                              University page
+                            </Link>
+                          ) : (
+                            <span className="text-xs text-[var(--muted-foreground)]">External university call</span>
+                          )}
+                          {call.portal_url && (
+                            <a href={call.portal_url} target="_blank" rel="noreferrer" className={textLink}>
+                              Official portal <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                              <span className="sr-only">(opens in a new tab)</span>
+                            </a>
+                          )}
+                        </div>
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </section>
         )}
 
-        {/* PROFILE TAB */}
+        {/* PROFILE */}
         {activeTab === "profile" && (
-          <PortalProfileSection
-            student={student}
-            onSaveProfile={handleSaveProfile}
-            onChangePassword={handleChangePassword}
-          />
+          <PortalProfileSection student={student} onSaveProfile={handleSaveProfile} onChangePassword={handleChangePassword} />
         )}
       </div>
-    </main>
+    </div>
   );
 }

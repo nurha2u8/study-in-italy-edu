@@ -296,7 +296,7 @@ export const PAGE_HERO_DEFAULTS: Record<string, PageHeroDefault> = {
     subtitle:
       "Track your university portal credentials, CIMEA verification, document milestones, and counsellor updates.",
     videoUrl: "/media/editorial/eurobangla-italy-hero.mp4",
-    posterUrl: "/media/editorial/eurobangla-italy-hero.webp",
+    posterUrl: "/media/editorial/eurobangla-application-workspace.webp",
     compact: true,
   },
   "/admin": {
