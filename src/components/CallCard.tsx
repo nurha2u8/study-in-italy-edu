@@ -7,47 +7,62 @@ import { bySlug } from "@/data/universities";
 import {
   callAnchorId,
   classifyDeadline,
-  deadlineCountdown,
+  daysLeftLabel,
   decodeHtmlEntities,
   formatDeadlineDate,
   getCallStatusDetail,
+  isRomeEndOfDay,
+  opensInLabel,
   parseFee,
   resolveCanonicalUniversitySlug,
   STATUS_LABEL,
   type CallRow,
   type CallStatus,
+  type DeadlineCategory,
   type DeadlineStatus,
 } from "@/lib/deadlines";
 
-const statusClasses: Record<CallStatus, string> = {
-  open: "border-emerald-500/30 bg-emerald-500/5 text-emerald-600",
-  soon: "border-amber-500/30 bg-amber-500/5 text-amber-600",
-  upcoming: "border-sky-500/30 bg-sky-500/5 text-sky-600",
-  tba: "border-slate-400/30 bg-slate-500/5 text-slate-600",
-  closed: "border-slate-500/30 bg-slate-500/5 text-slate-500",
+/** Status colours: token foreground/soft pairs (all ≥ 4.5:1), never colour alone. */
+const TONE = {
+  soon: { pill: "border-[var(--status-warning-border)] bg-[var(--status-soon-soft)] text-[var(--warning)]", dot: "bg-[var(--status-soon)]" },
+  open: { pill: "border-[var(--status-success-border)] bg-[var(--status-open-soft)] text-[var(--success)]", dot: "bg-[var(--status-open)]" },
+  info: { pill: "border-[#BFDBFE] bg-[var(--info-soft)] text-[var(--info)]", dot: "bg-[var(--info)]" },
+  muted: { pill: "border-[var(--border-strong)] bg-[var(--status-closed-soft)] text-[var(--muted-foreground)]", dot: "bg-[var(--status-closed)]" },
+} as const;
+
+const CALL_STATUS_TONE: Record<CallStatus, keyof typeof TONE> = {
+  open: "open",
+  soon: "soon",
+  upcoming: "info",
+  tba: "muted",
+  closed: "muted",
 };
 
 export function StatusBadge({ status }: { status: CallStatus }) {
+  const tone = TONE[CALL_STATUS_TONE[status]];
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${statusClasses[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${tone.pill}`}>
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
       {STATUS_LABEL[status]}
     </span>
   );
 }
 
-const DEADLINE_BADGE: Record<DeadlineStatus, { label: string; cls: string }> = {
-  open: { label: "Opened", cls: "border-emerald-500/30 bg-emerald-500/5 text-emerald-700" },
-  closing_soon: { label: "Closing Soon", cls: "border-amber-500/30 bg-amber-500/5 text-amber-700 font-semibold" },
-  upcoming: { label: "Opening Soon", cls: "border-sky-500/30 bg-sky-500/5 text-sky-700" },
-  closed: { label: "Ended", cls: "border-slate-500/30 bg-slate-500/5 text-slate-600" },
-  rolling: { label: "Rolling admission", cls: "border-slate-400/30 bg-slate-500/5 text-slate-600" },
-  tba: { label: "TBA", cls: "border-slate-400/30 bg-slate-500/5 text-slate-600" },
+const DEADLINE_BADGE: Record<DeadlineStatus, { label: string; tone: keyof typeof TONE }> = {
+  open: { label: "Opened", tone: "open" },
+  closing_soon: { label: "Closing Soon", tone: "soon" },
+  upcoming: { label: "Opening Soon", tone: "info" },
+  closed: { label: "Ended", tone: "muted" },
+  rolling: { label: "Rolling admission", tone: "muted" },
+  tba: { label: "TBA", tone: "muted" },
 };
 
 export function DeadlineStatusBadge({ status }: { status: DeadlineStatus }) {
   const badge = DEADLINE_BADGE[status];
+  const tone = TONE[badge.tone];
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${badge.cls}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${tone.pill}`}>
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
       {badge.label}
     </span>
   );
@@ -62,6 +77,17 @@ function safeExternalUrl(value: string | null | undefined) {
     return null;
   }
 }
+
+/** The one date that decides what a student does next, shown like a listing's price. */
+function keyDate(call: CallRow, category: DeadlineCategory): { label: string; value: string } {
+  if (category === "opening_soon") return { label: "Opens", value: formatDeadlineDate(call.open_date) };
+  if (category === "closed") return { label: "Closed", value: formatDeadlineDate(call.close_date) };
+  if (category === "tba" && !call.close_date) return { label: "Closes", value: "To be announced" };
+  return { label: "Closes", value: formatDeadlineDate(call.close_date) };
+}
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
 
 export function CallCard({ call, showUni = true, now: externalNow }: { call: CallRow; showUni?: boolean; now?: Date }) {
   const [localNow, setLocalNow] = useState(() => externalNow ?? new Date());
@@ -88,160 +114,174 @@ export function CallCard({ call, showUni = true, now: externalNow }: { call: Cal
         ? "Published source available"
         : "Published call · source not linked";
   const certificate = decodeHtmlEntities(call.certificate || university?.english || "");
-  const remaining = detail.daysToDeadline;
-  const closeCountdown = category === "closing_soon" ? deadlineCountdown(call.close_date, now, "close") : null;
-  const openCountdown = category === "opening_soon" ? deadlineCountdown(call.open_date, now, "open") : null;
+  const decisive = keyDate(call, category);
+  const ended = category === "closed";
 
-  const accentColor =
-    category === "closing_soon" ? "amber" : category === "open" ? "emerald" : category === "opening_soon" ? "sky" : "slate";
-  const accentText =
+  // Day figures come only from the canonical daysLeft(); the exact cut-off is stated, not re-counted.
+  const timing =
     category === "closing_soon"
-      ? "text-amber-600"
-      : category === "open"
-        ? "text-emerald-600"
-        : category === "opening_soon"
-          ? "text-sky-600"
-          : "text-slate-500";
-  const accentBg =
-    category === "closing_soon" ? "bg-amber-500/5" : category === "open" ? "bg-emerald-500/5" : category === "opening_soon" ? "bg-sky-500/5" : "bg-slate-500/5";
+      ? daysLeftLabel(detail.daysToDeadline)
+      : category === "opening_soon"
+        ? opensInLabel(call.open_date, now)
+        : null;
+  const timingTone = category === "closing_soon" ? TONE.soon : TONE.info;
+  const cutoff =
+    category === "closing_soon" && isRomeEndOfDay(call.close_date) ? "until 23:59 Rome time" : null;
 
   return (
     <article
       id={callAnchorId(call.id)}
-      className={`group relative h-full scroll-mt-24 rounded-3xl border border-slate-200/60 bg-white shadow-sm transition-all duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-xl motion-safe:hover:border-amber-200 ${
+      data-status={category}
+      className={`deadline-card group relative flex h-full scroll-mt-28 flex-col rounded-2xl border bg-[var(--surface)] p-5 transition-[box-shadow,border-color,transform] duration-200 motion-safe:hover:-translate-y-0.5 hover:shadow-soft ${
         category === "closing_soon"
-          ? "border-amber-200/80"
-          : category === "closed"
-            ? "border-slate-200 opacity-70 grayscale-[15%]"
-            : "border-slate-200"
+          ? "border-[var(--status-warning-border)]"
+          : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
       }`}
     >
-      {/* Top edge accent */}
-      <div className={`absolute top-0 left-0 right-0 h-0.5 rounded-t-3xl ${accentText} group-hover:opacity-100 transition-opacity duration-300`} />
+      <div className="flex items-center justify-between gap-3">
+        <DeadlineStatusBadge status={detail.deadline} />
+        {university && (
+          <BookmarkButton
+            compact
+            active={isBookmarked(university.slug)}
+            onToggle={() => toggleBookmark(university.slug)}
+            universityName={university.name}
+            className="min-h-[36px] px-2.5 py-1"
+          />
+        )}
+      </div>
 
-      <div className="flex items-start justify-between gap-3 p-5 pt-4">
+      <div className="mt-4 flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           {showUni &&
             (university ? (
               <Link
                 to="/universities/$slug"
                 params={{ slug: university.slug }}
-                className="font-display text-sm font-bold leading-snug text-slate-900 transition-colors hover:text-[#D96B27] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D96B27]"
+                className={`font-display text-[15px] font-extrabold leading-snug text-[var(--foreground)] transition-colors hover:text-[var(--primary-text)] ${focusRing}`}
               >
                 {universityTitle}
               </Link>
             ) : (
-              <div>
-                <h3 className="font-display text-sm font-bold leading-snug text-slate-900">{universityTitle}</h3>
-                <span className="mt-0.5 inline-block text-[10px] font-medium text-slate-500">
+              <p className="font-display text-[15px] font-extrabold leading-snug text-[var(--foreground)]">
+                {universityTitle}
+                <span className="mt-0.5 block text-[11px] font-medium text-[var(--muted-foreground)]">
                   Directory dossier not yet published
                 </span>
-              </div>
+              </p>
             ))}
-          <p className={`${showUni ? "mt-1 text-xs" : "text-base"} font-medium leading-relaxed text-slate-600`}>
+          <p
+            className={`${
+              showUni ? "mt-1 text-[13px] text-[var(--muted-foreground)]" : "text-[15px] font-bold text-[var(--foreground)]"
+            } leading-snug`}
+          >
             {decodeHtmlEntities(call.call_name)}
-            {university ? ` · ${university.city}` : ""}
+            {university ? <span className="text-[var(--muted-foreground)] font-normal"> · {university.city}</span> : null}
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <DeadlineStatusBadge status={detail.deadline} />
-          {university && (
-            <BookmarkButton
-              compact
-              active={isBookmarked(university.slug)}
-              onToggle={() => toggleBookmark(university.slug)}
-              universityName={university.name}
-              className="min-h-[36px] px-2.5 py-1"
-            />
-          )}
+        <div className="shrink-0 text-right">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">{decisive.label}</p>
+          <p
+            className={`mt-0.5 font-display text-[15px] font-extrabold tabular-nums leading-tight ${
+              ended ? "text-[var(--muted-foreground)]" : "text-[var(--foreground)]"
+            }`}
+          >
+            {decisive.value}
+          </p>
         </div>
       </div>
 
-      <div className="px-5 mt-4 flex flex-wrap gap-2 text-xs">
-        <span className={`rounded-md bg-slate-50 px-2.5 py-1 font-medium text-slate-600`}>
-          {decodeHtmlEntities(call.level || "All study levels")}
-        </span>
-        <span className={`rounded-md bg-cyan-50 px-2.5 py-1 font-medium text-cyan-900 ${accentText}`}>{feeLabel}</span>
-        {certificate && <span className="rounded-md bg-slate-50 px-2.5 py-1 text-slate-600">{certificate}</span>}
-      </div>
+      {timing && (
+        <p
+          className={`mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-2 text-xs font-bold ${timingTone.pill}`}
+        >
+          <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span>{timing}</span>
+          {cutoff && <span className="font-medium opacity-90">· {cutoff}</span>}
+        </p>
+      )}
 
-      <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 px-5 pb-3">
-        <div>
-          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Opens</dt>
-          <dd className="mt-1 text-sm font-semibold text-slate-800">{formatDeadlineDate(call.open_date)}</dd>
+      <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-[var(--border-subtle)] pt-4">
+        <div className="min-w-0">
+          <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">
+            {decisive.label === "Opens" ? "Closes" : "Opens"}
+          </dt>
+          <dd className="mt-1 text-[13px] font-semibold tabular-nums text-[var(--foreground)]">
+            {formatDeadlineDate(decisive.label === "Opens" ? call.close_date : call.open_date)}
+          </dd>
         </div>
-        <div>
-          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Closes</dt>
-          <dd className="mt-1 text-sm font-semibold text-slate-800">{formatDeadlineDate(call.close_date)}</dd>
+        <div className="min-w-0">
+          <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Fee</dt>
+          <dd className="mt-1 text-[13px] font-semibold text-[var(--foreground)] break-words">{feeLabel}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Level</dt>
+          <dd className="mt-1 text-[13px] font-semibold text-[var(--foreground)] break-words">
+            {decodeHtmlEntities(call.level || "All study levels")}
+          </dd>
         </div>
       </dl>
 
-      {category === "closing_soon" && closeCountdown?.available && !closeCountdown.expired && (
-        <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-amber-700" />
-            {remaining === 0 ? "Closes today" : `${remaining} ${remaining === 1 ? "day" : "days"} left`}
-          </span>
-          <span className="tabular-nums text-amber-950">
-            {closeCountdown.days}d · {String(closeCountdown.hours).padStart(2, "0")}h · {String(closeCountdown.minutes).padStart(2, "0")}m
-          </span>
-        </div>
+      {certificate && (
+        <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+          <span className="font-bold text-[var(--foreground)]">English: </span>
+          {certificate}
+        </p>
       )}
 
-      {category === "opening_soon" && openCountdown?.available && !openCountdown.expired && (
-        <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs font-semibold text-sky-900">
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-sky-700" />
-            Opens in
-          </span>
-          <span className="tabular-nums">
-            {openCountdown.days}d · {String(openCountdown.hours).padStart(2, "0")}h · {String(openCountdown.minutes).padStart(2, "0")}m
-          </span>
-        </div>
+      {call.notes && (
+        <p className="mt-3 text-xs leading-relaxed text-[var(--muted-foreground)]">{decodeHtmlEntities(call.notes)}</p>
       )}
 
-      {call.notes && <p className="mt-4 px-5 text-xs leading-relaxed text-slate-600">{decodeHtmlEntities(call.notes)}</p>}
-
-      <div className="mt-auto pt-5 px-5">
-        <p className="text-[11px] leading-relaxed text-slate-500">
+      <div className="mt-auto pt-5">
+        <p className="text-[11px] leading-relaxed text-[var(--muted-foreground)]">
           {provenance}
           {call.checked_on ? ` · checked ${formatDeadlineDate(call.checked_on)}` : ""}
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          {portal && (
-            <a
-              href={portal}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white transition-all hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-600"
-            >
-              Application portal
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          )}
-          {source && (
-            <a
-              href={source}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-cyan-800 underline-offset-4 hover:underline transition-colors"
-            >
-              View source
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          )}
-          {tutorial && (
-            <a
-              href={tutorial}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-slate-700 underline-offset-4 hover:underline transition-colors"
-            >
-              Application guide
-              <ArrowRight className="h-3 w-3" />
-            </a>
-          )}
-        </div>
+        {(portal || source || tutorial) && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {portal && (
+              <a
+                href={portal}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-bold transition-colors ${focusRing} ${
+                  ended
+                    ? "border border-[var(--border-strong)] text-[var(--foreground)] hover:border-[var(--primary)]"
+                    : "bg-[var(--foreground)] text-white hover:bg-[var(--primary-hover)]"
+                }`}
+              >
+                Application portal
+                <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            )}
+            {source && (
+              <a
+                href={source}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-[var(--primary-text)] underline-offset-4 hover:underline ${focusRing}`}
+              >
+                View source
+                <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            )}
+            {tutorial && (
+              <a
+                href={tutorial}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-[var(--foreground)] underline-offset-4 hover:underline ${focusRing}`}
+              >
+                Application guide
+                <ArrowRight aria-hidden="true" className="h-3 w-3" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );

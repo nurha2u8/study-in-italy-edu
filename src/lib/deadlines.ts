@@ -173,6 +173,26 @@ export function formatDeadlineDate(value: string | null | undefined): string {
   if (instant === null || !value) return "Date not published";
   return new Intl.DateTimeFormat("en-GB", { timeZone: value.length === 10 ? "Europe/Rome" : "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" }).format(new Date(instant));
 }
+/**
+ * One wording for the canonical `daysLeft()` count, so every surface shows the same day figure
+ * for the same deadline. Presentation only: it never changes how days are counted.
+ */
+export function daysLeftLabel(days: number | null): string | null {
+  if (days === null || days < 0) return null;
+  if (days === 0) return "Closes today";
+  return days === 1 ? "1 day left" : `${days} days left`;
+}
+/** Same day arithmetic as `daysLeft()`, applied to an opening date. */
+export function opensInLabel(openDate: string | null | undefined, now: Date = dhakaNow()): string | null {
+  const days = daysLeft(openDate || null, now);
+  if (days === null || days < 0) return null;
+  if (days === 0) return "Opens today";
+  return days === 1 ? "Opens tomorrow" : `Opens in ${days} days`;
+}
+/** Date-only calls close at the end of the Rome day (see `deadlineInstant`). */
+export function isRomeEndOfDay(value: string | null | undefined): boolean {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && deadlineInstant(value) !== null;
+}
 export function callAnchorId(id: string): string {
   return `call-${id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
 }

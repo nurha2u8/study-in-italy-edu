@@ -160,3 +160,33 @@ describe("canonical university slug resolution", () => {
     });
   });
 });
+
+describe("day labels (one figure per deadline)", () => {
+  // Messina 1st Call: closes 2026-12-20, Rome time.
+  const messina = mk("messina", "2026-12-01", "2026-12-20");
+
+  it("reuses the canonical daysLeft count, including after midnight in Dhaka", async () => {
+    const { daysLeft, daysLeftLabel, classifyDeadline } = await import("./deadlines");
+    const afternoon = new Date("2026-12-13T12:00:00Z"); // 18:00 Dhaka, 13:00 Rome
+    const lateNight = new Date("2026-12-13T19:00:00Z"); // 01:00 Dhaka on the 14th, 20:00 Rome on the 13th
+    expect(daysLeftLabel(daysLeft(messina.close_date, afternoon))).toBe("7 days left");
+    expect(daysLeftLabel(daysLeft(messina.close_date, lateNight))).toBe("6 days left");
+    // The 15-day rule is unchanged: both instants are Closing Soon.
+    expect(classifyDeadline(messina, afternoon)).toBe("closing_soon");
+    expect(classifyDeadline(messina, lateNight)).toBe("closing_soon");
+  });
+
+  it("words today, tomorrow and unknown counts", async () => {
+    const { daysLeftLabel, opensInLabel, isRomeEndOfDay } = await import("./deadlines");
+    expect(daysLeftLabel(0)).toBe("Closes today");
+    expect(daysLeftLabel(1)).toBe("1 day left");
+    expect(daysLeftLabel(null)).toBeNull();
+    expect(daysLeftLabel(-2)).toBeNull();
+    expect(opensInLabel("2026-11-09", now)).toBe("Opens tomorrow");
+    expect(opensInLabel("2026-11-20", now)).toBe("Opens in 12 days");
+    expect(opensInLabel(null, now)).toBeNull();
+    expect(isRomeEndOfDay("2026-12-20")).toBe(true);
+    expect(isRomeEndOfDay("2026-12-20T12:00:00Z")).toBe(false);
+    expect(isRomeEndOfDay("2026-02-30")).toBe(false);
+  });
+});

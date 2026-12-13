@@ -1,37 +1,41 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { z } from "zod";
 import { callsQuery, callsSyncMetaQuery } from "@/lib/calls";
 import { mergeDeadlineOverrides } from "@/lib/deadlines-merge";
 import { cmsConfigQuery, DEFAULT_CMS_CONFIG } from "@/lib/cms-store";
 import {
+  callAnchorId,
   classifyDeadline,
+  CLOSING_SOON_DAYS,
   DEADLINE_CATEGORIES,
   DEADLINE_CATEGORY_LABEL,
+  daysLeft,
+  daysLeftLabel,
+  decodeHtmlEntities,
+  formatDeadlineDate,
+  isRomeEndOfDay,
   parseFee,
   resolveCanonicalUniversitySlug,
   sortCalls,
   type CallRow,
   type DeadlineCategory,
 } from "@/lib/deadlines";
-import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
 import { CallCard } from "@/components/CallCard";
-import { DeadlineCountdownCard } from "@/components/DeadlineCountdownCard";
+import { PageVideoHero } from "@/components/PageVideoHero";
 import { bySlug, universities } from "@/data/universities";
-import {
-  Calendar,
-  BookOpen,
-  Zap,
-  CheckCircle2,
-  Search,
-  Filter,
-  RotateCcw,
-  LayoutGrid,
-  ChevronDown,
-  X,
-} from "@/components/Icons";
+import { ArrowRight, ChevronDown, Filter, LayoutGrid, RotateCcw, Search, X } from "@/components/Icons";
+
+type StatusFilter = DeadlineCategory | "all";
+const STATUS_VALUES = ["all", ...DEADLINE_CATEGORIES] as const;
+
+const searchSchema = z.object({
+  status: z.enum(STATUS_VALUES).optional().catch(undefined),
+});
 
 export const Route = createFileRoute("/deadlines")({
+  validateSearch: searchSchema,
   head: () => ({
     meta: [
       { title: "Italian University Application Deadlines | Euro-Bangla" },
@@ -44,38 +48,44 @@ export const Route = createFileRoute("/deadlines")({
       { property: "og:type", content: "website" },
     ],
   }),
+  // The loader's result is serialised into the SSR payload, so the first client render
+  // uses exactly the rows, sync status and instant the server rendered with.
   loader: async ({ context }) => {
-    await Promise.all([
+    const [calls, syncMeta] = await Promise.all([
       context.queryClient.ensureQueryData(callsQuery),
       context.queryClient.ensureQueryData(callsSyncMetaQuery),
     ]);
+    return { calls, syncMeta, renderedAt: Date.now() };
   },
   component: Page,
 });
 
-const fieldClass =
-  "min-h-[42px] w-full rounded-xl border border-[#111827]/12 bg-[var(--background)] px-3.5 text-xs sm:text-sm text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96B27]/40 transition-colors appearance-none";
-
 const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 const SECTION_DESCRIPTIONS: Record<DeadlineCategory, string> = {
-  closing_soon: "Active rounds closing within the next 15 days (Europe/Rome deadline).",
-  open: "Active rounds currently opened with more than 15 days remaining.",
-  opening_soon: "Verified rounds with an upcoming future opening date.",
-  tba: "Rounds whose official opening or closing dates are not yet published.",
-  closed: "Rounds whose verified closing date has passed.",
+  closing_soon: `Open rounds closing within ${CLOSING_SOON_DAYS} days.`,
+  open: `Open rounds with more than ${CLOSING_SOON_DAYS} days left.`,
+  opening_soon: "Published rounds that have not opened yet.",
+  tba: "Rounds whose opening or closing dates are not published yet.",
+  closed: "Rounds whose closing date has passed.",
 };
 
-const CATEGORY_CONFIG: Record<
-  DeadlineCategory,
-  { icon: React.ComponentType<{ className?: string }>; color: string; pillCls: string }
-> = {
-  closing_soon: { icon: Calendar, color: "text-amber-700", pillCls: "bg-amber-50 border-amber-200 text-amber-800" },
-  open: { icon: BookOpen, color: "text-emerald-700", pillCls: "bg-emerald-50 border-emerald-200 text-emerald-800" },
-  opening_soon: { icon: Zap, color: "text-sky-700", pillCls: "bg-sky-50 border-sky-200 text-sky-800" },
-  tba: { icon: Calendar, color: "text-slate-600", pillCls: "bg-slate-50 border-slate-200 text-slate-700" },
-  closed: { icon: CheckCircle2, color: "text-slate-500", pillCls: "bg-slate-50 border-slate-200 text-slate-600" },
+const STATUS_DOT: Record<StatusFilter, string> = {
+  all: "bg-[var(--foreground)]",
+  closing_soon: "bg-[var(--status-soon)]",
+  open: "bg-[var(--status-open)]",
+  opening_soon: "bg-[var(--info)]",
+  tba: "bg-[var(--status-closed)]",
+  closed: "bg-[var(--border-strong)]",
 };
+
+const FEE_LABEL: Record<string, string> = { free: "Free (€0)", paid: "Published fee", unknown: "Fee not published" };
+const DEGREE_LABEL: Record<string, string> = { bachelor: "Bachelor", master: "Master", phd: "PhD" };
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
+const fieldClass = `min-h-11 w-full appearance-none rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] pl-3.5 pr-9 text-sm text-[var(--foreground)] transition-colors hover:border-[var(--primary)] ${focusRing}`;
 
 function roundOf(call: CallRow): string {
   const match = call.call_name.match(
@@ -85,7 +95,7 @@ function roundOf(call: CallRow): string {
 }
 
 function formatSyncTimestamp(value: string | null | undefined): string {
-  if (!value || !Number.isFinite(Date.parse(value))) return "Not recorded";
+  if (!value || !Number.isFinite(Date.parse(value))) return "not recorded";
   return (
     new Intl.DateTimeFormat("en-GB", {
       dateStyle: "medium",
@@ -106,35 +116,26 @@ function SelectField({
   onChange: (value: string) => void;
   children: ReactNode;
 }) {
+  const id = useId();
   return (
-    <div className="relative">
-      <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#4B5563]">
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--muted-foreground)]">
         {label}
       </label>
       <div className="relative">
-        <select
-          aria-label={label}
-          className={fieldClass}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        >
+        <select id={id} className={fieldClass} value={value} onChange={(event) => onChange(event.target.value)}>
           {children}
         </select>
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4B5563]" />
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]"
+        />
       </div>
     </div>
   );
 }
 
-function SectionCallsGrid({
-  calls,
-  grouped,
-  now,
-}: {
-  calls: CallRow[];
-  grouped: boolean;
-  now: Date;
-}) {
+function CallsGrid({ calls, grouped, now }: { calls: CallRow[]; grouped: boolean; now: Date }) {
   if (!grouped) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -155,15 +156,15 @@ function SectionCallsGrid({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       {[...byUniversity.entries()].map(([slug, group]) => (
-        <div key={slug} className="space-y-4">
+        <div key={slug} className="space-y-3">
           <div className="flex items-center gap-3">
-            <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#111827]">
-              {group.name}
+            <h3 className="font-display text-base font-extrabold text-[var(--foreground)] sm:text-lg">
+              {decodeHtmlEntities(group.name)}
             </h3>
-            <div className="h-px flex-1 bg-[#111827]/10" />
-            <span className="rounded-full border border-[#111827]/12 bg-[var(--surface)] px-3 py-1 text-xs font-bold text-[#4B5563] tabular-nums">
+            <div aria-hidden="true" className="h-px flex-1 bg-[var(--border-subtle)]" />
+            <span className="text-xs font-bold tabular-nums text-[var(--muted-foreground)]">
               {group.calls.length} {group.calls.length === 1 ? "round" : "rounds"}
             </span>
           </div>
@@ -179,19 +180,37 @@ function SectionCallsGrid({
 }
 
 function Page() {
-  const { data } = useSuspenseQuery(callsQuery);
-  const { data: syncMeta, isFetching: metaFetching, refetch: refreshMeta } = useQuery(callsSyncMetaQuery);
-  const { isFetching, refetch: refreshCalls } = useQuery(callsQuery);
+  const snapshot = Route.useLoaderData();
+  const { status } = Route.useSearch();
+  const navigate = useNavigate({ from: "/deadlines" });
+  const category: StatusFilter = status ?? "all";
+
+  // Seeded from the loader so server HTML and the first client render agree.
+  const { data, isFetching, refetch: refreshCalls } = useQuery({
+    ...callsQuery,
+    initialData: snapshot.calls,
+    initialDataUpdatedAt: snapshot.renderedAt,
+  });
+  const {
+    data: syncMeta,
+    isFetching: metaFetching,
+    refetch: refreshMeta,
+  } = useQuery({
+    ...callsSyncMetaQuery,
+    initialData: snapshot.syncMeta,
+    initialDataUpdatedAt: snapshot.renderedAt,
+  });
   const { data: cmsData } = useQuery(cmsConfigQuery);
   const cms = cmsData ?? DEFAULT_CMS_CONFIG;
 
-  const [now, setNow] = useState(() => new Date());
+  // Render with the server's instant, then follow the live clock once mounted.
+  const [now, setNow] = useState(() => new Date(snapshot.renderedAt));
   useEffect(() => {
+    setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const [category, setCategory] = useState<DeadlineCategory | "all">("all");
   const [search, setSearch] = useState("");
   const [degree, setDegree] = useState("all");
   const [university, setUniversity] = useState("all");
@@ -200,7 +219,11 @@ function Page() {
   const [round, setRound] = useState("all");
   const [fee, setFee] = useState("all");
   const [groupByUni, setGroupByUni] = useState(false);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const setCategory = (next: StatusFilter) => {
+    void navigate({ search: next === "all" ? {} : { status: next }, replace: true, resetScroll: false });
+  };
 
   const allCalls = useMemo(() => {
     const custom: CallRow[] = (cms.customDeadlines || []).map((item) => ({
@@ -222,56 +245,54 @@ function Page() {
     return mergeDeadlineOverrides(data || [], custom);
   }, [cms.customDeadlines, data]);
 
+  const listedCalls = useMemo(() => allCalls.filter((call) => !call.hidden), [allCalls]);
+
   const universityOptions = useMemo(
     () =>
       [
         ...new Map(
-          allCalls.map((call) => {
+          listedCalls.map((call) => {
             const canonical = resolveCanonicalUniversitySlug(call.university_slug);
-            return [
-              canonical,
-              bySlug(canonical)?.name || call.university_name || canonical,
-            ] as const;
+            return [canonical, bySlug(canonical)?.name || call.university_name || canonical] as const;
           })
         ).entries(),
       ].sort((a, b) => a[1].localeCompare(b[1])),
-    [allCalls]
+    [listedCalls]
   );
 
   const regions = useMemo(
     () =>
       [
         ...new Set(
-          allCalls
+          listedCalls
             .map((call) => bySlug(resolveCanonicalUniversitySlug(call.university_slug))?.region)
             .filter((value): value is string => Boolean(value))
         ),
       ].sort(),
-    [allCalls]
+    [listedCalls]
   );
 
   const cities = useMemo(
     () =>
       [
         ...new Set(
-          allCalls
+          listedCalls
             .map((call) => bySlug(resolveCanonicalUniversitySlug(call.university_slug)))
             .filter((uni) => uni && (region === "all" || uni.region === region))
             .map((uni) => uni!.city)
         ),
       ].sort(),
-    [allCalls, region]
+    [listedCalls, region]
   );
 
   const rounds = useMemo(
-    () => [...new Set(allCalls.map(roundOf))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
-    [allCalls]
+    () => [...new Set(listedCalls.map(roundOf))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+    [listedCalls]
   );
 
   const matchingCalls = useMemo(
     () =>
-      allCalls.filter((call) => {
-        if (call.hidden) return false;
+      listedCalls.filter((call) => {
         const canonical = resolveCanonicalUniversitySlug(call.university_slug);
         const uni = bySlug(canonical);
         const text = [
@@ -303,10 +324,10 @@ function Page() {
         if (fee === "unknown" && Number.isFinite(parsed.numFee)) return false;
         return true;
       }),
-    [allCalls, search, university, region, city, round, degree, fee]
+    [listedCalls, search, university, region, city, round, degree, fee]
   );
 
-  const groupedByCategory = useMemo(() => {
+  const byCategory = useMemo(() => {
     const map = {} as Record<DeadlineCategory, CallRow[]>;
     for (const key of DEADLINE_CATEGORIES) {
       map[key] = sortCalls(
@@ -317,27 +338,41 @@ function Page() {
     return map;
   }, [matchingCalls, now]);
 
-  const counts = useMemo(
-    () =>
-      Object.fromEntries(DEADLINE_CATEGORIES.map((key) => [key, groupedByCategory[key].length])) as Record<
-        DeadlineCategory,
-        number
-      >,
-    [groupedByCategory]
-  );
+  // Header summary describes the whole feed, independent of the filters below it.
+  const overall = useMemo(() => {
+    const counts = Object.fromEntries(DEADLINE_CATEGORIES.map((key) => [key, 0])) as Record<DeadlineCategory, number>;
+    for (const call of listedCalls) counts[classifyDeadline(call, now)] += 1;
+    const next = sortCalls(
+      listedCalls.filter((call) => classifyDeadline(call, now) === "closing_soon"),
+      now
+    )[0];
+    return { counts, next };
+  }, [listedCalls, now]);
 
-  const visible = useMemo(
-    () => (category === "all" ? sortCalls(matchingCalls, now) : groupedByCategory[category]),
-    [matchingCalls, groupedByCategory, category, now]
-  );
+  const attributeFilters = [
+    degree !== "all" && { key: "degree", label: DEGREE_LABEL[degree] ?? degree, clear: () => setDegree("all") },
+    university !== "all" && {
+      key: "university",
+      label: universityOptions.find(([slug]) => slug === university)?.[1] ?? university,
+      clear: () => setUniversity("all"),
+    },
+    region !== "all" && {
+      key: "region",
+      label: region,
+      clear: () => {
+        setRegion("all");
+        setCity("all");
+      },
+    },
+    city !== "all" && { key: "city", label: city, clear: () => setCity("all") },
+    round !== "all" && { key: "round", label: round, clear: () => setRound("all") },
+    fee !== "all" && { key: "fee", label: FEE_LABEL[fee] ?? fee, clear: () => setFee("all") },
+  ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
 
-  const activeFilterCount =
-    [degree, university, region, city, round, fee].filter((v) => v !== "all").length +
-    (search.trim() ? 1 : 0) +
-    (category !== "all" ? 1 : 0);
+  const hasQuery = attributeFilters.length > 0 || search.trim() !== "";
+  const visibleCount = category === "all" ? matchingCalls.length : byCategory[category].length;
 
-  const busy = isFetching || metaFetching;
-  const reset = () => {
+  const resetFilters = () => {
     setSearch("");
     setDegree("all");
     setUniversity("all");
@@ -345,228 +380,161 @@ function Page() {
     setCity("all");
     setRound("all");
     setFee("all");
+  };
+  const resetAll = () => {
+    resetFilters();
     setCategory("all");
   };
 
+  const busy = isFetching || metaFetching;
   const sourceLabels: Record<string, string> = {
-    d1: "Synced D1 database",
+    d1: "Synced database",
     live: "Live intake registry",
     snapshot: "Verified bundled snapshot",
     legacy: "Registry or bundled snapshot",
   };
   const source = sourceLabels[syncMeta?.source || ""] || "Registry source";
+  const syncWarning = syncMeta?.lastAttemptStatus === "error" ? syncMeta.lastAttemptError : null;
+
+  const next = overall.next;
+  const nextDays = next ? daysLeftLabel(daysLeft(next.close_date, now)) : null;
+  const sections = category === "all" ? DEADLINE_CATEGORIES.filter((key) => byCategory[key].length > 0) : [category];
+
+  const summary: { label: string; value: number; tone: string }[] = [
+    { label: "Accepting applications", value: overall.counts.closing_soon + overall.counts.open, tone: "text-[var(--success)]" },
+    { label: `Closing within ${CLOSING_SOON_DAYS} days`, value: overall.counts.closing_soon, tone: "text-[var(--warning)]" },
+    { label: "Opening soon", value: overall.counts.opening_soon, tone: "text-[var(--info)]" },
+    { label: "Universities tracked", value: universityOptions.length, tone: "text-[var(--foreground)]" },
+  ];
 
   return (
-    <main className="min-h-screen bg-[var(--background)] text-[var(--foreground)] pb-24">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12 space-y-8">
-        {/* A. EDITORIAL HEADER (never hidden at opacity: 0) */}
-        <section className="grid overflow-hidden rounded-3xl border border-[#111827]/10 bg-[var(--surface)] shadow-sm lg:grid-cols-12">
-          <div className="flex flex-col justify-center p-6 sm:p-9 lg:col-span-7">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D96B27]/25 bg-[#D96B27]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#D96B27]">
-              <Calendar className="h-3.5 w-3.5" />
-              <span>Admission Rounds · A.Y. 2026/27</span>
-            </span>
-
-            <h1 className="mt-3.5 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111827] leading-[1.08]">
-              Italian University Application Deadlines
-            </h1>
-
-            <p className="mt-3 text-sm sm:text-base text-[#4B5563] leading-relaxed max-w-2xl">
-              Track {allCalls.length} verified application rounds across {universityOptions.length} institutions (covering{" "}
-              {universities.length} directory universities). Closing Soon countdowns start exactly 15 days before closing.
-            </p>
-
-            {/* Accurate separate metrics */}
-            <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-[#111827]/8 pt-5">
-              <div>
-                <p className="font-display text-xl sm:text-2xl font-extrabold text-amber-700 tabular-nums">
-                  {counts.closing_soon}
-                </p>
-                <p className="text-[11px] font-bold text-[#4B5563]">Closing Soon (≤15d)</p>
-              </div>
-              <div>
-                <p className="font-display text-xl sm:text-2xl font-extrabold text-emerald-700 tabular-nums">
-                  {counts.open}
-                </p>
-                <p className="text-[11px] font-bold text-[#4B5563]">Opened</p>
-              </div>
-              <div>
-                <p className="font-display text-xl sm:text-2xl font-extrabold text-[#111827] tabular-nums">
-                  {universityOptions.length}
-                </p>
-                <p className="text-[11px] font-bold text-[#4B5563]">Universities in Feed</p>
-              </div>
-              <div>
-                <p className="font-display text-xl sm:text-2xl font-extrabold text-[#111827] tabular-nums">
-                  {allCalls.length}
-                </p>
-                <p className="text-[11px] font-bold text-[#4B5563]">Application Rounds</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative min-h-[220px] lg:col-span-5 bg-[#F3F0EA]">
-            <img
-              src={EDITORIAL_IMAGES.applicationDeadlines.src}
-              srcSet={EDITORIAL_IMAGES.applicationDeadlines.srcSet}
-              sizes="(max-width: 1024px) 100vw, 480px"
-              width={EDITORIAL_IMAGES.applicationDeadlines.width}
-              height={EDITORIAL_IMAGES.applicationDeadlines.height}
-              alt={EDITORIAL_IMAGES.applicationDeadlines.alt}
-              className="h-full w-full object-cover"
-            />
-          </div>
-        </section>
-
-        {/* SYNC STATUS & TOOLS BAR */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-[#111827]/10 bg-[var(--surface)] p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--background)] border border-[#111827]/10">
-              <RotateCcw className={`h-4 w-4 text-[#4B5563] ${busy ? "animate-spin" : ""}`} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-[#111827]">
-                {allCalls.length} Application Rounds · {universityOptions.length} Universities
-              </p>
-              <p className="text-xs text-[#4B5563]">
-                {source} · Last check: {formatSyncTimestamp(syncMeta?.fetchedAt)}
-                {syncMeta?.lastAttemptStatus === "error" && syncMeta.lastAttemptError
-                  ? ` · Sync warning: ${syncMeta.lastAttemptError}`
-                  : ""}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setGroupByUni((prev) => !prev)}
-              aria-pressed={groupByUni}
-              className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-4 text-xs font-bold transition-colors cursor-pointer ${
-                groupByUni
-                  ? "border-[#111827] bg-[#111827] text-white"
-                  : "border-[#111827]/15 bg-[var(--background)] text-[#111827] hover:border-[#D96B27]"
-              }`}
+    <div className="deadlines-page pb-24">
+      <PageVideoHero routePath="/deadlines" compact headingAs="h1">
+        <dl className="grid grid-cols-2 gap-y-4 border-t border-[var(--border-subtle)] pt-5 sm:grid-cols-4 sm:divide-x sm:divide-[var(--border-subtle)]">
+          {summary.map((item, index) => (
+            <div
+              key={item.label}
+              className={`flex min-w-0 flex-col-reverse ${index > 0 ? "sm:pl-5" : ""} ${index % 2 === 1 ? "pl-4 sm:pl-5" : ""}`}
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              <span>{groupByUni ? "Grouped by University" : "Group by University"}</span>
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                void Promise.all([refreshCalls(), refreshMeta()]);
-              }}
-              className="min-h-[40px] rounded-xl border border-[#111827]/15 bg-[var(--background)] px-4 text-xs font-bold text-[#111827] hover:border-[#D96B27] disabled:opacity-50 cursor-pointer"
+              <dt className="mt-1.5 text-xs font-semibold leading-snug text-[var(--muted-foreground)]">{item.label}</dt>
+              <dd className={`font-display text-2xl font-extrabold tabular-nums leading-none sm:text-[1.75rem] ${item.tone}`}>
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {next && nextDays && (
+          <p className="mt-4 text-sm leading-relaxed text-[var(--muted-foreground)]">
+            <span className="font-bold text-[var(--foreground)]">Next to close:</span>{" "}
+            <Link
+              to="/deadlines"
+              search={category === "all" ? {} : { status: "closing_soon" }}
+              hash={callAnchorId(next.id)}
+              className={`font-semibold text-[var(--primary-text)] underline-offset-4 hover:underline ${focusRing}`}
             >
-              {busy ? "Updating…" : "Refresh"}
-            </button>
-          </div>
-        </section>
-
-        {/* B. 15-DAY CLOSING SOON COUNTDOWN */}
-        {groupedByCategory.closing_soon.length > 0 && (
-          <DeadlineCountdownCard calls={groupedByCategory.closing_soon} hideAllLink />
+              {decodeHtmlEntities(
+                bySlug(resolveCanonicalUniversitySlug(next.university_slug))?.name || next.university_name || next.university_slug
+              )}{" "}
+              · {decodeHtmlEntities(next.call_name)}
+            </Link>{" "}
+            — {nextDays}, {formatDeadlineDate(next.close_date)}
+            {isRomeEndOfDay(next.close_date) ? " at 23:59 Rome time" : ""}.
+          </p>
         )}
+      </PageVideoHero>
 
-        {/* C. FIVE-STATE NAVIGATION & FILTERS */}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {/* FILTERS — directly under the header */}
         <section
           aria-label="Deadline filters"
-          className="rounded-2xl border border-[#111827]/10 bg-[var(--surface)] p-4 sm:p-6 space-y-5"
+          className="space-y-3.5 border-b border-[var(--border-subtle)] py-4 sm:py-5"
         >
-          {/* 5 Status Tabs + Explore All (mobile-safe grid, zero clipped labels) */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
-            {(["all", ...DEADLINE_CATEGORIES] as const).map((key) => {
+          <div
+            role="group"
+            aria-label="Filter by application status"
+            className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [scrollbar-width:none]"
+          >
+            {STATUS_VALUES.map((key) => {
               const active = category === key;
-              const count = key === "all" ? matchingCalls.length : counts[key];
-              const config = key === "all" ? { icon: LayoutGrid, color: "text-[#111827]" } : CATEGORY_CONFIG[key];
-              const Icon = config.icon;
-              const label = key === "all" ? "All Rounds" : DEADLINE_CATEGORY_LABEL[key];
-
+              const count = key === "all" ? matchingCalls.length : byCategory[key].length;
+              const label = key === "all" ? "All rounds" : DEADLINE_CATEGORY_LABEL[key];
               return (
                 <button
                   key={key}
                   type="button"
                   aria-pressed={active}
                   onClick={() => setCategory(key)}
-                  className={`flex min-h-[42px] lg:flex-1 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors ${focusRing} ${
                     active
-                      ? "border-[#111827] bg-[#111827] text-white"
-                      : "border-[#111827]/10 bg-[var(--background)] text-[#111827] hover:border-[#D96B27]/50"
+                      ? "border-[var(--foreground)] bg-[var(--foreground)] text-white"
+                      : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--primary)]"
                   }`}
                 >
-                  <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-white" : config.color}`} />
-                    <span className="truncate">{label}</span>
-                  </span>
+                  <span aria-hidden="true" className={`h-2 w-2 rounded-full ${active && key === "all" ? "bg-white" : STATUS_DOT[key]}`} />
+                  <span className="whitespace-nowrap">{label}</span>
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums ${
-                      active ? "bg-white/20 text-white" : "bg-[#111827]/8 text-[#111827]"
+                    className={`min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs tabular-nums ${
+                      active ? "bg-white/20 text-white" : "bg-[var(--surface-subtle)] text-[var(--foreground)]"
                     }`}
                   >
                     {count}
+                    <span className="sr-only"> {count === 1 ? "round" : "rounds"}</span>
                   </span>
                 </button>
               );
             })}
           </div>
 
-          {/* Search + Mobile Filter Toggle */}
-          <div className="flex items-center gap-2.5">
-            <div className="relative flex-1 min-w-0">
+          <div className="flex items-stretch gap-2.5">
+            <div className="relative min-w-0 flex-1">
               <label htmlFor="deadlines-search" className="sr-only">
-                Search universities, programmes, cities, or rounds
+                Search universities, programmes, cities or regions
               </label>
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#D96B27]" />
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]"
+              />
               <input
                 id="deadlines-search"
                 type="search"
-                className="min-h-[44px] w-full rounded-xl border border-[#111827]/12 bg-[var(--background)] pl-10 pr-4 text-sm text-[#111827] placeholder:text-[#6B7280] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96B27]/40"
+                className={`min-h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] pl-10 pr-4 text-sm text-[var(--foreground)] placeholder:text-[var(--subtle-foreground)] transition-colors hover:border-[var(--primary)] ${focusRing}`}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search university, call name, city, or region…"
+                placeholder="Search university, call, city or region"
               />
             </div>
-
             <button
               type="button"
-              onClick={() => setMobileFiltersOpen((prev) => !prev)}
-              aria-expanded={mobileFiltersOpen}
-              className="inline-flex md:hidden min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#111827]/15 bg-[var(--background)] px-3.5 text-xs font-bold text-[#111827]"
+              onClick={() => setFiltersOpen((prev) => !prev)}
+              aria-expanded={filtersOpen}
+              aria-controls="deadline-attribute-filters"
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-sm font-bold text-[var(--foreground)] hover:border-[var(--primary)] lg:hidden ${focusRing}`}
             >
-              <Filter className="h-3.5 w-3.5 text-[#D96B27]" />
-              <span>{mobileFiltersOpen ? "Hide" : "Filters"}</span>
+              <Filter aria-hidden="true" className="h-4 w-4" />
+              <span>Filters</span>
+              {attributeFilters.length > 0 && (
+                <span className="rounded-full bg-[var(--primary-text)] px-1.5 text-xs tabular-nums text-white">
+                  {attributeFilters.length}
+                </span>
+              )}
             </button>
-
-            {activeFilterCount > 0 && (
-              <button
-                type="button"
-                onClick={reset}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-[#D96B27]/30 bg-[#D96B27]/10 px-3.5 text-xs font-bold text-[#D96B27] hover:bg-[#D96B27]/20 cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-                <span>Reset</span>
-              </button>
-            )}
           </div>
 
-          {/* Attribute Selectors */}
           <div
-            className={`${
-              mobileFiltersOpen ? "grid" : "hidden md:grid"
-            } grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6`}
+            id="deadline-attribute-filters"
+            className={`${filtersOpen ? "grid" : "hidden"} grid-cols-2 gap-3 sm:grid-cols-3 lg:grid lg:grid-cols-6`}
           >
             <SelectField label="Degree" value={degree} onChange={setDegree}>
-              <option value="all">All Degrees</option>
+              <option value="all">All degrees</option>
               <option value="bachelor">Bachelor</option>
               <option value="master">Master</option>
               <option value="phd">PhD</option>
             </SelectField>
             <SelectField label="University" value={university} onChange={setUniversity}>
-              <option value="all">All Universities ({universityOptions.length})</option>
+              <option value="all">All ({universityOptions.length})</option>
               {universityOptions.map(([slug, name]) => (
                 <option key={slug} value={slug}>
-                  {name}
+                  {decodeHtmlEntities(name)}
                 </option>
               ))}
             </SelectField>
@@ -578,7 +546,7 @@ function Page() {
                 setCity("all");
               }}
             >
-              <option value="all">All Regions</option>
+              <option value="all">All regions</option>
               {regions.map((v) => (
                 <option key={v} value={v}>
                   {v}
@@ -586,7 +554,7 @@ function Page() {
               ))}
             </SelectField>
             <SelectField label="City" value={city} onChange={setCity}>
-              <option value="all">All Cities</option>
+              <option value="all">All cities</option>
               {cities.map((v) => (
                 <option key={v} value={v}>
                   {v}
@@ -594,60 +562,201 @@ function Page() {
               ))}
             </SelectField>
             <SelectField label="Round" value={round} onChange={setRound}>
-              <option value="all">All Rounds</option>
+              <option value="all">All rounds</option>
               {rounds.map((v) => (
                 <option key={v} value={v}>
                   {v}
                 </option>
               ))}
             </SelectField>
-            <SelectField label="Application Fee" value={fee} onChange={setFee}>
-              <option value="all">Any Fee</option>
+            <SelectField label="Application fee" value={fee} onChange={setFee}>
+              <option value="all">Any fee</option>
               <option value="free">Free (€0)</option>
-              <option value="paid">Published Fee</option>
-              <option value="unknown">Not Published</option>
+              <option value="paid">Published fee</option>
+              <option value="unknown">Not published</option>
             </SelectField>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#111827]/8 pt-3 text-xs text-[#4B5563]">
-            <span>
-              {category === "all"
-                ? "Showing all five categories sorted by urgency (Closing Soon → Opened → Opening Soon → TBA → Ended)."
-                : SECTION_DESCRIPTIONS[category]}
-            </span>
-            <span className="font-bold text-[#111827] tabular-nums">
-              {visible.length} {visible.length === 1 ? "round" : "rounds"} shown
-            </span>
-          </div>
-        </section>
-
-        {/* D & E. APPLICATION ROUND CARDS OR EMPTY STATE */}
-        <section aria-label="Deadline results">
-          {visible.length === 0 ? (
-            <div className="rounded-3xl border border-[#111827]/10 bg-[var(--surface)] p-10 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#D96B27]/10 text-[#D96B27]">
-                <Search className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 font-display text-xl font-extrabold text-[#111827]">
-                No matching application rounds found
-              </h2>
-              <p className="mt-2 mx-auto max-w-md text-sm text-[#4B5563]">
-                Try clearing your search query or switching to &ldquo;All Rounds&rdquo; to view every tracked deadline.
-              </p>
+          {(attributeFilters.length > 0 || search.trim()) && (
+            <div className="flex flex-wrap items-center gap-2" aria-label="Active filters" role="group">
+              {search.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] ${focusRing}`}
+                >
+                  “{search.trim()}”
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span className="sr-only">Remove search</span>
+                </button>
+              )}
+              {attributeFilters.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={item.clear}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] ${focusRing}`}
+                >
+                  {decodeHtmlEntities(item.label)}
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span className="sr-only">Remove filter</span>
+                </button>
+              ))}
               <button
                 type="button"
-                onClick={reset}
-                className="luxury-primary-cta mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white cursor-pointer"
+                onClick={resetFilters}
+                className={`inline-flex min-h-9 items-center rounded-full px-2 text-xs font-bold text-[var(--primary-text)] underline-offset-4 hover:underline ${focusRing}`}
               >
-                <X className="h-4 w-4" />
-                <span>Reset All Filters</span>
+                Clear all
               </button>
             </div>
-          ) : (
-            <SectionCallsGrid calls={visible} grouped={groupByUni} now={now} />
           )}
         </section>
+
+        {/* RESULTS TOOLBAR */}
+        <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-[var(--muted-foreground)]" aria-live="polite">
+            <span className="font-bold tabular-nums text-[var(--foreground)]">
+              {visibleCount} {visibleCount === 1 ? "round" : "rounds"}
+            </span>{" "}
+            {category === "all" ? "sorted by urgency" : `· ${DEADLINE_CATEGORY_LABEL[category]}`}
+            <span className="hidden sm:inline">
+              {" "}
+              · {source}, checked {formatSyncTimestamp(syncMeta?.fetchedAt)}
+            </span>
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setGroupByUni((prev) => !prev)}
+              aria-pressed={groupByUni}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-bold transition-colors ${focusRing} ${
+                groupByUni
+                  ? "border-[var(--foreground)] bg-[var(--foreground)] text-white"
+                  : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--primary)]"
+              }`}
+            >
+              <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />
+              Group by university
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                void Promise.all([refreshCalls(), refreshMeta()]);
+              }}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-xs font-bold text-[var(--foreground)] hover:border-[var(--primary)] disabled:cursor-wait disabled:opacity-60 ${focusRing}`}
+            >
+              <RotateCcw aria-hidden="true" className={`h-3.5 w-3.5 ${busy ? "motion-safe:animate-spin" : ""}`} />
+              {busy ? "Updating…" : "Refresh"}
+            </button>
+          </div>
+          <p className="text-xs text-[var(--muted-foreground)] sm:hidden">
+            {source}, checked {formatSyncTimestamp(syncMeta?.fetchedAt)}
+          </p>
+        </div>
+
+        {syncWarning && (
+          <p role="note" className="mb-4 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-soon-soft)] px-4 py-3 text-xs font-semibold text-[#92400E]">
+            The latest sync attempt reported a problem ({syncWarning}). Dates below are from the last successful check; confirm on the university portal.
+          </p>
+        )}
+
+        {/* RESULTS */}
+        <div aria-label="Deadline results" role="region">
+          {listedCalls.length === 0 ? (
+            <EmptyState
+              title="Deadline data is unavailable right now"
+              body="We could not load any application rounds. Try refreshing, or check university pages directly in the meantime."
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  void Promise.all([refreshCalls(), refreshMeta()]);
+                }}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--foreground)] px-5 text-sm font-bold text-white hover:bg-[var(--primary-hover)] ${focusRing}`}
+              >
+                <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                Try again
+              </button>
+              <Link
+                to="/universities"
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-strong)] px-5 text-sm font-bold text-[var(--foreground)] hover:border-[var(--primary)] ${focusRing}`}
+              >
+                Browse universities
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </EmptyState>
+          ) : visibleCount === 0 ? (
+            <EmptyState
+              title={
+                category === "all"
+                  ? "No rounds match these filters"
+                  : `No ${DEADLINE_CATEGORY_LABEL[category].toLowerCase()} rounds${hasQuery ? " match these filters" : " right now"}`
+              }
+              body={
+                category !== "all" && matchingCalls.length > 0
+                  ? `${matchingCalls.length} ${matchingCalls.length === 1 ? "round matches" : "rounds match"} in other statuses.`
+                  : "Try a broader search or remove a filter."
+              }
+            >
+              {category !== "all" && matchingCalls.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCategory("all")}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--foreground)] px-5 text-sm font-bold text-white hover:bg-[var(--primary-hover)] ${focusRing}`}
+                >
+                  Show all statuses
+                </button>
+              )}
+              {hasQuery && (
+                <button
+                  type="button"
+                  onClick={category !== "all" && matchingCalls.length > 0 ? resetFilters : resetAll}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-strong)] px-5 text-sm font-bold text-[var(--foreground)] hover:border-[var(--primary)] ${focusRing}`}
+                >
+                  <X aria-hidden="true" className="h-4 w-4" />
+                  Clear filters
+                </button>
+              )}
+            </EmptyState>
+          ) : (
+            <div className="space-y-10">
+              {sections.map((key) => (
+                <section key={key} aria-labelledby={`deadlines-${key}`}>
+                  <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h2
+                      id={`deadlines-${key}`}
+                      className="flex items-center gap-2.5 font-display text-lg font-extrabold text-[var(--foreground)] sm:text-xl"
+                    >
+                      <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[key]}`} />
+                      {DEADLINE_CATEGORY_LABEL[key]}
+                      <span className="text-sm font-bold tabular-nums text-[var(--muted-foreground)]">
+                        {byCategory[key].length}
+                      </span>
+                    </h2>
+                    <p className="text-sm text-[var(--muted-foreground)]">{SECTION_DESCRIPTIONS[key]}</p>
+                  </div>
+                  <CallsGrid calls={byCategory[key]} grouped={groupByUni} now={now} />
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
-    </main>
+    </div>
+  );
+}
+
+function EmptyState({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-12 text-center">
+      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary-text)]">
+        <Search aria-hidden="true" className="h-5 w-5" />
+      </div>
+      <h2 className="mt-4 font-display text-lg font-extrabold text-[var(--foreground)]">{title}</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm text-[var(--muted-foreground)]">{body}</p>
+      {children && <div className="mt-6 flex flex-wrap items-center justify-center gap-3">{children}</div>}
+    </div>
   );
 }
