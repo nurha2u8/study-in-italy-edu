@@ -1173,6 +1173,219 @@
   }
 }
 
+/* T19 University detail vignette: abstract CSS 3D Italian academic architecture (CampusVignette3D.tsx).
+   Scene sizes are em, scaled to the frame width. Light comes from the back left. */
+/* margin-bottom only: the inline and top margins come from the utility classes at the call site */
+.campus-vignette {
+  margin-bottom: 0;
+}
+.campus-vignette__frame {
+  container-type: inline-size;
+  aspect-ratio: 5 / 4;
+  display: grid;
+  place-items: center;
+  perspective: 1500px;
+  perspective-origin: 50% 10%;
+}
+.campus-vignette__tilt {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-editorial, ease-out);
+}
+.campus-vignette__scene {
+  position: relative;
+  width: 32em;
+  height: 20em;
+  font-size: 2.25cqi;
+  transform-style: preserve-3d;
+  transform: translateY(3.6em) rotateX(57deg) rotateZ(26deg);
+}
+.campus-vignette__volume,
+.campus-vignette__ground {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.campus-vignette__ground {
+  inset: 0;
+  transform: translateZ(0.9em);
+}
+.campus-vignette__face,
+.campus-vignette__shadow,
+.campus-vignette__court,
+.campus-vignette__cypress {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+}
+.campus-vignette__face {
+  --shade: 0;
+  overflow: hidden;
+  background: #e9d8b9;
+}
+.campus-vignette__face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(52 32 14 / var(--shade));
+  pointer-events: none;
+}
+.campus-vignette__face--top {
+  width: 100%;
+  height: 100%;
+}
+.campus-vignette__face--front {
+  --shade: 0.03;
+}
+.campus-vignette__face--right {
+  --shade: 0.17;
+}
+.campus-vignette__elevation {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+.campus-vignette__elevation svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.campus-vignette__plaster {
+  fill: #ead9bb;
+}
+.campus-vignette__cornice {
+  fill: #f6ecd9;
+}
+.campus-vignette__base {
+  fill: #d9c6a3;
+}
+.campus-vignette__window {
+  fill: #6d6152;
+}
+.campus-vignette__opening {
+  fill: #806c54;
+}
+
+/* travertine plinth */
+.campus-vignette__plinth .campus-vignette__face {
+  background: linear-gradient(180deg, #e3d7c2, #d5c6ab);
+}
+.campus-vignette__plinth .campus-vignette__face--top {
+  background:
+    radial-gradient(ellipse 50% 45% at 25% 25%, rgb(255 255 255 / 0.55), transparent 70%),
+    radial-gradient(ellipse 2.5% 1% at 72% 82%, rgb(150 118 78 / 0.2), transparent),
+    radial-gradient(ellipse 2% 0.9% at 12% 70%, rgb(150 118 78 / 0.18), transparent),
+    linear-gradient(176deg, transparent 0 40%, rgb(165 135 95 / 0.06) 41% 42.5%, transparent 43.5% 78%, rgb(165 135 95 / 0.06) 79% 80%, transparent 81%),
+    linear-gradient(155deg, #f7f2e8, #eae0cd);
+}
+.campus-vignette__court {
+  left: 8.4em;
+  top: 7.8em;
+  width: 17em;
+  height: 9.6em;
+  border-radius: 0.2em;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 0.45em), #e9dfcc calc(50% - 0.45em) calc(50% + 0.45em), transparent calc(50% + 0.45em)),
+    linear-gradient(180deg, transparent calc(50% - 0.45em), #e9dfcc calc(50% - 0.45em) calc(50% + 0.45em), transparent calc(50% + 0.45em)),
+    radial-gradient(ellipse 70% 70% at 35% 30%, #a3ad86, #8a9670);
+  box-shadow: 0 0 0 0.35em #e6dbc6;
+  transform: translateZ(0.02em);
+}
+
+/* plastered wings and tower with terracotta roofs */
+.campus-vignette__roof {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.12), transparent 40%),
+    repeating-linear-gradient(90deg, #b8693f 0 0.34em, #9f5634 0.34em 0.42em);
+  box-shadow: inset 0 0 0 0.22em #efe2cb;
+}
+.campus-vignette__tower .campus-vignette__face--top,
+.campus-vignette__tower-cap .campus-vignette__face {
+  background: #efe2cb;
+}
+.campus-vignette__tower-cap .campus-vignette__face--top {
+  background: linear-gradient(135deg, #c27349, #9a5232);
+}
+.campus-vignette__well .campus-vignette__face {
+  background: #e7dcc8;
+}
+.campus-vignette__well .campus-vignette__face--top {
+  background: radial-gradient(circle, #6f7f86 0 45%, #e7dcc8 46%);
+}
+
+/* cypresses stand upright and turn to face the camera */
+.campus-vignette__cypress {
+  border-radius: 50% 50% 42% 42% / 72% 72% 28% 28%;
+  background: radial-gradient(ellipse 60% 55% at 38% 40%, #5f7454, #34442f 70%, #283524);
+  transform-origin: 50% 100%;
+  transform: rotateZ(-26deg) rotateX(-90deg);
+}
+
+/* soft contact shadows, cast towards the front right */
+.campus-vignette__shadow {
+  border-radius: 0.6em;
+  background: rgb(70 45 20 / 0.24);
+  filter: blur(0.45em);
+  transform: translateZ(0.04em);
+}
+.campus-vignette__shadow--plinth {
+  left: 1.5em;
+  top: 2em;
+  width: 32em;
+  height: 20em;
+  background: rgb(60 40 20 / 0.2);
+  filter: blur(1.2em);
+  transform: translateZ(-1.2em);
+}
+.campus-vignette__shadow--wing-a {
+  left: 4em;
+  top: 6.4em;
+  width: 19.4em;
+  height: 2.2em;
+}
+.campus-vignette__shadow--wing-b {
+  left: 7.4em;
+  top: 7.6em;
+  width: 2.4em;
+  height: 10em;
+}
+.campus-vignette__shadow--tower {
+  left: 26.2em;
+  top: 4.4em;
+  width: 2.6em;
+  height: 6.4em;
+  border-radius: 50%;
+  background: rgb(70 45 20 / 0.16);
+  filter: blur(0.6em);
+  transform: translateZ(0.04em) skewX(-30deg);
+}
+.campus-vignette__shadow--cypress {
+  height: 0.9em;
+  border-radius: 50%;
+  transform: translateZ(0.04em) rotateZ(28deg);
+  transform-origin: 0 50%;
+}
+.campus-vignette__caption {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted-foreground, #4b5563);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campus-vignette__tilt {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page-header__rise {
     animation: page-header-rise 520ms var(--ease-editorial) both;

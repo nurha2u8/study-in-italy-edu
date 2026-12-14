@@ -9,7 +9,8 @@ import {
   formatCgpaDisplay,
   formatEnglishDisplay,
 } from "@/data/universities";
-import { getUniversityImage } from "@/data/university-images";
+import { getUniversityImage, UNIVERSITY_IMAGES } from "@/data/university-images";
+import { CampusVignette3D } from "@/components/CampusVignette3D";
 import { callsQuery } from "@/lib/calls";
 import { sortCalls, getLiveUniversityFee, resolveCanonicalUniversitySlug } from "@/lib/deadlines";
 import { CallCard } from "@/components/CallCard";
@@ -334,43 +335,53 @@ function UniversityDossierPage() {
         {/* B & C. OVERVIEW & QUICK FACTS */}
         <section id="overview" className="scroll-mt-28 grid gap-6 lg:grid-cols-12">
           <div className="rounded-2xl border border-[#111827]/10 bg-[var(--surface)] p-6 sm:p-8 lg:col-span-8">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#D96B27]">
-              Institution Overview
-            </span>
-            <h2 className="mt-1 font-display text-2xl font-extrabold text-[#111827]">
-              Academic Profile &amp; Verified Facts
-            </h2>
+            <div className="xl:grid xl:grid-cols-12 xl:items-center xl:gap-8">
+              <div className="xl:col-span-7">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#D96B27]">
+                Institution Overview
+              </span>
+              <h2 className="mt-1 font-display text-2xl font-extrabold text-[#111827]">
+                Academic Profile &amp; Verified Facts
+              </h2>
 
-            <dl className="mt-6 grid gap-4 sm:grid-cols-2 border-t border-[#111827]/8 pt-5 text-sm">
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Institution Type</dt>
-                <dd className="mt-1 font-semibold text-[#111827]">Italian Public State University</dd>
+              <dl className="mt-6 grid gap-4 sm:grid-cols-2 border-t border-[#111827]/8 pt-5 text-sm">
+                <div>
+                  <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Institution Type</dt>
+                  <dd className="mt-1 font-semibold text-[#111827]">Italian Public State University</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Location</dt>
+                  <dd className="mt-1 font-semibold text-[#111827]">
+                    {u.city}, {u.region}, Italy
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Study Levels Listed</dt>
+                  <dd className="mt-1 font-semibold text-[#111827]">
+                    {studyLevels.length > 0 ? studyLevels.join(" · ") : "Check official portal"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Application Fee</dt>
+                  <dd className="mt-1 font-semibold text-[#111827]">{feeInfo.label}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Master&apos;s CGPA Cutoff</dt>
+                  <dd className="mt-1 font-semibold text-[#111827]">{formatCgpaDisplay(u.cgpa)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Language Proof</dt>
+                  <dd className="mt-1 font-semibold text-[#111827]">{formatEnglishDisplay(u.english)}</dd>
+                </div>
+              </dl>
               </div>
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Location</dt>
-                <dd className="mt-1 font-semibold text-[#111827]">
-                  {u.city}, {u.region}, Italy
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Study Levels Listed</dt>
-                <dd className="mt-1 font-semibold text-[#111827]">
-                  {studyLevels.length > 0 ? studyLevels.join(" · ") : "Check official portal"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Application Fee</dt>
-                <dd className="mt-1 font-semibold text-[#111827]">{feeInfo.label}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Master&apos;s CGPA Cutoff</dt>
-                <dd className="mt-1 font-semibold text-[#111827]">{formatCgpaDisplay(u.cgpa)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wide text-[#4B5563]">Language Proof</dt>
-                <dd className="mt-1 font-semibold text-[#111827]">{formatEnglishDisplay(u.english)}</dd>
-              </div>
-            </dl>
+              {/* T19: shared editorial vignette (an illustration, captioned as such; no university-specific architecture) */}
+              <CampusVignette3D
+                universityName={u.name}
+                photoCaption={UNIVERSITY_IMAGES[u.slug]?.caption}
+                className="mx-auto mt-6 w-full max-w-[22rem] xl:col-span-5 xl:mt-0 xl:max-w-none"
+              />
+            </div>
           </div>
 
           {/* Official Links Card */}
