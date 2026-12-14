@@ -12,10 +12,11 @@ import { allSubjects, universities } from "@/data/universities";
 import scholarships from "@/data/scholarships.json";
 import { UNIVERSITY_IMAGES } from "@/data/university-images";
 import { guides } from "@/data/guides";
-import { callsQuery } from "@/lib/calls";
+import { callsQuery, deadlineProvenanceQuery } from "@/lib/calls";
 import { cmsConfigQuery, DEFAULT_CMS_CONFIG } from "@/lib/cms-store";
 import { classifyDeadline, sortCalls, getLiveUniversityFee } from "@/lib/deadlines";
 import { CallCard } from "@/components/CallCard";
+import { DeadlineSourceNote } from "@/components/DeadlineSourceNote";
 import { HomeFaq, StudyLevels } from "@/components/HomeExtras";
 import { MapPin, ArrowRight, Zap, Search, Wallet, BookOpen } from "@/components/Icons";
 
@@ -44,7 +45,14 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(callsQuery),
+  // The provenance is returned from the loader so the first client render matches the server HTML.
+  loader: async ({ context }) => {
+    const [, provenance] = await Promise.all([
+      context.queryClient.ensureQueryData(callsQuery),
+      context.queryClient.ensureQueryData(deadlineProvenanceQuery),
+    ]);
+    return { provenance, renderedAt: Date.now() };
+  },
   component: Index,
 });
 
@@ -177,6 +185,12 @@ const TOOLS = [
 
 function Index() {
   const { data } = useSuspenseQuery(callsQuery);
+  const loaded = Route.useLoaderData();
+  const { data: provenance } = useQuery({
+    ...deadlineProvenanceQuery,
+    initialData: loaded.provenance,
+    initialDataUpdatedAt: loaded.renderedAt,
+  });
   const { data: cmsData } = useQuery(cmsConfigQuery);
   const cms = cmsData ?? DEFAULT_CMS_CONFIG;
 
@@ -325,6 +339,7 @@ function Index() {
               </ScrollStaggerItem>
             ))}
           </ScrollStaggerGroup>
+          <DeadlineSourceNote provenance={provenance} calls={data} now={new Date(loaded.renderedAt)} className="mt-6" />
         </PageContainer>
       </PageSection>
 

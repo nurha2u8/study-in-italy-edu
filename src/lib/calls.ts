@@ -2,38 +2,53 @@ import { createServerFn } from "@tanstack/react-start";
 import { queryOptions } from "@tanstack/react-query";
 import fallbackCalls from "@/data/calls.json";
 import type { CallRow } from "./deadlines";
-import { getCallsSyncMeta as legacySyncMeta, getLiveCallData } from "./aws-sync";
+import { getLiveCallData } from "./aws-sync";
 import { getRuntimeDb } from "./d1-runtime";
-import { readDeadlinesSnapshot, rowToCallRow } from "./deadlines-store";
+import { readDeadlinesSnapshot, rowToCallRow, type DeadlinesSnapshot } from "./deadlines-store";
+import {
+  bundledFallbackProvenance,
+  databaseProvenance,
+  liveSourceProvenance,
+  type DeadlineProvenance,
+} from "./deadline-provenance";
 
-/** Synced D1 rows first; the legacy live read only until the first sync lands. */
-export const listCalls = createServerFn({ method: "GET" }).handler(async (): Promise<CallRow[]> => {
+export interface DeadlineFeed {
+  calls: CallRow[];
+  provenance: DeadlineProvenance;
+}
+
+/**
+ * One read decides both the rows and their provenance, so the disclosure always describes the rows
+ * on screen: synced D1 rows first; the live source read only until the first sync lands; the
+ * bundled snapshot when neither is available.
+ */
+export async function loadDeadlineFeed(): Promise<DeadlineFeed> {
   const db = getRuntimeDb();
-  if (db) {
-    const snapshot = await readDeadlinesSnapshot(db);
-    if (snapshot.rows.length > 0) return snapshot.rows.map((row) => rowToCallRow(row));
+  const snapshot: DeadlinesSnapshot | null = db ? await readDeadlinesSnapshot(db) : null;
+  if (snapshot && snapshot.rows.length > 0) {
+    return {
+      calls: snapshot.rows.map((row) => rowToCallRow(row)),
+      provenance: databaseProvenance(snapshot.lastSuccess, snapshot.lastAttempt),
+    };
   }
   const live = await getLiveCallData(false);
-  return live.calls.length > 0 ? live.calls : (fallbackCalls as CallRow[]);
+  if (live.source === "live" && live.calls.length > 0) {
+    // fetchedAt is the real read time only for a live read (the snapshot path stamps "now").
+    return { calls: live.calls, provenance: liveSourceProvenance(live.fetchedAt, snapshot?.lastSuccess ?? null, snapshot?.lastAttempt ?? null) };
+  }
+  return {
+    calls: live.calls.length > 0 ? live.calls : (fallbackCalls as CallRow[]),
+    provenance: bundledFallbackProvenance(snapshot?.lastSuccess ?? null, snapshot?.lastAttempt ?? null),
+  };
+}
+
+export const listCalls = createServerFn({ method: "GET" }).handler(async (): Promise<CallRow[]> => {
+  return (await loadDeadlineFeed()).calls;
 });
 
-export const getDeadlinesSyncMeta = createServerFn({ method: "GET" }).handler(async () => {
-  const db = getRuntimeDb();
-  if (db) {
-    const snapshot = await readDeadlinesSnapshot(db);
-    if (snapshot.lastSuccess) {
-      return {
-        fetchedAt: snapshot.lastSuccess.synced_at,
-        source: "d1" as const,
-        count: snapshot.lastSuccess.calls_count,
-        universities: snapshot.lastSuccess.universities_count,
-        lastAttemptStatus: snapshot.lastAttempt?.status ?? null,
-        lastAttemptError: snapshot.lastAttempt?.status === "error" ? snapshot.lastAttempt.error_message : null,
-      };
-    }
-  }
-  const legacy = await legacySyncMeta();
-  return { ...legacy, universities: null, lastAttemptStatus: null, lastAttemptError: null };
+/** Where the rows from listCalls came from and when they were last synced or read. */
+export const getDeadlineProvenance = createServerFn({ method: "GET" }).handler(async (): Promise<DeadlineProvenance> => {
+  return (await loadDeadlineFeed()).provenance;
 });
 
 const FIVE_MINUTES = 1000 * 60 * 5;
@@ -45,7 +60,7 @@ export const callsQuery = queryOptions({
       const res = await listCalls();
       return res && res.length > 0 ? res : (fallbackCalls as CallRow[]);
     } catch (err) {
-      console.warn("callsQuery: live sync failed, using verified local fallback:", err);
+      console.warn("callsQuery: deadline feed failed, using the bundled fallback snapshot:", err);
       return fallbackCalls as CallRow[];
     }
   },
@@ -55,12 +70,13 @@ export const callsQuery = queryOptions({
   refetchInterval: FIVE_MINUTES,
 });
 
-export const callsSyncMetaQuery = queryOptions({
-  queryKey: ["calls-sync-meta"],
-  queryFn: async () => {
+export const deadlineProvenanceQuery = queryOptions({
+  queryKey: ["calls-provenance"],
+  queryFn: async (): Promise<DeadlineProvenance | null> => {
     try {
-      return await getDeadlinesSyncMeta();
+      return await getDeadlineProvenance();
     } catch {
+      // Unknown, not invented: the disclosure says the status could not be loaded.
       return null;
     }
   },

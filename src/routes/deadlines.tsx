@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
-import { callsQuery, callsSyncMetaQuery } from "@/lib/calls";
+import { callsQuery, deadlineProvenanceQuery } from "@/lib/calls";
+import { DeadlineSourceNote } from "@/components/DeadlineSourceNote";
 import { mergeDeadlineOverrides } from "@/lib/deadlines-merge";
 import { cmsConfigQuery, DEFAULT_CMS_CONFIG } from "@/lib/cms-store";
 import {
@@ -53,11 +54,11 @@ export const Route = createFileRoute("/deadlines")({
   // The loader's result is serialised into the SSR payload, so the first client render
   // uses exactly the rows, sync status and instant the server rendered with.
   loader: async ({ context }) => {
-    const [calls, syncMeta] = await Promise.all([
+    const [calls, provenance] = await Promise.all([
       context.queryClient.ensureQueryData(callsQuery),
-      context.queryClient.ensureQueryData(callsSyncMetaQuery),
+      context.queryClient.ensureQueryData(deadlineProvenanceQuery),
     ]);
-    return { calls, syncMeta, renderedAt: Date.now() };
+    return { calls, provenance, renderedAt: Date.now() };
   },
   component: Page,
 });
@@ -94,17 +95,6 @@ function roundOf(call: CallRow): string {
     /(?:round|call|phase|intake|session)\s*(\d+)|\b(\d+)(?:st|nd|rd|th)\s*(?:round|call)/i
   );
   return match ? "Round " + (match[1] || match[2]) : "Unspecified";
-}
-
-function formatSyncTimestamp(value: string | null | undefined): string {
-  if (!value || !Number.isFinite(Date.parse(value))) return "not recorded";
-  return (
-    new Intl.DateTimeFormat("en-GB", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "Asia/Dhaka",
-    }).format(new Date(value)) + " (Dhaka)"
-  );
 }
 
 function SelectField({
@@ -197,12 +187,12 @@ function Page() {
     initialDataUpdatedAt: snapshot.renderedAt,
   });
   const {
-    data: syncMeta,
+    data: provenance,
     isFetching: metaFetching,
     refetch: refreshMeta,
   } = useQuery({
-    ...callsSyncMetaQuery,
-    initialData: snapshot.syncMeta,
+    ...deadlineProvenanceQuery,
+    initialData: snapshot.provenance,
     initialDataUpdatedAt: snapshot.renderedAt,
   });
   const { data: cmsData } = useQuery(cmsConfigQuery);
@@ -392,14 +382,6 @@ function Page() {
   };
 
   const busy = isFetching || metaFetching;
-  const sourceLabels: Record<string, string> = {
-    d1: "Synced database",
-    live: "Live intake registry",
-    snapshot: "Verified bundled snapshot",
-    legacy: "Registry or bundled snapshot",
-  };
-  const source = sourceLabels[syncMeta?.source || ""] || "Registry source";
-  const syncWarning = syncMeta?.lastAttemptStatus === "error" ? syncMeta.lastAttemptError : null;
 
   const next = overall.next;
   const nextDays = next ? daysLeftLabel(daysLeft(next.close_date, now)) : null;
@@ -625,10 +607,6 @@ function Page() {
               {visibleCount} {visibleCount === 1 ? "round" : "rounds"}
             </span>{" "}
             {category === "all" ? "sorted by urgency" : `· ${DEADLINE_CATEGORY_LABEL[category]}`}
-            <span className="hidden sm:inline">
-              {" "}
-              · {source}, checked {formatSyncTimestamp(syncMeta?.fetchedAt)}
-            </span>
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -656,16 +634,9 @@ function Page() {
               {busy ? "Updating…" : "Refresh"}
             </button>
           </div>
-          <p className="text-xs text-[var(--muted-foreground)] sm:hidden">
-            {source}, checked {formatSyncTimestamp(syncMeta?.fetchedAt)}
-          </p>
         </div>
 
-        {syncWarning && (
-          <p role="note" className="mb-4 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-soon-soft)] px-4 py-3 text-xs font-semibold text-[#92400E]">
-            The latest sync attempt reported a problem ({syncWarning}). Dates below are from the last successful check; confirm on the university portal.
-          </p>
-        )}
+        <DeadlineSourceNote provenance={provenance} calls={data} now={now} className="mb-4" />
 
         {/* RESULTS */}
         <div ref={resultsRef} aria-label="Deadline results" role="region">
