@@ -217,10 +217,11 @@ describe("site copy", () => {
     }
   });
 
-  it("chatbot knowledge no longer states a mandatory embassy IELTS score", () => {
+  it("chatbot knowledge states the embassy language rule from the shared policy, not as an unconditional mandate", () => {
     const kb = readFileSync(resolve(__dirname, "bot-knowledge.ts"), "utf8");
     expect(kb).not.toMatch(/IELTS 6\.0 (Mandatory|বাধ্যতামূলক)|strictly (mandate|requires)[^.]{0,80}IELTS/i);
-    expect(kb).toContain("10 June 2026");
+    expect(kb).toContain("EMBASSY_LANGUAGE.rule");
+    expect(kb).toContain("EMBASSY_LANGUAGE_BN.rule");
   });
 
   it("privacy policy states the document and notification facts without attachments in WhatsApp", () => {

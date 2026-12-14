@@ -1,4 +1,5 @@
 import rawUnis from "@/data/universities.json";
+import { EMBASSY_LANGUAGE, EMBASSY_LANGUAGE_BN } from "@/data/embassy-language-policy";
 
 export interface UniversityItem {
   slug: string;
@@ -172,12 +173,12 @@ MISSION & BEHAVIOR:
    - **Bachelor's Degrees (Laurea Triennale):**
      • Evaluated on High School GPA (12-year formal education: SSC + HSC or A-Levels) — NOT university CGPA!
      • English proof for admission is PROGRAMME-SPECIFIC: each programme call states which certificates it accepts (e.g. IELTS, TOEFL) and any minimum score. Never state one universal score.
-     • Embassy of Italy in Dhaka (notice of 10 June 2026): for the study visa it accepts language certificates issued by globally recognised institutes or by universities, provided they clearly state the applicant's level in listening, reading, speaking and writing. It does NOT publish a universal IELTS minimum in that notice.
+     • Visa language rule (Embassy of Italy in Dhaka study visa checklist, item 6): ${EMBASSY_LANGUAGE.rule} ${EMBASSY_LANGUAGE.exception} ${EMBASSY_LANGUAGE.notice}
      • Most programs require entrance exams: CISIA English TOLC (TOLC-E, TOLC-I, TOLC-F), SAT, or IMAT (for Medicine).
    - **Master's Degrees (Laurea Magistrale):**
      • Evaluated on 3-4 year Bachelor's Degree CGPA (typically min. 2.80–3.20/4.00) and curricular credit alignment (min. 60–80 ECTS in related prerequisite fields).
      • Most Italian universities accept an English Medium of Instruction (MOI) certificate from your undergraduate university for the admission offer letter.
-     • Admission and visa are separate checks: a document the university accepted (such as an MOI letter) may not meet the Embassy's language rule. The Embassy of Italy in Dhaka (notice of 10 June 2026) accepts certificates from globally recognised institutes or universities that clearly state listening, reading, speaking and writing levels. Tell students to check the programme call and the current VFS checklist; never claim a mandatory IELTS score for the visa.
+     • ${EMBASSY_LANGUAGE.moiRisk} Never present MOI alone as a normal visa route, never list TOEFL, PTE, Duolingo or MOI as accepted Embassy alternatives to IELTS, and never guarantee a visa.
 
 4. **DOV vs CIMEA & LEGALIZATION PROCESS (EXPLAIN CLEARLY WHEN ASKED):**
    - **DOV (Dichiarazione di Valore / Declaration of Value):**
@@ -643,10 +644,11 @@ Explore program requirements on our [Eligibility Checker](/eligibility) or consu
     if (isBengali) {
       return `ইতালি স্টুডেন্ট ভিসা (National Type D) ও এম্বাসির অফিসিয়াল চেকলিস্ট নির্দেশিকা:
 
-⚠️ **ভাষাগত যোগ্যতা (ঢাকার ইতালীয় দূতাবাসের ১০ জুন ২০২৬ তারিখের বিজ্ঞপ্তি):**
-• স্টুডেন্ট ভিসার জন্য দূতাবাস **বিশ্বব্যাপী স্বীকৃত প্রতিষ্ঠান বা বিশ্ববিদ্যালয় কর্তৃক প্রদত্ত ভাষা সনদ** গ্রহণ করে, তবে সনদে আবেদনকারীর **লিসেনিং, রিডিং, স্পিকিং ও রাইটিং—চারটি দক্ষতার স্তর স্পষ্টভাবে উল্লেখ** থাকতে হবে।
-• **ভর্তির শর্ত আলাদা:** কোন ইংরেজি প্রমাণ (যেমন IELTS, TOEFL বা MOI) এবং কত ন্যূনতম স্কোর লাগবে, তা প্রতিটি বিশ্ববিদ্যালয়ের প্রোগ্রাম কল-এ নির্ধারিত থাকে।
-• ভর্তির জন্য গৃহীত কাগজ ভিসার শর্ত পূরণ নাও করতে পারে—দুটোই যাচাই করুন এবং অ্যাপয়েন্টমেন্টের আগে সর্বশেষ VFS চেকলিস্ট পড়ুন।
+⚠️ **ভাষাগত যোগ্যতা (ঢাকার ইতালীয় দূতাবাসের স্টাডি ভিসা চেকলিস্ট, আইটেম ৬):**
+• **IELTS ৬.০, দুই বছরের বেশি পুরোনো নয়:** ${EMBASSY_LANGUAGE_BN.rule}
+• **ব্যতিক্রম:** ${EMBASSY_LANGUAGE_BN.exception}
+• **১০ জুন ২০২৬ বিজ্ঞপ্তি:** ${EMBASSY_LANGUAGE_BN.notice}
+• **MOI ঝুঁকি:** ${EMBASSY_LANGUAGE_BN.moiRisk}
 
 📑 **VFS গ্লোবাল সাবমিশন ও ফর্মের নিয়মাবলী:**
 1. **পাসপোর্ট মেয়াদ:** সাবমিশনের দিন থেকে পাসপোর্টের মেয়াদ নূন্যতম **৬ মাস** থাকতে হবে।
@@ -670,10 +672,11 @@ Explore program requirements on our [Eligibility Checker](/eligibility) or consu
 
     return `Official requirements for the **Italian National Student Visa (Type D)** at the Embassy of Italy & VFS Global:
 
-⚠️ **Language requirement (Embassy of Italy in Dhaka, notice of 10 June 2026):**
-• For the study visa, the Embassy accepts language certificates issued by **globally recognised institutes or by universities**, provided they **clearly state your level in listening, reading, speaking and writing**.
-• **Admission is a separate check:** each university programme sets which English proof it accepts (for example IELTS, TOEFL or a medium-of-instruction letter) and any minimum score — read the programme call.
-• A document accepted for admission may not meet the Embassy's rule, so check both, and read the current VFS checklist before your appointment.
+⚠️ **Language requirement (Embassy of Italy in Dhaka study visa checklist, item 6):**
+• **IELTS 6.0, not older than two years:** ${EMBASSY_LANGUAGE.rule}
+• **University verification exception:** ${EMBASSY_LANGUAGE.exception}
+• **10 June 2026 notice:** ${EMBASSY_LANGUAGE.notice}
+• **MOI risk:** ${EMBASSY_LANGUAGE.moiRisk}
 
 📑 **VFS Submission Rules & Requirements:**
 1. **Passport Validity:** Must be valid for at least **6 months** from the date of submission, with at least 2 blank pages.
@@ -742,7 +745,7 @@ Read our full [Visa Guide](/guides/student-visa) or message WhatsApp (+880 1410-
 6. **ভিএফএসে জমা:** মূল সত্যায়িত দলিল, ইতালিয়ান অনুবাদ, নূন্যতম ৬ মাস মেয়াদের পাসপোর্ট, অফার লেটার ও এক সেট A4 ফটোকপিসহ জমা দেওয়া।
 7. **DOV সংগ্রহ:** এম্বাসি থেকে সত্যায়িত ও সিলযুক্ত DOV পেপার সংগ্রহ।
 
-⚠️ **স্মর্তব্য:** DOV থাকলেও ভিসার জন্য আলাদা ভাষাগত শর্ত আছে—দূতাবাস (১০ জুন ২০২৬ বিজ্ঞপ্তি) স্বীকৃত প্রতিষ্ঠান বা বিশ্ববিদ্যালয়ের এমন ভাষা সনদ চায় যাতে চারটি দক্ষতার স্তর স্পষ্টভাবে উল্লেখ থাকে।
+⚠️ **স্মর্তব্য:** DOV থাকলেও ভিসার ভাষাগত শর্ত বাদ যায় না—${EMBASSY_LANGUAGE_BN.rule}
 সম্পূর্ণ তথ্য জানতে আমাদের [DOV vs CIMEA Guide](/guides/declaration-of-value-dov) পড়ুন অথবা হোয়াটসঅ্যাপে (+880 1410-005623) যোগাযোগ করুন!`;
     }
 
@@ -771,7 +774,7 @@ Read our full [Visa Guide](/guides/student-visa) or message WhatsApp (+880 1410-
 6. **Submit at VFS Center:** Submit original MOFA-attested certificates, Italian translations, valid passport (min. 6 months), university offer letter/Universitaly summary, and a matching set of A4 photocopies.
 7. **Collect Legalized DOV:** Receive your sealed DOV from VFS for your university matriculation and visa file.
 
-⚠️ **Critical Reminder:** Holding a DOV does NOT exempt you from the Embassy of Italy in Dhaka's mandatory **IELTS 6.0 requirement** for the study visa!
+⚠️ **Reminder:** A DOV does not replace the visa language certificate. ${EMBASSY_LANGUAGE.rule}
 Explore our detailed [DOV vs CIMEA Guide](/guides/declaration-of-value-dov) or message WhatsApp (+880 1410-005623) for counseling!`;
   }
 
@@ -1076,20 +1079,24 @@ Check regional agencies and closing dates on our [Scholarships Directory](/schol
     q.includes("এমওআই")
   ) {
     if (isBengali) {
-      return `ইতালিতে অনেক পাবলিক বিশ্ববিদ্যালয়ে **IELTS ছাড়াই Medium of Instruction (MOI)** সার্টিফিকেট দিয়ে ইংরেজি-মাধ্যমে পড়ার সুযোগ রয়েছে:
+      return `ইতালির অনেক পাবলিক বিশ্ববিদ্যালয় **ভর্তির জন্য** Medium of Instruction (MOI) সার্টিফিকেট গ্রহণ করে:
 
-• **MOI গ্রহণকারী শীর্ষ বিশ্ববিদ্যালয়সমূহ (IELTS প্রয়োজন নেই):** University of Padua, Milano-Bicocca, Macerata, Messina, Camerino, Cassino, Genoa, Calabria, Parma ও Teramo।
+• **ভর্তিতে MOI গ্রহণকারী বিশ্ববিদ্যালয়সমূহ:** University of Padua, Milano-Bicocca, Macerata, Messina, Camerino, Cassino, Genoa, Calabria, Parma ও Teramo।
 • **IELTS বাধ্যতামূলক বিশ্ববিদ্যালয়সমূহ (ব্যান্ড ৬.০–৬.৫):** Politecnico di Milano, Politecnico di Torino এবং University of Bologna।
 • **ব্যাচেলর ডিগ্রি:** ইংরেজি দক্ষতা অথবা TOLC-E / TOLC-I প্রবেশিকা পরীক্ষার মাধ্যমে সাধারণত ভর্তি হওয়া যায়।
+
+⚠️ **এটি শুধু ভর্তির নিয়ম, ভিসার নয়:** ${EMBASSY_LANGUAGE_BN.rule} ${EMBASSY_LANGUAGE_BN.moiRisk}
 
 আমাদের [Universities Directory](/universities) পেজে সার্টিফিকেট নিয়ম অনুযায়ী সবগুলো পাবলিক বিশ্ববিদ্যালয় ফিল্টার করুন। আপনার কাঙ্ক্ষিত সাবজেক্টের নাম বলুন, আমি সুনির্দিষ্ট তথ্য দিচ্ছি!`;
     }
 
-    return `You can study in Italy in English **without IELTS** by using a **Medium of Instruction (MOI)** certificate from your previous institution:
+    return `Many universities accept a **Medium of Instruction (MOI)** certificate from your previous institution **for admission**:
 
-• **Universities Accepting MOI (No IELTS):** University of Padua, Milano-Bicocca, Macerata, Messina, Camerino, Cassino, Genoa, Calabria, Parma, and Teramo.
+• **Universities accepting MOI for admission:** University of Padua, Milano-Bicocca, Macerata, Messina, Camerino, Cassino, Genoa, Calabria, Parma, and Teramo.
 • **Universities Requiring IELTS (B2 6.0–6.5):** Politecnico di Milano, Politecnico di Torino, and University of Bologna.
 • **Bachelor's Degrees:** English proficiency or TOLC-E / TOLC-I entrance exam usually satisfies language criteria.
+
+⚠️ **This is about admission only, not the visa:** ${EMBASSY_LANGUAGE.rule} ${EMBASSY_LANGUAGE.moiRisk}
 
 Compare all 47 universities by certificate rules on our [Universities Directory](/universities). Tell me your degree level and field of study to get exact options!`;
   }
@@ -1224,7 +1231,7 @@ All qualify for **up to 100% DSU tuition waiver & annual stipend (subject to reg
     return `স্বাগতম **Euro-Bangla Student Helpline**-এ! আমরা ইতালির ৪৭টি পাবলিক বিশ্ববিদ্যালয়ে ১০০% DSU স্কলারশিপসহ ভর্তির জন্য সরাসরি দিকনির্দেশনা প্রদান করি:
 
 • **ফ্রি অ্যাপ্লিকেশন বিশ্ববিদ্যালয় (€০ আবেদন ফি):** University of Macerata, Camerino, Cassino, Messina, Calabria ও Teramo।
-• **IELTS ছাড়া MOI গ্রহণযোগ্য:** অনেক শীর্ষ প্রতিষ্ঠানে ইংরেজি মাধ্যমের (MOI) সার্টিফিকেট দিয়ে সরাসরি আবেদন করা যায়।
+• **ভর্তিতে MOI:** অনেক প্রতিষ্ঠান ভর্তির জন্য MOI নেয়; তবে ভিসার জন্য দূতাবাস IELTS ৬.০ চায়, যদি না বিশ্ববিদ্যালয় Universitaly-তে ভাষা-যাচাইয়ের রিপোর্ট দেয়।
 • **১০০% স্কলারশিপ:** DSU রিজিওনাল স্কলারশিপে সম্পূর্ণ টিউশন ফি মওকুফ এবং বছরে সর্বোচ্চ আঞ্চলিক কল ও ISEE অনুযায়ী নির্ধারিত নগদ অনুদান পাওয়া যায়।
 
 আমাদের [Universities Directory](/universities) পেজ ঘুরে দেখুন, [Live Deadlines Tracker](/deadlines) চেক করুন অথবা [Cost Calculator](/cost-calculator)-এ শহরের খরচ হিসাব করুন।
@@ -1235,7 +1242,7 @@ All qualify for **up to 100% DSU tuition waiver & annual stipend (subject to reg
   return `Welcome to **Euro-Bangla Student Helpline**! We assist students in securing admissions at 47 Italian public universities with up to 100% DSU tuition waiver & annual stipend (subject to regional ISEE eligibility):
 
 • **Free Application Universities (€0 fee):** University of Macerata, Camerino, Cassino, Messina, Calabria, and Teramo.
-• **No IELTS Required:** Many institutions accept English Medium of Instruction (MOI) certificates.
+• **MOI for admission:** Many institutions accept MOI for admission; the visa still needs IELTS 6.0 unless the university records language verification on Universitaly.
 • **100% Scholarship:** DSU regional scholarships provide full tuition exemption plus regional DSU living support (MUR AY 2026/27 national min. €7,171.11/yr fuori sede; varies by regional call & ISEE).
 
 Explore our [47 Public Universities Directory](/universities), check [Live Application Deadlines](/deadlines), or calculate city expenses with our [Cost Calculator](/cost-calculator).

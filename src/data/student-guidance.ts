@@ -45,6 +45,13 @@ export const OFFICIAL_SOURCES = {
     url: "https://ambdhaka.esteri.it/it/news/dall_ambasciata/2026/06/comunicato-avviso-per-i-richiedenti-visto-per-studio/",
     use: "Appointments through VFS Global, accepted sponsors, language certificates, CIMEA or DOV, and the 30 November 2026 deadline.",
   },
+  embassyStudyChecklist: {
+    id: "embassyStudyChecklist",
+    title: "Check-list for study visa – university pre-enrolment (PDF, July 2026)",
+    publisher: "Embassy of Italy in Dhaka",
+    url: "https://ambdhaka.esteri.it/wp-content/uploads/2026/07/Study-University-pre-enrolment.pdf",
+    use: "Item 6 sets the visa language rule: IELTS 6.0, not older than two years, unless the university's language verification is recorded on Universitaly.",
+  },
   vfsBangladesh: {
     id: "vfsBangladesh",
     title: "Italy visa information for Bangladesh",
@@ -290,9 +297,9 @@ export const APPLICATION_STAGES: ApplicationStage[] = [
       {
         label: "Language certificate",
         detail:
-          "Issued by a globally recognised institute or by a university, stating your level in listening, reading, speaking and writing.",
+          "IELTS with a score of at least 6.0 (only IELTS for English), not older than two years on the visa application date. Not needed only if your university has verified your language level and recorded a report on Universitaly; MOI accepted for admission does not count. The 10 June 2026 notice adds that it must state oral comprehension, written comprehension, speaking and writing.",
         need: "required",
-        source: "embassyDhakaNotice",
+        source: "embassyStudyChecklist",
       },
       {
         label: "Proof of financial means",
@@ -308,7 +315,7 @@ export const APPLICATION_STAGES: ApplicationStage[] = [
         source: "vfsStudyChecklist",
       },
     ],
-    sources: ["embassyDhakaNotice", "vfsBangladesh", "vfsStudyChecklist", "maeciStudyFaq"],
+    sources: ["embassyStudyChecklist", "embassyDhakaNotice", "vfsBangladesh", "vfsStudyChecklist", "maeciStudyFaq"],
   },
   {
     id: "arrive",

@@ -460,16 +460,16 @@ function Page() {
               </div>
 
               <div className="luxury-glass-card rounded-3xl border border-[#111827]/10 bg-white p-5 shadow-sm text-xs space-y-2">
-                <p className="font-bold text-[#111827]">Key Admission Rules</p>
-                <div className="flex justify-between py-1 border-b border-[#111827]/8">
-                  <span className="text-[#4B5563]">Bachelor&apos;s</span>
-                  <span className="font-bold text-[#111827]">
-                    IELTS Only (No MOI)
+                <p className="font-bold text-[#111827]">Key Rules</p>
+                <div className="flex justify-between gap-3 py-1 border-b border-[#111827]/8">
+                  <span className="text-[#4B5563]">Admission</span>
+                  <span className="text-right font-bold text-[#111827]">
+                    As the programme&apos;s call sets
                   </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-[#111827]/8">
-                  <span className="text-[#4B5563]">Embassy Visa</span>
-                  <span className="font-bold text-red-700">IELTS 6.0 Min</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-[#111827]/8">
+                  <span className="text-[#4B5563]">Embassy visa</span>
+                  <span className="text-right font-bold text-red-700">IELTS 6.0, max. 2 years old</span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-[#4B5563]">Intake</span>

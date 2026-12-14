@@ -106,7 +106,7 @@ function englishItem(input: ReadinessInput): ChecklistItem {
       id: "english",
       label: "English proof",
       status: "todo",
-      hint: "Take an English test (IELTS, TOEFL, Duolingo or PTE), or check whether your programme accepts MOI.",
+      hint: "Plan for IELTS: the Embassy of Italy in Dhaka needs IELTS 6.0 for the visa unless your university records language verification on Universitaly. Your programme may accept other proof for admission.",
     };
   }
   if (input.english === "moi") {
@@ -114,7 +114,7 @@ function englishItem(input: ReadinessInput): ChecklistItem {
       id: "english",
       label: ENGLISH_LABEL.moi,
       status: "check",
-      hint: "Confirm with the specific programme that it accepts MOI. Requirements differ between universities.",
+      hint: "Confirm the programme accepts MOI for admission. For the visa, MOI alone is high-risk: the Embassy needs IELTS 6.0 unless the university records language verification on Universitaly.",
     };
   }
   return {

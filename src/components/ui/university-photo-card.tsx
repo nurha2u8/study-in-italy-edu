@@ -40,7 +40,7 @@ export function UniversityPhotoCard({ slug, name, city, region, imageSrc, feeLab
             {feeLabel}
           </span>
           <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--secondary-foreground)]">
-            IELTS 6.0+
+            Visa: IELTS 6.0
           </span>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[var(--primary-hover)] whitespace-nowrap">

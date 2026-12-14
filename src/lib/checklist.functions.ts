@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import unis from "@/data/universities.json";
 import { uniFacts, cityLife, NATIONAL } from "@/data/student-life";
 import { guides } from "@/data/guides";
+import { EMBASSY_LANGUAGE_SUMMARY } from "@/data/embassy-language-policy";
 import { callAgentRouter } from "@/lib/agentrouter";
 import { checkRateLimit, SECURITY_TIERS, getClientIpFromContext, validatePayloadSize } from "@/lib/rate-limiter";
 
@@ -114,8 +115,8 @@ function generateLocalChecklist(u: Uni, level: string, status: Status, sources: 
   if (status === "applied" || status === "offer" || status === "visa") {
     add(
       "4. Italian Student Visa (National Type D)",
-      "Prepare a language certificate the embassy accepts",
-      "The Embassy of Italy in Dhaka (notice of 10 June 2026) accepts language certificates issued by globally recognised institutes or by universities that clearly state your level in listening, reading, speaking and writing. What your university accepted for admission may not be enough for the visa: check the current VFS checklist.",
+      "Prepare the visa language certificate: IELTS 6.0, not older than two years",
+      EMBASSY_LANGUAGE_SUMMARY,
       ["Visto per l'Italia", "Our guide"]
     );
     add(

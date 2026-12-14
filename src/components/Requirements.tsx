@@ -1,6 +1,7 @@
 import reqs from "@/data/requirements.json";
 import { ProgrammeRequirements } from "@/components/ProgrammeRequirements";
 import { formatCgpaDisplay, formatEnglishDisplay } from "@/data/universities";
+import { EMBASSY_LANGUAGE, EMBASSY_CHECKLIST_URL, EMBASSY_NOTICE_URL } from "@/data/embassy-language-policy";
 import { ShieldCheck, Check, BadgeAlert, ExternalLink, GraduationCap, Building2 } from "@/components/Icons";
 
 type Level = {
@@ -52,7 +53,7 @@ export function Requirements({
       </div>
 
       <p className="mt-4 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-        Requirements vary strictly between undergraduate and postgraduate levels. Please observe the rules below to avoid application rejection or consular visa denial:
+        Admission rules below come from each university's call and differ between undergraduate and postgraduate levels. The Embassy's visa language rule is a separate check, shown after them.
       </p>
 
       {/* Two-Column Grid: Bachelor's vs Master's */}
@@ -94,22 +95,22 @@ export function Requirements({
 
               <div>
                 <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
-                  English Proof (Strict Embassy Rule)
+                  University Admission English Proof
                 </dt>
                 <dd className="mt-0.5 font-bold text-emerald-700">
-                  {r?.bachelor?.ielts ? `IELTS ${r.bachelor.ielts} Academic Mandatory` : "IELTS Academic Mandatory (Min. 5.5–6.0)"}
-                  <p className="text-[11px] font-semibold text-destructive mt-0.5">
-                    ⚠️ MOI (Medium of Instruction) is NOT accepted for Bachelor's degrees.
-                  </p>
+                  {r?.bachelor?.ielts ? `IELTS ${r.bachelor.ielts}` : "Not published — check the university's call"}
+                  {r?.bachelor?.other_english ? (
+                    <p className="text-[11px] font-normal text-muted-foreground mt-0.5">{r.bachelor.other_english}</p>
+                  ) : null}
                 </dd>
               </div>
 
               <div>
                 <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
-                  IELTS Band Restriction
+                  IELTS Band Rule (Admission)
                 </dt>
                 <dd className="mt-0.5 font-semibold text-foreground">
-                  {r?.bachelor?.ielts_nblt ? `No band less than ${r.bachelor.ielts_nblt}` : "Overall 6.0 recommended for Italian Embassy in Dhaka"}
+                  {r?.bachelor?.ielts_nblt ? `No band less than ${r.bachelor.ielts_nblt}` : "Not published"}
                 </dd>
               </div>
 
@@ -169,19 +170,10 @@ export function Requirements({
                   University Admission English Proof
                 </dt>
                 <dd className="mt-0.5 font-bold text-emerald-700">
-                  {r?.master?.other_english || "English MOI (Medium of Instruction) accepted by most faculties for Offer Letter"}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-[11px] font-bold text-purple-900/80 uppercase tracking-wide">
-                  Embassy Visa English Proof (Mandatory)
-                </dt>
-                <dd className="mt-0.5 font-bold text-primary">
-                  {r?.master?.ielts ? `IELTS ${r.master.ielts} (Dhaka Embassy min. 6.0)` : "IELTS Academic 6.0+ strictly mandatory for Embassy in Dhaka"}
-                  <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">
-                    <em>Even if university admitted you with MOI, Dhaka Embassy requires IELTS for visa stamping.</em>
-                  </p>
+                  {r?.master?.ielts ? `IELTS ${r.master.ielts}` : "IELTS: not published — check the university's call"}
+                  {r?.master?.other_english ? (
+                    <p className="text-[11px] font-normal text-muted-foreground mt-0.5">{r.master.other_english}</p>
+                  ) : null}
                 </dd>
               </div>
 
@@ -197,9 +189,33 @@ export function Requirements({
           </div>
 
           <div className="mt-5 rounded-xl bg-purple-100/80 border border-purple-300/60 p-3 text-[11px] text-purple-950 dark:bg-purple-900/40 dark:text-purple-200">
-            <strong>Master Guidance:</strong> Prepare complete degree syllabus, CIMEA Statement of Comparability, and IELTS 6.0 for visa submission.
+            <strong>Master Guidance:</strong> Prepare complete degree syllabus, CIMEA Statement of Comparability, and the visa language certificate described below.
           </div>
         </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 text-xs leading-relaxed text-foreground">
+        <h3 className="flex items-center gap-2 text-sm font-extrabold text-[var(--status-warning-fg)]">
+          <BadgeAlert className="h-4 w-4" />
+          {EMBASSY_LANGUAGE.heading}
+        </h3>
+        <p className="mt-2 font-semibold">{EMBASSY_LANGUAGE.rule}</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>{EMBASSY_LANGUAGE.exception}</li>
+          <li>{EMBASSY_LANGUAGE.notice}</li>
+          <li>{EMBASSY_LANGUAGE.otherLanguages}</li>
+        </ul>
+        <p className="mt-2 font-semibold text-[var(--status-warning-fg)]">{EMBASSY_LANGUAGE.moiRisk}</p>
+        <p className="mt-2 text-muted-foreground">
+          Sources:{" "}
+          <a href={EMBASSY_CHECKLIST_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+            Embassy study visa checklist, item 6 ↗
+          </a>
+          {" · "}
+          <a href={EMBASSY_NOTICE_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+            Embassy notice of 10 June 2026 ↗
+          </a>
+        </p>
       </div>
 
       {r?.notes && (

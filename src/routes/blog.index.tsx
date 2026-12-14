@@ -352,8 +352,8 @@ function BlogIndexPage() {
                     </h2>
                     <p className="mt-3 text-sm sm:text-base text-[#4B5563] leading-relaxed">
                       Understand how Italian public university calls work, why
-                      IELTS 6.0 is mandatory at the Italian Embassy in Dhaka even
-                      when Master&apos;s pre-evaluation accepts MOI, and how ISEE
+                      the Embassy of Italy in Dhaka asks for IELTS 6.0 even when
+                      a university accepts MOI for admission, and how ISEE
                       Parificato determines eligibility for regional DSU tuition
                       waivers and living support.
                     </p>

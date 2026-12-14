@@ -139,7 +139,7 @@ function GuidesIndexPage() {
                     Bachelor&apos;s (12-Yr HSC)
                   </strong>
                   <p className="mt-1 text-slate-600">
-                    Evaluated on High School GPA. IELTS Academic is required; MOI is not accepted for Bachelor&apos;s.
+                    Evaluated on High School GPA. The programme&apos;s call sets the language proof for admission.
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-3.5">
@@ -147,7 +147,7 @@ function GuidesIndexPage() {
                     Master&apos;s &amp; Dhaka Visa
                   </strong>
                   <p className="mt-1 text-slate-600">
-                    Some universities accept MOI for admission, but Embassy Dhaka requires valid English certification covering all 4 skills.
+                    Some universities accept MOI for admission, but the Embassy in Dhaka needs IELTS 6.0 (max. two years old) unless the university records language verification on Universitaly.
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-3.5">

@@ -77,7 +77,9 @@ describe("evaluateReadiness", () => {
     const result = evaluateReadiness({ ...strong, english: "moi", englishScore: "" });
     const english = result.checklist.find((i) => i.id === "english");
     expect(english?.status).toBe("check");
-    expect(english?.hint).toMatch(/Confirm with the specific programme/);
+    expect(english?.hint).toMatch(/Confirm the programme accepts MOI for admission/);
+    expect(english?.hint).toMatch(/high-risk/);
+    expect(english?.hint).toMatch(/IELTS 6\.0 unless the university records language verification on Universitaly/);
   });
 
   it("marks English as missing when no test is taken", () => {

@@ -119,8 +119,8 @@ function Eligibility() {
                 {
                   tag: "embassy",
                   title: "For the visa (Embassy of Italy in Dhaka)",
-                  body: "The embassy accepts language certificates issued by globally recognised institutes or by universities that clearly state your level in listening, reading, speaking and writing. A document accepted for admission may not meet this rule.",
-                  source: "embassyDhakaNotice",
+                  body: "IELTS with a score of at least 6.0, not older than two years on the date you apply for the visa. For English the Embassy accepts only IELTS. It is not needed only when your university has verified your language level and recorded a report on Universitaly. An MOI accepted for admission does not count, and applying with MOI only is high-risk.",
+                  source: "embassyStudyChecklist",
                 },
                 {
                   tag: "university",

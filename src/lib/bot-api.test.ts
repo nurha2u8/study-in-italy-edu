@@ -173,9 +173,15 @@ describe("Bot API Endpoint Handler", () => {
     expect(resEng).not.toContain("no fixed euro threshold");
     expect(resEng).toContain("Universitaly Summary");
     expect(resEng).not.toMatch(/IELTS 6\.0 Mandatory|strictly mandate/i);
-    expect(resEng).toContain("globally recognised institutes or by universities");
-    expect(resEng).toContain("listening, reading, speaking and writing");
-    expect(resEng).toContain("Admission is a separate check");
+    expect(resEng).toContain("For English, the Embassy accepts only IELTS");
+    expect(resEng).toContain("at least 6.0");
+    expect(resEng).toContain("must not be older than two years");
+    expect(resEng).toContain("recorded a report on Universitaly");
+    expect(resEng).toContain("globally recognised institutes or universities");
+    expect(resEng).toContain("oral comprehension, written comprehension, speaking and writing");
+    expect(resEng).toContain("Admission and visa are separate checks");
+    expect(resEng).toContain("high-risk");
+    expect(resEng).toContain("No one can guarantee a visa");
 
     const resBen = generateSmartEducationalFallback("ইতালি স্টুডেন্ট ভিসার জন্য কত ব্যাংক ব্যালেন্স লাগে?");
     expect(resBen).toContain("€10,179.85");
@@ -183,8 +189,12 @@ describe("Bot API Endpoint Handler", () => {
     expect(resBen).toContain("১০ জুন ২০২৬");
     expect(resBen).not.toContain("কোনো নির্দিষ্ট ইউরো সীমা উল্লেখ নেই");
     expect(resBen).not.toContain("IELTS 6.0 বাধ্যতামূলক");
+    expect(resBen).toContain("শুধুমাত্র IELTS");
+    expect(resBen).toContain("দুই বছরের বেশি পুরোনো");
+    expect(resBen).toContain("Universitaly");
     expect(resBen).toContain("বিশ্বব্যাপী স্বীকৃত প্রতিষ্ঠান বা বিশ্ববিদ্যালয়");
     expect(resBen).toContain("ভর্তির শর্ত আলাদা");
+    expect(resBen).toContain("উচ্চ ঝুঁকিপূর্ণ");
   });
 
   it("answers DOV vs CIMEA and how to apply for DOV questions accurately", () => {

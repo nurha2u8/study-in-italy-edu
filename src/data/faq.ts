@@ -16,7 +16,7 @@ export const HOME_FAQ: readonly FaqItem[] = [
   {
     question: "Do I need IELTS to study in Italy?",
     answer:
-      "It depends on the programme. Many English-taught programmes publish minimums for IELTS, TOEFL iBT, PTE or Duolingo, and some accept Medium of Instruction (MOI). Check the requirements of each programme before you apply.",
+      "It depends on the programme. Many English-taught programmes publish minimums for IELTS, TOEFL iBT, PTE or Duolingo, and some accept Medium of Instruction (MOI). Check the requirements of each programme before you apply. The visa is a separate check: the Embassy of Italy in Dhaka needs IELTS 6.0, not older than two years, unless your university has verified your language level and recorded a report on Universitaly. An MOI accepted for admission does not replace this.",
   },
   {
     question: "What is the DSU scholarship?",

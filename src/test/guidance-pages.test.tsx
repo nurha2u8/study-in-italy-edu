@@ -40,7 +40,9 @@ async function renderRoute(path: string) {
   return render(<Page />);
 }
 
-const UNSUPPORTED = [/IELTS (Academic )?(score of at least )?6\.0/i, /mandatory IELTS/i, /accepted by all 47/i, /100% fully funded/i, /guaranteed/i];
+// The Embassy's IELTS 6.0 rule is now stated (embassy-language-policy.ts); what stays banned is calling it
+// "mandatory" without the Universitaly exception, and offering other English tests as visa substitutes.
+const UNSUPPORTED = [/mandatory IELTS/i, /(TOEFL|PTE|Duolingo)[^.]{0,30}(also accepted|accepted instead|equivalent)/i, /one year (old|before)/i, /accepted by all 47/i, /100% fully funded/i, /guaranteed/i];
 
 describe("guidance data", () => {
   it("cites only https official sources and every cited source exists", () => {
