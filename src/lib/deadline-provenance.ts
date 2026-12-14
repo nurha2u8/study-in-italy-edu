@@ -84,6 +84,14 @@ export function isBundledSnapshot(calls: readonly Pick<CallRow, "id">[] | null |
 }
 
 /**
+ * True when the rows were built from the bundled snapshot, possibly with admin overrides applied
+ * (bundled ids never occur in synced or live rows).
+ */
+function derivesFromBundledSnapshot(calls: readonly Pick<CallRow, "id">[] | null | undefined): boolean {
+  return Boolean(calls?.some((c) => BUNDLED_IDS.has(c.id)));
+}
+
+/**
  * The provenance that matches the rows actually displayed. The rows win: if they are the bundled
  * snapshot, the page is showing fallback data whatever the metadata request returned.
  */
@@ -94,7 +102,10 @@ export function resolveDeadlineProvenance(
   if (isBundledSnapshot(calls)) {
     return provenance?.mode === "bundled_fallback" ? provenance : bundledFallbackProvenance();
   }
-  if (provenance?.mode === "bundled_fallback") return null; // metadata disagrees with the rows: do not guess
+  if (provenance?.mode === "bundled_fallback") {
+    // Bundled rows with admin overrides applied are still the fallback; rows from elsewhere are not.
+    return derivesFromBundledSnapshot(calls) ? provenance : null;
+  }
   return provenance ?? null;
 }
 

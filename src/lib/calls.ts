@@ -4,7 +4,8 @@ import fallbackCalls from "@/data/calls.json";
 import type { CallRow } from "./deadlines";
 import { getLiveCallData } from "./aws-sync";
 import { getRuntimeDb } from "./d1-runtime";
-import { readDeadlinesSnapshot, rowToCallRow, type DeadlinesSnapshot } from "./deadlines-store";
+import { readDeadlinesSnapshot, rowToCallRow, type DeadlinesD1, type DeadlinesSnapshot } from "./deadlines-store";
+import { applyDeadlineOverrides, readPublicDeadlineOverrides } from "./deadline-overrides-public";
 import {
   bundledFallbackProvenance,
   databaseProvenance,
@@ -20,10 +21,27 @@ export interface DeadlineFeed {
 /**
  * One read decides both the rows and their provenance, so the disclosure always describes the rows
  * on screen: synced D1 rows first; the live source read only until the first sync lands; the
- * bundled snapshot when neither is available.
+ * bundled snapshot when neither is available. Stored admin deadline overrides are applied to
+ * whichever rows were chosen, so every public page sees the same effective dataset.
  */
 export async function loadDeadlineFeed(): Promise<DeadlineFeed> {
   const db = getRuntimeDb();
+  const feed = await loadSourceFeed(db);
+  return { ...feed, calls: await withAdminOverrides(db, feed.calls) };
+}
+
+/** Overrides live in D1; without D1, or if they cannot be read, the source rows are served as they are. */
+async function withAdminOverrides(db: DeadlinesD1 | null, calls: CallRow[]): Promise<CallRow[]> {
+  if (!db) return calls;
+  try {
+    return applyDeadlineOverrides(calls, await readPublicDeadlineOverrides(db));
+  } catch (error) {
+    console.warn("Deadline overrides unavailable; serving source rows:", error instanceof Error ? error.message : "unknown error");
+    return calls;
+  }
+}
+
+async function loadSourceFeed(db: DeadlinesD1 | null): Promise<DeadlineFeed> {
   const snapshot: DeadlinesSnapshot | null = db ? await readDeadlinesSnapshot(db) : null;
   if (snapshot && snapshot.rows.length > 0) {
     return {
