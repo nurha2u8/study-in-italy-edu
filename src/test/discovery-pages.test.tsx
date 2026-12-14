@@ -160,6 +160,15 @@ describe("/map", () => {
     await renderRoute("map", { q: "zzqx-nothing" });
     expect(screen.getByTestId("map-empty")).toBeTruthy();
   });
+
+  it("filters by city with counts taken from the data", async () => {
+    await renderRoute("map", { city: "Rome" });
+    const rome = universities.filter((u) => u.city === "Rome");
+    expect(screen.getByRole("option", { name: `Rome (${rome.length})` })).toBeTruthy();
+    expect(within(screen.getByTestId("map-list")).getAllByRole("button", { name: /Show on map/ })).toHaveLength(rome.length);
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "" } });
+    expect(currentSearch["city"]).toBeUndefined();
+  });
 });
 
 describe("/universities", () => {

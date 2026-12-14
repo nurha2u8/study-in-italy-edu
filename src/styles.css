@@ -2019,6 +2019,365 @@
   }
 }
 
+/* T24 /map: interactive 3D Italy map (src/components/map3d/*). The plate is a decorative material
+   (stone and paper tones scoped here, no UI meaning); markers, panels and controls use the project tokens.
+   Movement is transform-only and written by useMapCamera; hover is fine-pointer only; nothing animates on
+   its own. */
+.map3d {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(ellipse 75% 60% at 45% 35%, rgb(255 255 255 / 0.65), transparent 70%),
+    linear-gradient(180deg, #edf1ef, #e2e9e7);
+  box-shadow:
+    0 0 0 1px var(--border-subtle),
+    0 18px 40px -24px rgb(17 24 39 / 0.22);
+  isolation: isolate;
+}
+.map3d-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.map3d-stage[data-dragging] {
+  cursor: grabbing;
+}
+.map3d-stage:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+.map3d-camera,
+.map3d-plate {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+.map3d-plate {
+  transform-style: preserve-3d;
+}
+.map3d-plate__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.map3d-plate__box {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.map3d-plate__box {
+  --res: 1;
+}
+/* Each layer is drawn at --res times its size and scaled back down, so a zoomed-in plate is rasterised
+   sharp instead of magnified from a small bitmap. useMapCamera raises --res only once a zoom settles. */
+.map3d-plate__layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% * var(--res));
+  height: calc(100% * var(--res));
+  overflow: visible;
+  transform-origin: 0 0;
+  transform: translateZ(calc(var(--lz, 0) * 1px)) scale(calc(1 / var(--res)));
+}
+.map3d-plate__shadow {
+  fill: rgb(40 50 48 / 0.22);
+  filter: blur(10px);
+}
+.map3d-plate__edge use {
+  /* each slice is stroked in its own colour, wide enough (in outline units) to close the gap to the next
+     slice at any zoom, so the side reads as one solid edge */
+  --edge-fill: color-mix(in srgb, #d8c6a4 calc((1 - var(--edge-shade, 0)) * 100%), #9f8458);
+  fill: var(--edge-fill);
+  stroke: var(--edge-fill);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.map3d-plate__grid {
+  fill: none;
+  stroke: rgb(150 120 80 / 0.16);
+  stroke-width: 0.7;
+}
+.map3d-plate__coast {
+  fill: none;
+  stroke: rgb(120 88 52 / 0.55);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+/* markers: buttons on a flat overlay, placed by the camera at each university's projected coordinates */
+.map3d-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.map3d-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.map3d-marker:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  z-index: 3;
+}
+.map3d-marker[data-selected] {
+  z-index: 2;
+}
+.map3d-marker__pin {
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow:
+    0 0 0 2px #fffaf2,
+    0 2px 5px rgb(60 25 5 / 0.38);
+  transition: transform var(--duration-fast, 150ms) var(--ease-out, ease-out);
+}
+.map3d-marker[data-selected] .map3d-marker__pin {
+  width: 16px;
+  height: 16px;
+  background: var(--foreground);
+  box-shadow:
+    0 0 0 3px #fffaf2,
+    0 0 0 5px var(--primary),
+    0 4px 10px rgb(17 24 39 / 0.35);
+}
+.map3d-marker--group {
+  z-index: 1; /* a cluster stands for several universities: keep it above a neighbouring single pin */
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+}
+.map3d-marker__count {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 3px 8px rgb(60 25 5 / 0.3);
+  transition: transform var(--duration-fast, 150ms) var(--ease-out, ease-out);
+}
+.map3d-marker--group[data-selected] .map3d-marker__count {
+  background: var(--foreground);
+  color: #fff;
+  box-shadow:
+    0 0 0 2px #fffaf2,
+    0 0 0 4px var(--primary),
+    0 4px 10px rgb(17 24 39 / 0.35);
+}
+.map3d-marker__label {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 50%;
+  max-width: 220px;
+  overflow: hidden;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-shadow:
+    0 0 0 1px var(--border-subtle),
+    0 4px 12px -4px rgb(17 24 39 / 0.25);
+  opacity: 0;
+  transform: translate(-50%, 2px);
+  transition:
+    opacity var(--duration-fast, 150ms) var(--ease-out, ease-out),
+    transform var(--duration-fast, 150ms) var(--ease-out, ease-out);
+  pointer-events: none;
+}
+.map3d-marker[data-selected] .map3d-marker__label,
+.map3d-marker:focus-visible .map3d-marker__label {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (hover: hover) and (pointer: fine) {
+  .map3d-marker:hover .map3d-marker__label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .map3d-marker:hover .map3d-marker__pin,
+  .map3d-marker:hover .map3d-marker__count {
+    transform: translateY(-2px);
+  }
+}
+
+/* controls */
+.map3d-controls {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow:
+    0 0 0 1px var(--border-subtle),
+    0 8px 20px -10px rgb(17 24 39 / 0.3);
+}
+.map3d-controls__rule {
+  height: 1px;
+  margin: 2px 6px;
+  background: var(--border-subtle);
+}
+.map3d-iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color var(--duration-fast, 150ms) var(--ease-out, ease-out);
+}
+.map3d-iconbtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .map3d-iconbtn:hover {
+    background: var(--surface-subtle);
+  }
+}
+.map3d-iconbtn:active {
+  transform: scale(0.96);
+}
+@media (pointer: coarse) {
+  .map3d-iconbtn {
+    width: 44px;
+    height: 44px;
+  }
+}
+.map3d-compass {
+  display: inline-grid;
+  place-items: center;
+}
+@media (max-width: 639px) {
+  .map3d-controls__wide {
+    display: none;
+  }
+}
+
+/* information panel: a card on larger screens, a bottom sheet inside the map on phones */
+.map3d-panel-slot {
+  position: absolute;
+  z-index: 5;
+  left: 12px;
+  bottom: 12px;
+  width: min(340px, calc(100% - 24px));
+}
+.map3d-panel {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--border-subtle),
+    0 18px 40px -18px rgb(17 24 39 / 0.35);
+}
+.map3d-panel__photo {
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  background: var(--surface-subtle);
+}
+.map3d-panel__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.map3d-panel__body {
+  padding: 14px 16px 16px;
+}
+.map3d-choice {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.map3d-choice:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .map3d-choice:hover {
+    background: var(--primary-soft);
+  }
+}
+@media (max-width: 639px) {
+  .map3d-panel-slot {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 66%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .map3d-panel {
+    border-radius: 18px 18px 0 0;
+  }
+  .map3d-panel__photo {
+    aspect-ratio: 16 / 5;
+  }
+  .map3d-controls {
+    right: 8px;
+    top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map3d-marker__pin,
+  .map3d-marker__count,
+  .map3d-marker__label {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page-header__rise {
     animation: page-header-rise 520ms var(--ease-editorial) both;

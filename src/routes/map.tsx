@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { ArrowRight, ExternalLink, List, Map as MapIcon, MapPin } from "lucide-react";
+import { ArrowRight, Box, ExternalLink, List, Map as MapIcon, MapPin } from "lucide-react";
 import { byRegion, universities, type University } from "@/data/universities";
 import scholarships from "@/data/scholarships.json";
 import {
@@ -15,8 +15,11 @@ import {
   subjectAreaLabel,
 } from "@/lib/discovery";
 import { ActiveFilters, DiscoveryNav, SearchField, SelectField, type ActiveFilter } from "@/components/discovery/DiscoveryShell";
+import { canProject3d } from "@/lib/map3d/view";
 
 const ItalyMap = lazy(() => import("@/components/ItalyMap").then((m) => ({ default: m.ItalyMap })));
+// T24: the interactive 3D map, loaded only on the client and only when the map is shown.
+const ItalyMapExplorer = lazy(() => import("@/components/map3d/ItalyMapExplorer").then((m) => ({ default: m.ItalyMapExplorer })));
 
 const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
@@ -59,6 +62,10 @@ const REGIONS = byRegion()
   .map(([r]) => r)
   .sort((a, b) => a.localeCompare(b));
 const MAP_HEIGHT = 640;
+const MAP_HEIGHT_SMALL = 520;
+/** Cities with their real university counts, for the City filter. */
+const CITIES = [...universities.reduce((m, u) => m.set(u.city, (m.get(u.city) ?? 0) + 1), new Map<string, number>())]
+  .sort((a, b) => a[0].localeCompare(b[0]));
 
 function groupByCity(list: University[]): { city: string; region: string; unis: University[] }[] {
   const map = new Map<string, { city: string; region: string; unis: University[] }>();
@@ -118,6 +125,20 @@ function Page() {
   useEffect(() => {
     if (selected && !located.some((u) => u.slug === selected)) setSelected(null);
   }, [located, selected]);
+  // a search that narrows to one university selects it on the map
+  useEffect(() => {
+    if (deferredQ.trim() && located.length === 1) setSelected(located[0]!.slug);
+  }, [deferredQ, located]);
+  // keep the selected university visible in the list
+  const listRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!selected) return;
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-uni="${selected}"]`);
+    if (!row) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    row.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [selected]);
+  const fitKey = [deferredQ.trim(), region, area, part, city, search.only ?? ""].join("|");
 
   // Map only renders on the client and, on small screens, only once the student asks for it.
   const [isDesktop, setIsDesktop] = useState(false);
@@ -129,6 +150,11 @@ function Page() {
     return () => mq.removeEventListener("change", sync);
   }, []);
   const showMap = isDesktop || view === "map";
+  // T24: the 3D map is the main experience where the browser supports CSS 3D; the street map stays one tap away.
+  const [supports3d, setSupports3d] = useState(false);
+  useEffect(() => setSupports3d(canProject3d()), []);
+  const [mapMode, setMapMode] = useState<"3d" | "street">("3d");
+  const use3d = supports3d && mapMode === "3d";
   const showList = isDesktop || view === "list";
 
   const agencies = useMemo(
@@ -161,13 +187,21 @@ function Page() {
           {universities.length} public universities in {new Set(universities.map((u) => u.city)).size} cities. Pins use the coordinates
           stored for each university.
         </p>
-        <div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-end">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
           <SearchField id="map-search" label="Search universities, cities or programmes" value={q} onChange={setQ} placeholder="University, city or programme" />
           <SelectField id="map-region" label="Region" value={region} onChange={(e) => update({ region: e.target.value })}>
             <option value="">All regions</option>
             {REGIONS.map((r) => (
               <option key={r} value={r}>
                 {r}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField id="map-city" label="City" value={city} onChange={(e) => update({ city: e.target.value })}>
+            <option value="">All cities</option>
+            {CITIES.map(([c, n]) => (
+              <option key={c} value={c}>
+                {c} ({n})
               </option>
             ))}
           </SelectField>
@@ -241,7 +275,7 @@ function Page() {
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           {showList && (
-            <section aria-label="Universities by city" className="min-w-0 lg:max-h-[640px] lg:overflow-y-auto lg:pr-2" data-testid="map-list">
+            <section ref={listRef} aria-label="Universities by city" className="min-w-0 lg:max-h-[640px] lg:overflow-y-auto lg:pr-2" data-testid="map-list">
               <ol className="space-y-5">
                 {cities.map((c) => (
                   <li key={`${c.city}|${c.region}`}>
@@ -256,6 +290,7 @@ function Page() {
                         return (
                           <li
                             key={u.slug}
+                            data-uni={u.slug}
                             className={`rounded-xl border p-3 transition-colors ${on ? "border-[var(--foreground)] bg-[var(--surface)]" : "border-[var(--border-subtle)] bg-[var(--surface)]"}`}
                           >
                             <p className="text-sm font-bold leading-snug text-[var(--foreground)]">{u.name}</p>
@@ -309,12 +344,42 @@ function Page() {
 
           {showMap && (
             <section aria-label="Map" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-              <Suspense fallback={<div className="rounded-2xl bg-[var(--surface-subtle)]" style={{ height: MAP_HEIGHT }} />}>
-                <ItalyMap items={located} height={isDesktop ? MAP_HEIGHT : 480} selectedSlug={selected} onSelect={setSelected} />
-              </Suspense>
-              {!isDesktop && (
-                <p className="mt-3 text-xs text-[var(--muted-foreground)]">Tap a pin for the university, or switch to List to see them by city.</p>
+              {supports3d && (
+                <div role="group" aria-label="Map style" className="mb-3 inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--surface)] p-1">
+                  {(["3d", "street"] as const).map((m) => {
+                    const on = mapMode === m;
+                    const Icon = m === "3d" ? Box : MapIcon;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setMapMode(m)}
+                        className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ${on ? "bg-[var(--foreground)] text-white" : "text-[var(--muted-foreground)]"}`}
+                      >
+                        <Icon aria-hidden="true" className="h-4 w-4" />
+                        {m === "3d" ? "3D map" : "Street map"}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
+              <Suspense fallback={<div className="rounded-2xl bg-[var(--surface-subtle)]" style={{ height: isDesktop ? MAP_HEIGHT : MAP_HEIGHT_SMALL }} />}>
+                {use3d ? (
+                  <ItalyMapExplorer items={located} selectedSlug={selected} onSelect={setSelected} height={isDesktop ? MAP_HEIGHT : MAP_HEIGHT_SMALL} fitKey={fitKey} />
+                ) : (
+                  <ItalyMap items={located} height={isDesktop ? MAP_HEIGHT : MAP_HEIGHT_SMALL} selectedSlug={selected} onSelect={setSelected} />
+                )}
+              </Suspense>
+              <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+                {use3d
+                  ? isDesktop
+                    ? "Drag to move, scroll to zoom, right-drag to rotate and tilt. A numbered marker groups universities that are close together: select it to choose one, or zoom in."
+                    : "Drag to move, pinch to zoom, two fingers to rotate. A numbered marker groups nearby universities: tap it to choose one, or switch to List."
+                  : isDesktop
+                    ? "Click a pin for the university."
+                    : "Tap a pin for the university, or switch to List to see them by city."}
+              </p>
             </section>
           )}
         </div>
