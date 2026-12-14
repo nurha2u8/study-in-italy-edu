@@ -13,6 +13,7 @@ import { MUR_DSU_REFERENCE_MINIMUMS } from "@/lib/cost-calculator";
 import { bySlug } from "@/data/universities";
 import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
 import { PageVideoHero } from "@/components/PageVideoHero";
+import { AcademicStill3D } from "@/components/AcademicStill3D";
 import { EmptyState, PageContainer, PageSection, StatusBadge } from "@/components/ui/primitives";
 import {
   ArrowRight,
@@ -559,24 +560,28 @@ function ScholarshipsPage() {
             description="Every agency offers some mix of these four. How much you receive is set by your region's bando and your ISEE assessment, never by a universal figure."
           />
           <div className="mt-10 grid gap-8 lg:grid-cols-12">
-            <ul className="grid content-start gap-x-8 gap-y-8 sm:grid-cols-2 lg:col-span-7">
-              {BENEFITS.map((b) => {
-                const Icon = b.icon;
-                return (
-                  <li key={b.title} className="flex gap-4">
-                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary-text)]">
-                      <Icon aria-hidden="true" className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <h3 className="font-display text-base font-bold text-[var(--foreground)]">{b.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">{b.desc}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="lg:col-span-7">
+              <ul className="grid content-start gap-x-8 gap-y-8 sm:grid-cols-2">
+                {BENEFITS.map((b) => {
+                  const Icon = b.icon;
+                  return (
+                    <li key={b.title} className="flex gap-4">
+                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary-text)]">
+                        <Icon aria-hidden="true" className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <h3 className="font-display text-base font-bold text-[var(--foreground)]">{b.title}</h3>
+                        <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">{b.desc}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {/* T18: decorative academic still life, filling the space beside the national minimum grant table */}
+              <AcademicStill3D className="mx-auto mt-8 w-full max-w-[34rem] lg:mx-0 lg:mt-6 lg:max-w-none" />
+            </div>
 
-            <figure className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] p-5 sm:p-6 lg:col-span-5">
+            <figure className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] p-5 sm:p-6 lg:col-span-5 lg:self-start">
               <figcaption>
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--primary-text)]">
                   National minimum grant · AY {MUR_DSU_REFERENCE_MINIMUMS.academicYear}

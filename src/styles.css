@@ -923,6 +923,256 @@
   }
 }
 
+/* T18 Scholarships still life: CSS 3D books, diploma and medal on a travertine slab (AcademicStill3D.tsx).
+   All sizes are em of the scene, which scales with the container width. */
+.academic-still {
+  container-type: inline-size;
+  aspect-ratio: 21 / 10;
+  display: grid;
+  place-items: center;
+  perspective: 1400px;
+  perspective-origin: 50% 15%;
+}
+.academic-still__tilt {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-editorial, ease-out);
+}
+.academic-still__scene {
+  position: relative;
+  width: 30em;
+  height: 17em;
+  font-size: 2.05cqi;
+  transform-style: preserve-3d;
+  transform: translateY(-0.8em) rotateX(58deg) rotateZ(-22deg);
+}
+.academic-still__box,
+.academic-still__surface,
+.academic-still__scroll,
+.academic-still__medal-wrap {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.academic-still__surface {
+  inset: 0;
+  transform: translateZ(1.1em);
+}
+.academic-still__face,
+.academic-still__facet,
+.academic-still__scroll-cap,
+.academic-still__shadow,
+.academic-still__ribbon-tail,
+.academic-still__medal-edge {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+}
+.academic-still__face {
+  --shade: 0;
+  box-shadow: inset 0 0 0 100em rgb(40 24 10 / var(--shade));
+}
+.academic-still__face--top {
+  width: 100%;
+  height: 100%;
+}
+.academic-still__face--front {
+  --shade: 0.04;
+}
+.academic-still__face--right {
+  --shade: 0.16;
+}
+.academic-still__face--back {
+  --shade: 0.22;
+}
+.academic-still__face--spine {
+  --shade: 0.1;
+}
+
+/* travertine slab */
+.academic-still__slab .academic-still__face {
+  background: linear-gradient(180deg, #e4d8c3, #d6c7ad);
+}
+.academic-still__slab .academic-still__face--top {
+  background:
+    radial-gradient(ellipse 55% 45% at 28% 30%, rgb(255 255 255 / 0.6), transparent 70%),
+    radial-gradient(ellipse 3% 1.2% at 71% 24%, rgb(150 118 78 / 0.22), transparent),
+    radial-gradient(ellipse 2% 0.9% at 38% 76%, rgb(150 118 78 / 0.2), transparent),
+    radial-gradient(ellipse 2.5% 1% at 86% 63%, rgb(150 118 78 / 0.18), transparent),
+    radial-gradient(ellipse 1.6% 0.8% at 18% 45%, rgb(150 118 78 / 0.18), transparent),
+    linear-gradient(
+      176deg,
+      transparent 0 11%,
+      rgb(165 135 95 / 0.08) 12% 13.5%,
+      transparent 14.5% 36%,
+      rgb(165 135 95 / 0.06) 37% 39%,
+      transparent 40% 60%,
+      rgb(165 135 95 / 0.07) 61% 62%,
+      transparent 63% 83%,
+      rgb(165 135 95 / 0.05) 84% 86.5%,
+      transparent 87.5%
+    ),
+    linear-gradient(155deg, #f7f2e8, #ebe1cf);
+  box-shadow: inset 0 0 0 0.08em rgb(255 255 255 / 0.5);
+}
+
+/* cloth-bound books */
+.academic-still__book--1 {
+  --cover: #8a3d2b;
+}
+.academic-still__book--2 {
+  --cover: #5f6b4e;
+}
+.academic-still__book--3 {
+  --cover: #34404f;
+}
+.academic-still__book .academic-still__face--top {
+  background:
+    radial-gradient(ellipse 70% 60% at 30% 25%, rgb(255 255 255 / 0.16), transparent 70%),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
+    var(--cover);
+  box-shadow:
+    inset 0 0 0 0.55em var(--cover),
+    inset 0 0 0 0.6em rgb(0 0 0 / 0.14),
+    inset 0 0 0 0.66em rgb(255 255 255 / 0.06);
+}
+.academic-still__book .academic-still__face--spine {
+  background: linear-gradient(
+    180deg,
+    var(--cover) 0 16%,
+    #c9a45c 16% 18.5%,
+    var(--cover) 18.5% 81.5%,
+    #c9a45c 81.5% 84%,
+    var(--cover) 84%
+  );
+}
+.academic-still__book .academic-still__face--front,
+.academic-still__book .academic-still__face--back {
+  background:
+    linear-gradient(180deg, var(--cover) 0 0.14em, transparent 0.14em calc(100% - 0.14em), var(--cover) calc(100% - 0.14em)),
+    repeating-linear-gradient(180deg, #f3ead6 0 0.07em, #dccfb3 0.07em 0.1em);
+}
+.academic-still__book .academic-still__face--right {
+  background:
+    linear-gradient(90deg, var(--cover) 0 0.14em, transparent 0.14em calc(100% - 0.14em), var(--cover) calc(100% - 0.14em)),
+    repeating-linear-gradient(90deg, #f3ead6 0 0.07em, #dccfb3 0.07em 0.1em);
+}
+
+/* rolled diploma: plain paper, no text or seal */
+.academic-still__scroll {
+  height: 0;
+}
+.academic-still__facet--paper {
+  background: color-mix(in srgb, #f5ecd6 calc(var(--light) * 100%), #6b5638);
+}
+.academic-still__facet--ribbon {
+  background: color-mix(in srgb, #b4532f calc(var(--light) * 100%), #3a160c);
+}
+.academic-still__scroll-cap {
+  border-radius: 50%;
+  transform: rotateY(90deg);
+  background: repeating-radial-gradient(circle at 50% 50%, #f1e6ca 0 0.13em, #c8b388 0.13em 0.18em);
+  box-shadow: inset 0 0 0 0.06em #b39d73;
+}
+
+/* medal on an Italian tricolour ribbon, laurel only */
+.academic-still__ribbon-tail {
+  width: 1.6em;
+  transform-origin: top center;
+  background: linear-gradient(90deg, #56714f 0 33.3%, #f2ecdf 33.3% 66.7%, #a9482f 66.7%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+}
+.academic-still__medal-edge,
+.academic-still__medal-face {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.academic-still__medal-edge {
+  background: #93702f;
+}
+.academic-still__medal-face {
+  position: absolute;
+  background: radial-gradient(circle at 34% 28%, #f7e6ad, #dcb764 42%, #b08433 78%, #8c6526);
+  box-shadow:
+    inset 0 0 0 0.16em rgb(255 241 205 / 0.4),
+    inset 0 0 0 0.3em rgb(110 76 22 / 0.3);
+}
+.academic-still__medal-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.academic-still__medal-ring {
+  fill: none;
+  stroke: rgb(115 80 24 / 0.45);
+  stroke-width: 1.2;
+}
+.academic-still__laurel-stem {
+  fill: none;
+  stroke: rgb(110 76 22 / 0.6);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.academic-still__laurel-leaf {
+  fill: rgb(140 100 36 / 0.6);
+  stroke: rgb(255 238 196 / 0.55);
+  stroke-width: 0.5;
+}
+.academic-still__medal-boss {
+  fill: rgb(255 238 196 / 0.35);
+  stroke: rgb(115 80 24 / 0.4);
+  stroke-width: 1;
+}
+
+/* soft contact shadows, light from the back left */
+.academic-still__shadow {
+  border-radius: 0.8em;
+  background: rgb(70 45 20 / 0.26);
+  filter: blur(0.55em);
+  transform: translateZ(0.02em);
+}
+.academic-still__shadow--slab {
+  left: 1.5em;
+  top: 1.8em;
+  width: 30em;
+  height: 17em;
+  background: rgb(60 40 20 / 0.2);
+  filter: blur(1.3em);
+  transform: translateZ(-1.2em);
+}
+.academic-still__shadow--books {
+  left: 3.2em;
+  top: 3.6em;
+  width: 12em;
+  height: 8.6em;
+  transform: rotateZ(-5deg) translateZ(0.02em);
+}
+.academic-still__shadow--scroll {
+  left: 11em;
+  top: 13.5em;
+  width: 12.5em;
+  height: 1.6em;
+  border-radius: 1em;
+  transform: rotateZ(-7deg) translateZ(0.02em);
+}
+.academic-still__shadow--medal {
+  left: 10%;
+  top: 14%;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .academic-still__tilt {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page-header__rise {
     animation: page-header-rise 520ms var(--ease-editorial) both;
