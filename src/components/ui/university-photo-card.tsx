@@ -34,7 +34,7 @@ export function UniversityPhotoCard({ slug, name, city, region, imageSrc, feeLab
           </p>
         </div>
       </div>
-      <div className="flex flex-1 items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
+      <div className="flex flex-1 items-start justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="inline-flex max-w-full items-center truncate rounded-full border border-emerald-200/80 bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#065F46] tabular-nums">
             {feeLabel}
@@ -43,7 +43,7 @@ export function UniversityPhotoCard({ slug, name, city, region, imageSrc, feeLab
             Visa: IELTS 6.0
           </span>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[var(--primary-hover)] whitespace-nowrap">
+        <span className="inline-flex min-h-[26px] shrink-0 items-center gap-1 text-xs font-bold text-[var(--primary-hover)] whitespace-nowrap">
           <span>View</span>
           <ArrowRight className="h-4 w-4 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5" />
         </span>
