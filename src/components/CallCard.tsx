@@ -89,7 +89,22 @@ function keyDate(call: CallRow, category: DeadlineCategory): { label: string; va
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
 
-export function CallCard({ call, showUni = true, now: externalNow }: { call: CallRow; showUni?: boolean; now?: Date }) {
+/** The resting card classes used everywhere except /deadlines (unchanged). */
+const FLAT_CARD =
+  "transition-[box-shadow,border-color,transform] duration-200 motion-safe:hover:-translate-y-0.5 hover:shadow-soft";
+
+export function CallCard({
+  call,
+  showUni = true,
+  now: externalNow,
+  dimensional = false,
+}: {
+  call: CallRow;
+  showUni?: boolean;
+  now?: Date;
+  /** T23: the layered 3D card treatment used on /deadlines (styles in src/styles.css, pointer depth in deadline-card-tilt.ts). */
+  dimensional?: boolean;
+}) {
   const [localNow, setLocalNow] = useState(() => externalNow ?? new Date());
   useEffect(() => {
     if (externalNow) return;
@@ -132,12 +147,21 @@ export function CallCard({ call, showUni = true, now: externalNow }: { call: Cal
     <article
       id={callAnchorId(call.id)}
       data-status={category}
-      className={`deadline-card group relative flex h-full scroll-mt-28 flex-col rounded-2xl border bg-[var(--surface)] p-5 transition-[box-shadow,border-color,transform] duration-200 motion-safe:hover:-translate-y-0.5 hover:shadow-soft ${
-        category === "closing_soon"
-          ? "border-[var(--status-warning-border)]"
-          : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
-      }`}
+      className={
+        dimensional
+          ? "deadline-card deadline-card--3d group relative flex h-full scroll-mt-28 flex-col rounded-2xl p-5"
+          : `deadline-card group relative flex h-full scroll-mt-28 flex-col rounded-2xl border bg-[var(--surface)] p-5 ${FLAT_CARD} ${
+              category === "closing_soon"
+                ? "border-[var(--status-warning-border)]"
+                : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
+            }`
+      }
     >
+      {dimensional && (
+        <span aria-hidden="true" className="deadline-card__sheen">
+          <span className="deadline-card__glow" />
+        </span>
+      )}
       <div className="flex items-center justify-between gap-3">
         <DeadlineStatusBadge status={detail.deadline} />
         {university && (

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { callsQuery, callsSyncMetaQuery } from "@/lib/calls";
 import { mergeDeadlineOverrides } from "@/lib/deadlines-merge";
@@ -23,6 +23,7 @@ import {
   type DeadlineCategory,
 } from "@/lib/deadlines";
 import { CallCard } from "@/components/CallCard";
+import { useDeadlineCardTilt } from "@/components/deadline-card-tilt";
 import { PageVideoHero } from "@/components/PageVideoHero";
 import { CalendarStill3D } from "@/components/CalendarStill3D";
 import { bySlug, universities } from "@/data/universities";
@@ -141,7 +142,7 @@ function CallsGrid({ calls, grouped, now }: { calls: CallRow[]; grouped: boolean
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {calls.map((call) => (
-          <CallCard key={call.id} call={call} showUni now={now} />
+          <CallCard key={call.id} call={call} showUni now={now} dimensional />
         ))}
       </div>
     );
@@ -171,7 +172,7 @@ function CallsGrid({ calls, grouped, now }: { calls: CallRow[]; grouped: boolean
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {group.calls.map((call) => (
-              <CallCard key={call.id} call={call} showUni={false} now={now} />
+              <CallCard key={call.id} call={call} showUni={false} now={now} dimensional />
             ))}
           </div>
         </div>
@@ -185,6 +186,9 @@ function Page() {
   const { status } = Route.useSearch();
   const navigate = useNavigate({ from: "/deadlines" });
   const category: StatusFilter = status ?? "all";
+  // T23: one delegated pointer listener gives every dimensional card its depth (no per-card state).
+  const resultsRef = useRef<HTMLDivElement>(null);
+  useDeadlineCardTilt(resultsRef);
 
   // Seeded from the loader so server HTML and the first client render agree.
   const { data, isFetching, refetch: refreshCalls } = useQuery({
@@ -664,7 +668,7 @@ function Page() {
         )}
 
         {/* RESULTS */}
-        <div aria-label="Deadline results" role="region">
+        <div ref={resultsRef} aria-label="Deadline results" role="region">
           {listedCalls.length === 0 ? (
             <EmptyState
               title="Deadline data is unavailable right now"

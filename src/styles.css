@@ -1904,6 +1904,121 @@
   }
 }
 
+/* T23 dimensional deadline cards: /deadlines only (CallCard `dimensional`, pointer depth in
+   src/components/deadline-card-tilt.ts). Elevation is declared once, as one layered shadow stack with
+   a faint full-edge ring (no heavy border). Status reads from the badge plus a soft tint washed down
+   from the top of the card, in the existing status tokens. The lifted shadow lives on its own layer
+   and only its opacity changes; movement is transform only, on fine pointers without reduced motion. */
+.deadline-card--3d {
+  --card-tint: var(--surface-subtle);
+  --card-ring: rgb(17 24 39 / 0.075);
+  --card-rest:
+    0 0 0 1px var(--card-ring),
+    0 1px 1px rgb(17 24 39 / 0.035),
+    0 3px 6px -2px rgb(17 24 39 / 0.05),
+    0 16px 28px -20px rgb(17 24 39 / 0.18);
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, var(--card-tint) 0, rgb(255 255 255 / 0) 9.5rem),
+    var(--surface);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.7),
+    var(--card-rest);
+  transition: transform var(--duration-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+/* the raised shadow, faded in on hover or keyboard focus; outer shadow only, so it never covers the card */
+.deadline-card--3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 26px 44px -26px rgb(17 24 39 / 0.3),
+    0 10px 18px -12px rgb(17 24 39 / 0.12);
+  opacity: 0;
+  transition: opacity var(--duration-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+/* soft directional light, under the content; the glow is moved by the pointer hook */
+.deadline-card__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.deadline-card__glow {
+  position: absolute;
+  left: -10rem;
+  top: -10rem;
+  width: 20rem;
+  height: 20rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 253 247 / 0.9), rgb(255 253 247 / 0) 65%);
+  transform: translate3d(5rem, 2rem, 0);
+}
+.deadline-card--3d:focus-within::before {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .deadline-card--3d:hover::before,
+  .deadline-card--3d:hover .deadline-card__sheen {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* resting lift before the pointer hook takes over (it composes lift and tilt in one transform).
+     Only the hovered card is promoted: without the layer hint, hidden back face and transparent
+     outline, the tilted card rasterised with small seams along its rounded buttons. */
+  .deadline-card--3d:hover {
+    transform: translate3d(0, -2px, 0);
+    will-change: transform;
+    backface-visibility: hidden;
+    outline: 1px solid transparent;
+  }
+}
+
+/* status family: same card, different light */
+.deadline-card--3d[data-status="closing_soon"] {
+  --card-tint: var(--status-soon-soft);
+  --card-ring: rgb(217 119 6 / 0.34);
+  --card-rest:
+    0 0 0 1px var(--card-ring),
+    0 1px 1px rgb(120 53 15 / 0.05),
+    0 4px 8px -3px rgb(120 53 15 / 0.08),
+    0 20px 32px -20px rgb(120 53 15 / 0.24);
+}
+.deadline-card--3d[data-status="open"] {
+  --card-tint: var(--status-open-soft);
+}
+.deadline-card--3d[data-status="opening_soon"] {
+  --card-tint: var(--info-soft);
+}
+.deadline-card--3d[data-status="tba"] {
+  --card-tint: var(--surface-subtle);
+}
+/* ended rounds recede: a quieter surface and a flatter rest */
+.deadline-card--3d[data-status="closed"] {
+  --card-tint: var(--status-closed-soft);
+  --card-rest:
+    0 0 0 1px var(--card-ring),
+    0 1px 2px rgb(17 24 39 / 0.04),
+    0 8px 18px -16px rgb(17 24 39 / 0.12);
+  background:
+    linear-gradient(180deg, var(--card-tint) 0, rgb(252 251 249 / 0) 9.5rem),
+    #fcfbf9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deadline-card--3d {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page-header__rise {
     animation: page-header-rise 520ms var(--ease-editorial) both;
