@@ -14,6 +14,7 @@ import {
   SourceLink,
   SourceList,
 } from "@/components/guidance/GuidanceShell";
+import { JourneyStill3D } from "@/components/JourneyStill3D";
 
 export const Route = createFileRoute("/checklist")({
   head: () => ({
@@ -58,14 +59,20 @@ const field =
 function Checklist() {
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8">
-      <GuidanceNav current="checklist" />
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-center xl:gap-10">
+        <div className="min-w-0">
+          <GuidanceNav current="checklist" />
 
-      <div className="mt-6 max-w-3xl">
-        <p className="text-base leading-relaxed text-[var(--foreground)]">
-          Prepare your documents in the order the official process runs. Each stage says who decides and which documents an
-          official source asks for. <strong>Ticking an item records your own preparation only</strong> — it does not mean a
-          university or the embassy has accepted anything.
-        </p>
+          <div className="mt-6 max-w-3xl">
+            <p className="text-base leading-relaxed text-[var(--foreground)]">
+              Prepare your documents in the order the official process runs. Each stage says who decides and which documents an
+              official source asks for. <strong>Ticking an item records your own preparation only</strong> — it does not mean a
+              university or the embassy has accepted anything.
+            </p>
+          </div>
+        </div>
+        {/* T20: decorative student-journey still life beside the introduction (blank objects, no real documents) */}
+        <JourneyStill3D className="mx-auto mt-6 w-full max-w-[26rem] xl:mt-0 xl:max-w-none" />
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
