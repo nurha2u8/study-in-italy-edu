@@ -3,8 +3,11 @@ import universitiesRaw from "@/data/universities.json";
 import { dhakaNow, deadlineStatus, resolveCanonicalUniversitySlug, type CallRow } from "./deadlines";
 import {
   appendSyncLog,
+  datasetCoverage,
   ensureDeadlinesSchema,
+  readStoredCoverage,
   replaceDeadlines,
+  type DatasetCoverage,
   type DeadlineRecord,
   type DeadlinesD1,
 } from "./deadlines-store";
@@ -24,6 +27,28 @@ export const DEADLINE_SOURCE_URL = "https://abroadwithshariar.com/italian-univer
 /** How the source is named wherever a label is needed: a third-party aggregator, never "official". */
 export const DEADLINE_SOURCE_LABEL = "AbroadWithShariar Italian university list (third-party aggregator)";
 export const MIN_UNIVERSITIES_FOR_SYNC = 20;
+/**
+ * Once a dataset is stored, a new parse must keep at least this share of its rounds AND of its
+ * universities before it may replace it; a sharper drop looks like a broken or partial source.
+ */
+export const MIN_RETAINED_PERCENT = 90;
+
+/** Smallest count that still keeps MIN_RETAINED_PERCENT of `previous`, rounded up (integer maths). */
+export function minimumRetained(previous: number): number {
+  return Math.floor((previous * MIN_RETAINED_PERCENT + 99) / 100);
+}
+
+export interface ReductionCheck {
+  ok: boolean;
+  required: DatasetCoverage;
+}
+
+/** Compare a new parse with the stored dataset. Nothing stored yet: no relative limit applies. */
+export function checkDatasetReduction(previous: DatasetCoverage, incoming: DatasetCoverage): ReductionCheck {
+  const required = { rounds: minimumRetained(previous.rounds), universities: minimumRetained(previous.universities) };
+  if (previous.rounds === 0) return { ok: true, required: { rounds: 0, universities: 0 } };
+  return { ok: incoming.rounds >= required.rounds && incoming.universities >= required.universities, required };
+}
 const FETCH_TIMEOUT_MS = 15_000;
 
 export interface ParsedDeadlines {
@@ -209,7 +234,9 @@ export function recordToCallRow(record: DeadlineRecord, fetchedAt: string | null
 
 export type SyncOutcome =
   | { ok: true; universities: number; calls: number; syncedAt: string; matchedUniversities?: number; unmatchedUniversities?: number }
-  | { ok: false; reason: "fetch_failed" | "parse_guard_failed" | "storage_failed"; universities: number; calls: number; syncedAt: string; error: string };
+  | { ok: false; reason: SyncFailureReason; universities: number; calls: number; syncedAt: string; error: string };
+
+export type SyncFailureReason = "fetch_failed" | "parse_guard_failed" | "reduction_guard_failed" | "storage_failed";
 
 const CANONICAL_UNI_SLUGS = new Set((universitiesRaw as Array<{ slug: string }>).map((u) => u.slug));
 
@@ -270,7 +297,7 @@ export async function syncDeadlinesFromSource(
   const now = options.now ?? new Date();
   const syncedAt = now.toISOString();
   await ensureDeadlinesSchema(db);
-  const failure = async (reason: "fetch_failed" | "parse_guard_failed" | "storage_failed", error: string, universities = 0, calls = 0): Promise<SyncOutcome> => {
+  const failure = async (reason: SyncFailureReason, error: string, universities = 0, calls = 0): Promise<SyncOutcome> => {
     await appendSyncLog(db, { syncedAt, universities, calls, status: "error", error });
     return { ok: false, reason, universities, calls, syncedAt, error };
   };
@@ -288,6 +315,24 @@ export async function syncDeadlinesFromSource(
   }
   if (parsed.records.length === 0 || parsed.universityCount < MIN_UNIVERSITIES_FOR_SYNC) {
     return failure("parse_guard_failed", "parsed " + parsed.universityCount + " universities (minimum " + MIN_UNIVERSITIES_FOR_SYNC + "); kept last good dataset", parsed.universityCount, parsed.records.length);
+  }
+  // Mass-deletion guard, before anything destructive. The stored rows of this source are what a
+  // replacement would delete; if they cannot be read, the sync stops rather than skipping the check.
+  let stored: DatasetCoverage;
+  try {
+    stored = await readStoredCoverage(db, DEADLINE_SOURCE_URL);
+  } catch (error) {
+    return failure("storage_failed", "could not read the stored dataset to check for mass deletion: " + (error instanceof Error ? error.message : "unknown error") + "; kept last good dataset", parsed.universityCount, parsed.records.length);
+  }
+  const incoming = datasetCoverage(parsed.records);
+  const reduction = checkDatasetReduction(stored, incoming);
+  if (!reduction.ok) {
+    return failure(
+      "reduction_guard_failed",
+      `source returned ${incoming.rounds} rounds across ${incoming.universities} universities; replacing the stored ${stored.rounds} rounds across ${stored.universities} universities needs at least ${reduction.required.rounds} rounds and ${reduction.required.universities} universities (${MIN_RETAINED_PERCENT}%). Kept last good dataset; a large legitimate source reduction needs a reviewed reconciliation.`,
+      parsed.universityCount,
+      parsed.records.length,
+    );
   }
   try {
     await replaceDeadlines(db, parsed.records, syncedAt, { universities: parsed.universityCount, calls: parsed.records.length });
