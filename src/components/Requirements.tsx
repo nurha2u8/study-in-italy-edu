@@ -59,30 +59,30 @@ export function Requirements({
       {/* Two-Column Grid: Bachelor's vs Master's */}
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         {/* Bachelor's Column */}
-        <div className="flex flex-col justify-between rounded-2xl border-2 border-sky-200 bg-sky-50/40 p-5 shadow-xs dark:bg-sky-950/20 dark:border-sky-800">
+        <div className="flex flex-col justify-between rounded-2xl border-2 border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-xs">
           <div>
-            <div className="flex items-center justify-between gap-2 border-b border-sky-200/80 pb-3 dark:border-sky-800">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-600 text-white shadow-xs">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs">
                   <GraduationCap className="h-4 w-4" />
                 </span>
                 <div>
-                  <h3 className="font-extrabold text-base text-sky-950 dark:text-sky-100">
+                  <h3 className="font-extrabold text-base text-[var(--foreground)]">
                     Bachelor's Degree (Undergraduate)
                   </h3>
-                  <p className="text-[11px] font-semibold text-sky-800 dark:text-sky-300">
+                  <p className="text-[11px] font-semibold text-[var(--muted-foreground)]">
                     Laurea Triennale · 12 Years Schooling Required
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-sky-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-sky-900 uppercase">
+              <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--primary-text)] uppercase">
                 12-Yr HSC
               </span>
             </div>
 
             <dl className="mt-4 space-y-3 text-xs">
               <div>
-                <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
+                <dt className="text-[11px] font-bold text-[var(--muted-foreground)] uppercase tracking-wide">
                   Academic Grade Metric
                 </dt>
                 <dd className="mt-0.5 font-bold text-foreground">
@@ -94,10 +94,10 @@ export function Requirements({
               </div>
 
               <div>
-                <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
+                <dt className="text-[11px] font-bold text-[var(--muted-foreground)] uppercase tracking-wide">
                   University Admission English Proof
                 </dt>
-                <dd className="mt-0.5 font-bold text-emerald-700">
+                <dd className="mt-0.5 font-bold text-[var(--success)]">
                   {r?.bachelor?.ielts ? `IELTS ${r.bachelor.ielts}` : "Not published — check the university's call"}
                   {r?.bachelor?.other_english ? (
                     <p className="text-[11px] font-normal text-muted-foreground mt-0.5">{r.bachelor.other_english}</p>
@@ -106,16 +106,17 @@ export function Requirements({
               </div>
 
               <div>
-                <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
+                <dt className="text-[11px] font-bold text-[var(--muted-foreground)] uppercase tracking-wide">
                   IELTS Band Rule (Admission)
                 </dt>
                 <dd className="mt-0.5 font-semibold text-foreground">
-                  {r?.bachelor?.ielts_nblt ? `No band less than ${r.bachelor.ielts_nblt}` : "Not published"}
+                  {/* The data already holds the full rule ("No band less than 5.5", "No strict band requirement…"); show it as written. */}
+                  {r?.bachelor?.ielts_nblt || "Not published"}
                 </dd>
               </div>
 
               <div>
-                <dt className="text-[11px] font-bold text-sky-900/80 uppercase tracking-wide">
+                <dt className="text-[11px] font-bold text-[var(--muted-foreground)] uppercase tracking-wide">
                   Entrance Tests (TOLC / SAT / IMAT)
                 </dt>
                 <dd className="mt-0.5 font-semibold text-foreground">
@@ -125,36 +126,36 @@ export function Requirements({
             </dl>
           </div>
 
-          <div className="mt-5 rounded-xl bg-sky-100/80 border border-sky-300/60 p-3 text-[11px] text-sky-950 dark:bg-sky-900/40 dark:text-sky-200">
+          <div className="mt-5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] p-3 text-[11px] text-[var(--foreground)]">
             <strong>Bachelor Guidance:</strong> Non-EU students must complete 12 years of formal schooling and register on Universitaly.
           </div>
         </div>
 
         {/* Master's Column */}
-        <div className="flex flex-col justify-between rounded-2xl border-2 border-purple-200 bg-purple-50/40 p-5 shadow-xs dark:bg-purple-950/20 dark:border-purple-800">
+        <div className="flex flex-col justify-between rounded-2xl border-2 border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-xs">
           <div>
-            <div className="flex items-center justify-between gap-2 border-b border-purple-200/80 pb-3 dark:border-purple-800">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-600 text-white shadow-xs">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs">
                   <Building2 className="h-4 w-4" />
                 </span>
                 <div>
-                  <h3 className="font-extrabold text-base text-purple-950 dark:text-purple-100">
+                  <h3 className="font-extrabold text-base text-[var(--foreground)]">
                     Master's Degree (Postgraduate)
                   </h3>
-                  <p className="text-[11px] font-semibold text-purple-800 dark:text-purple-300">
+                  <p className="text-[11px] font-semibold text-[var(--muted-foreground)]">
                     Laurea Magistrale · 2-Year Program (120 ECTS)
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-purple-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-purple-900 uppercase">
+              <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--primary-text)] uppercase">
                 BSc / CGPA
               </span>
             </div>
 
             <dl className="mt-4 space-y-3 text-xs">
               <div>
-                <dt className="text-[11px] font-bold text-purple-900/80 uppercase tracking-wide">
+                <dt className="text-[11px] font-bold text-[var(--muted-foreground)] uppercase tracking-wide">
                   Academic Grade Metric
                 </dt>
                 <dd className="mt-0.5 font-bold text-foreground">
@@ -166,10 +167,10 @@ export function Requirements({
               </div>
 
               <div>
-                <dt className="text-[11px] font-bold text-purple-900/80 uppercase tracking-wide">
+                <dt className="text-[11px] font-bold text-[var(--muted-foreground)] uppercase tracking-wide">
                   University Admission English Proof
                 </dt>
-                <dd className="mt-0.5 font-bold text-emerald-700">
+                <dd className="mt-0.5 font-bold text-[var(--success)]">
                   {r?.master?.ielts ? `IELTS ${r.master.ielts}` : "IELTS: not published — check the university's call"}
                   {r?.master?.other_english ? (
                     <p className="text-[11px] font-normal text-muted-foreground mt-0.5">{r.master.other_english}</p>
@@ -178,7 +179,7 @@ export function Requirements({
               </div>
 
               <div>
-                <dt className="text-[11px] font-bold text-purple-900/80 uppercase tracking-wide">
+                <dt className="text-[11px] font-bold text-[var(--muted-foreground)] uppercase tracking-wide">
                   Curricular Alignment & Syllabus
                 </dt>
                 <dd className="mt-0.5 font-semibold text-foreground">
@@ -188,7 +189,7 @@ export function Requirements({
             </dl>
           </div>
 
-          <div className="mt-5 rounded-xl bg-purple-100/80 border border-purple-300/60 p-3 text-[11px] text-purple-950 dark:bg-purple-900/40 dark:text-purple-200">
+          <div className="mt-5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] p-3 text-[11px] text-[var(--foreground)]">
             <strong>Master Guidance:</strong> Prepare complete degree syllabus, CIMEA Statement of Comparability, and the visa language certificate described below.
           </div>
         </div>

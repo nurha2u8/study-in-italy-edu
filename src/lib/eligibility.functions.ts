@@ -179,7 +179,7 @@ export const checkEligibility = createServerFn({ method: "POST" })
         try {
           const catalog = rows.map((r, id) => {
             const l = r[data.level];
-            return `${id}|${uniMap.get(r.slug)!.name}|GPA: ${l.gpa ?? "not published"}|IELTS: ${l.ielts ?? "not published"}|IELTS no band less than: ${l.ielts_nblt ?? "not published"}|Other English: ${l.other_english ?? "not published"}|Tests: ${l.tests ?? "not published"}`;
+            return `${id}|${uniMap.get(r.slug)!.name}|GPA: ${l.gpa ?? "not published"}|IELTS: ${l.ielts ?? "not published"}|IELTS band rule: ${l.ielts_nblt ?? "not published"}|Other English: ${l.other_english ?? "not published"}|Tests: ${l.tests ?? "not published"}`;
           }).join("\n");
 
           const student = `Target degree: ${data.level === "bachelor" ? "Bachelor's" : "Master's"}\nGPA/CGPA: ${data.gpa || "not given"}${data.scale ? ` out of ${data.scale}` : ""}\nEnglish proof: ${data.english || "not given"} ${data.score}\nLowest IELTS band: ${data.nblt || "not given"}\nBackground: ${data.background || "not given"}`;
