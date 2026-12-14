@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { guides, guideCategories, type Guide } from "@/data/guides";
 import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
+import { HeroCard, HeroPanel } from "@/components/HeroCard";
+import { routeHeroMedia } from "@/lib/hero-media";
 import { PRODUCTION_ORIGIN } from "@/lib/seo";
 import {
   ArrowRight,
@@ -112,71 +114,45 @@ function GuidesIndexPage() {
     []
   );
 
-  const heroImg = EDITORIAL_IMAGES.admissionsConsultation;
-
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#111827]">
       {/* Editorial Hero */}
-      <header className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D96B27]/25 bg-[#D96B27]/8 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#D96B27]">
-                <BookOpen className="h-3.5 w-3.5" />
-                <span>Editorial Guide Library · {guides.length} Guides</span>
-              </div>
-              <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-[#111827] leading-[1.08]">
-                Study in Italy Step-by-Step Guides
-              </h1>
-              <p className="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-                Practical walkthroughs for Bangladeshi and international applicants: university admissions, CIMEA vs DOV recognition, MAECI &amp; VFS Dhaka visa rules, DSU scholarships, and settling in Italy.
-              </p>
-
-              {/* Key Consular Reminders */}
-              <div className="grid gap-3 pt-2 sm:grid-cols-3 text-xs leading-relaxed">
-                <div className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-3.5">
-                  <strong className="block font-semibold text-[#111827]">
-                    Bachelor&apos;s (12-Yr HSC)
-                  </strong>
-                  <p className="mt-1 text-slate-600">
-                    Evaluated on High School GPA. The programme&apos;s call sets the language proof for admission.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-3.5">
-                  <strong className="block font-semibold text-[#111827]">
-                    Master&apos;s &amp; Dhaka Visa
-                  </strong>
-                  <p className="mt-1 text-slate-600">
-                    Some universities accept MOI for admission, but the Embassy in Dhaka needs IELTS 6.0 (max. two years old) unless the university records language verification on Universitaly.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-3.5">
-                  <strong className="block font-semibold text-[#111827]">
-                    DOV or CIMEA
-                  </strong>
-                  <p className="mt-1 text-slate-600">
-                    Both Declaration of Value (DOV) and CIMEA DiploMe statements are used for qualification recognition—check your university&apos;s rule.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 aspect-[16/10]">
-                <img
-                  src={heroImg.src}
-                  srcSet={heroImg.srcSet}
-                  sizes="(max-width: 1024px) 100vw, 480px"
-                  width={heroImg.width}
-                  height={heroImg.height}
-                  alt={heroImg.alt}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
+      <HeroCard as="header" tone="paper" media={routeHeroMedia("/guides")} labelledBy="guides-hero-title">
+        <div className="max-w-3xl space-y-4">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#F7C9A3] backdrop-blur-sm">
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>Editorial Guide Library · {guides.length} Guides</span>
           </div>
+          <h1 id="guides-hero-title" className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-white leading-[1.08] text-balance">
+            Study in Italy Step-by-Step Guides
+          </h1>
+          <p className="text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed">
+            Practical walkthroughs for Bangladeshi and international applicants: university admissions, CIMEA vs DOV recognition, MAECI &amp; VFS Dhaka visa rules, DSU scholarships, and settling in Italy.
+          </p>
         </div>
-      </header>
+
+        {/* Key Consular Reminders */}
+        <div className="mt-6 grid gap-3 sm:grid-cols-3 text-xs leading-relaxed">
+          <HeroPanel>
+            <strong className="block font-semibold text-[#111827]">Bachelor&apos;s (12-Yr HSC)</strong>
+            <p className="mt-1 text-slate-600">
+              Evaluated on High School GPA. The programme&apos;s call sets the language proof for admission.
+            </p>
+          </HeroPanel>
+          <HeroPanel>
+            <strong className="block font-semibold text-[#111827]">Master&apos;s &amp; Dhaka Visa</strong>
+            <p className="mt-1 text-slate-600">
+              Some universities accept MOI for admission, but the Embassy in Dhaka needs IELTS 6.0 (max. two years old) unless the university records language verification on Universitaly.
+            </p>
+          </HeroPanel>
+          <HeroPanel>
+            <strong className="block font-semibold text-[#111827]">DOV or CIMEA</strong>
+            <p className="mt-1 text-slate-600">
+              Both Declaration of Value (DOV) and CIMEA DiploMe statements are used for qualification recognition—check your university&apos;s rule.
+            </p>
+          </HeroPanel>
+        </div>
+      </HeroCard>
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 space-y-12">
         {/* Search & Category Filter Controls */}

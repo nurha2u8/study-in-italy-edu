@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
 import { universities } from "@/data/universities";
 import { buildRegionDirectory, resolveUniversityRouteSlug } from "@/lib/cities-regions";
 import { PRODUCTION_ORIGIN } from "@/lib/seo";
 import { ArrowRight, Building2, Coins, ExternalLink, MapPin, Search } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
+import { routeHeroMedia } from "@/lib/hero-media";
 
 export const Route = createFileRoute("/regions")({
   head: () => ({
@@ -54,39 +55,37 @@ function RegionsPage() {
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#18181B] pb-24">
       {/* Editorial Hero */}
-      <section className="border-b border-[#E6DFD3] bg-[#F4EFE6]/70">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B4532A]">
+      <HeroCard tone="sand" media={routeHeroMedia("/regions")} labelledBy="regions-hero-title">
+            <div className="max-w-3xl">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#F7C9A3]">
                 Regional Directory &amp; DSU Agencies
               </p>
-              <h1 className="mt-3 font-serif text-3xl font-bold tracking-tight text-[#18181B] sm:text-5xl">
+              <h1 id="regions-hero-title" className="mt-3 font-serif text-3xl font-bold tracking-tight text-white sm:text-5xl text-balance">
                 Italian Regions
               </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#57534E]">
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/90">
                 Italian regions administer DSU student-welfare agencies with independent annual calls, ISEE thresholds, and merit rules. Compare {allRegions.length} regions across {universities.length} public universities and {totalCities} cities, and verify each agency&apos;s official bando directly.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-semibold">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B] [text-shadow:none]">
                   <MapPin className="h-3.5 w-3.5 text-[#B4532A]" />
                   {allRegions.length} regions · {totalCities} cities
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B] [text-shadow:none]">
                   <Building2 className="h-3.5 w-3.5 text-[#B4532A]" />
                   {universities.length} public universities
                 </span>
                 <Link
                   to="/cities"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#B4532A]/30 bg-[#B4532A]/10 px-3.5 py-1.5 text-[#B4532A] hover:bg-[#B4532A]/15 transition-colors motion-reduce:transition-none"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-[#B4532A] px-3.5 py-1.5 text-white hover:bg-[#9A4319] transition-colors motion-reduce:transition-none"
                 >
                   Browse by city
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <Link
                   to="/scholarships"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B] hover:border-[#B4532A]/40 transition-colors motion-reduce:transition-none"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B] [text-shadow:none] hover:border-[#B4532A]/40 transition-colors motion-reduce:transition-none"
                 >
                   Regional DSU directory
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -94,22 +93,7 @@ function RegionsPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-2xl border border-[#E6DFD3] bg-white shadow-sm">
-                <img
-                  src={EDITORIAL_IMAGES.italianTownSunset.src}
-                  srcSet={EDITORIAL_IMAGES.italianTownSunset.srcSet}
-                  sizes="(min-width: 1024px) 440px, 100vw"
-                  width={EDITORIAL_IMAGES.italianTownSunset.width}
-                  height={EDITORIAL_IMAGES.italianTownSunset.height}
-                  alt={EDITORIAL_IMAGES.italianTownSunset.alt}
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      </HeroCard>
 
       {/* Search & Policy Note */}
       <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">

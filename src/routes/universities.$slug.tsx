@@ -1,6 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { HeroCard, HeroPanel } from "@/components/HeroCard";
+import { campusHeroMedia } from "@/lib/hero-media";
 import {
   bySlug,
   universities,
@@ -196,42 +198,49 @@ function UniversityDossierPage() {
   return (
     <div className="bg-[var(--background)] text-[var(--foreground)] pb-24">
       {/* A. EDITORIAL HERO */}
-      <section className="border-b border-[var(--border-subtle)] bg-[var(--surface)]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
+      <HeroCard
+        wide
+        tone="paper"
+        media={campusHeroMedia(img.campusImage, img.alt)}
+        labelledBy="uni-hero-title"
+        onImageError={(e) => {
+          (e.target as HTMLImageElement).src = "/media/hero-poster.jpg";
+        }}
+      >
           {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
-            <Link to="/" className="hover:text-[var(--primary-hover)] font-medium transition-colors">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-white/80">
+            <Link to="/" className="hover:text-white font-medium transition-colors">
               Home
             </Link>
             <span aria-hidden="true">/</span>
-            <Link to="/universities" className="hover:text-[var(--primary-hover)] font-medium transition-colors">
+            <Link to="/universities" className="hover:text-white font-medium transition-colors">
               Universities
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-semibold text-[var(--foreground)] truncate">{u.name}</span>
+            <span className="font-semibold text-white truncate">{u.name}</span>
           </nav>
 
-          <div className="mt-5 grid gap-7 lg:grid-cols-12 lg:items-center lg:gap-10">
-            <div className="lg:col-span-7 space-y-4">
+          <div className="mt-5">
+            <div className="max-w-3xl space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--primary)]/25 bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary-hover)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
                   <MapPin className="h-3.5 w-3.5" />
                   <span>
                     {u.city}, {u.region}
                   </span>
                 </span>
                 {facts?.founded != null && (
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1 text-xs font-semibold text-[var(--muted-foreground)] tabular-nums">
+                  <span className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold text-white tabular-nums backdrop-blur-sm">
                     Founded {facts.founded}
                   </span>
                 )}
               </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[3rem] font-extrabold tracking-[-0.025em] text-[var(--foreground)] leading-[1.06] text-balance break-words">
+              <h1 id="uni-hero-title" className="font-display text-3xl sm:text-4xl lg:text-[3rem] font-extrabold tracking-[-0.025em] text-white leading-[1.06] text-balance break-words">
                 {u.name}
               </h1>
 
-              <p className="text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed max-w-[62ch]">
+              <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-[62ch]">
                 {facts?.about
                   ? facts.about
                   : `Italian public state university in ${u.city}, ${u.region}, listing ${bscCount + mscCount} English-taught Bachelor's and Master's programmes${phdCount > 0 ? ` alongside ${phdCount} doctoral tracks` : ""}.`}
@@ -249,7 +258,7 @@ function UniversityDossierPage() {
                 <button
                   type="button"
                   onClick={() => scrollToSection("programmes")}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-5 py-2.5 text-xs sm:text-sm font-bold text-[var(--foreground)] hover:border-[var(--primary)] hover:text-[var(--primary-hover)] transition-colors cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/40 bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-[var(--foreground)] [text-shadow:none] hover:text-[var(--primary-hover)] transition-colors cursor-pointer"
                 >
                   <span className="tabular-nums">View Programmes ({bscCount + mscCount})</span>
                 </button>
@@ -262,23 +271,10 @@ function UniversityDossierPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] shadow-soft">
-                <img
-                  src={img.campusImage}
-                  alt={img.alt}
-                  fetchPriority="high"
-                  className="h-full w-full object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = "/media/hero-poster.jpg";
-                  }}
-                />
-              </div>
-            </div>
           </div>
 
           {/* Riva-inspired 4-column hairline KPI strip (verified dataset values only) */}
-          <dl className="mt-7 grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] md:grid-cols-4 md:divide-y-0">
+          <HeroPanel className="mt-7 !p-0"><dl className="grid grid-cols-2 divide-x divide-y divide-[var(--border-subtle)] md:grid-cols-4 md:divide-y-0">
             <div className="px-4 py-4 sm:px-5">
               <dt className="text-xs font-medium text-[var(--muted-foreground)]">Application Fee</dt>
               <dd className="mt-1 font-display text-base sm:text-lg font-extrabold text-[var(--foreground)] tabular-nums">
@@ -304,9 +300,8 @@ function UniversityDossierPage() {
                 {uniCalls.length > 0 ? `${uniCalls.length} Published` : "Check Portal"}
               </dd>
             </div>
-          </dl>
-        </div>
-      </section>
+          </dl></HeroPanel>
+      </HeroCard>
 
       {/* IN-PAGE SECTION NAVIGATION */}
       <nav

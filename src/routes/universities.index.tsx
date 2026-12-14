@@ -1,4 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { HeroCard, HeroPanel } from "@/components/HeroCard";
+import { routeHeroMedia } from "@/lib/hero-media";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -202,32 +204,32 @@ export function Page() {
 
   return (
     <div className="bg-[var(--background)] text-[var(--foreground)]">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-20 sm:pt-8 lg:pt-10">
-        <header className="pb-6 border-b border-[var(--border-subtle)]">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
-            <Link to="/" className="font-medium hover:text-[var(--primary-hover)] transition-colors">
+      <HeroCard as="header" wide compact media={routeHeroMedia("/universities")} labelledBy="universities-hero-title">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-white/80">
+            <Link to="/" className="font-medium hover:text-white transition-colors">
               Home
             </Link>
             <span aria-hidden="true">/</span>
-            <span aria-current="page" className="font-semibold text-[var(--foreground)]">Universities</span>
+            <span aria-current="page" className="font-semibold text-white">Universities</span>
           </nav>
 
-          <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-[-0.025em] text-[var(--foreground)] leading-[1.08] text-balance">
-                Italian Public Universities
-              </h1>
-              <p className="mt-2.5 text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed">
-                {universities.length} public universities in {regionsList.length} regions. Compare where they are, what they list in
-                English, application fees and language-proof rules —{" "}
-                <span className="font-semibold text-[var(--foreground)] tabular-nums">{freeCount}</span> currently charge no application fee.
-              </p>
-            </div>
-            <DiscoveryNav current="universities" className="shrink-0" />
+          <div className="mt-4 max-w-2xl">
+            <h1 id="universities-hero-title" className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-[-0.025em] text-white leading-[1.08] text-balance">
+              Italian Public Universities
+            </h1>
+            <p className="mt-2.5 text-sm sm:text-base text-white/90 leading-relaxed">
+              {universities.length} public universities in {regionsList.length} regions. Compare where they are, what they list in
+              English, application fees and language-proof rules —{" "}
+              <span className="font-semibold text-white tabular-nums">{freeCount}</span> currently charge no application fee.
+            </p>
           </div>
 
-          <LivePulseStrip calls={calls} className="mt-4 hidden sm:flex" />
-        </header>
+          <HeroPanel className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <DiscoveryNav current="universities" className="shrink-0" />
+            <LivePulseStrip calls={calls} className="hidden sm:flex" />
+          </HeroPanel>
+      </HeroCard>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 pb-20">
 
         <section aria-label="University search and filters" className="mt-5 space-y-4">
           <div className="flex items-stretch gap-2">

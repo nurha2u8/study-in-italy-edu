@@ -722,6 +722,49 @@
     linear-gradient(180deg, var(--background) 0%, var(--surface-subtle) 100%);
 }
 
+/* T16 hero photocard: the scrim sits between the full-bleed media and the white text.
+ * Phones read bottom-up (text is bottom-aligned); desktops read left-to-right (text column on the left).
+ * --hero-boost tunes it per asset brightness. */
+.hero-scrim {
+  --hero-boost: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    rgb(16 12 9 / calc(0.88 + var(--hero-boost))) 0%,
+    rgb(16 12 9 / calc(0.72 + var(--hero-boost))) 45%,
+    rgb(16 12 9 / calc(0.56 + var(--hero-boost))) 100%
+  );
+}
+.hero-scrim[data-strength="soft"] {
+  --hero-boost: -0.08;
+}
+.hero-scrim[data-strength="strong"] {
+  --hero-boost: 0.06;
+}
+@media (min-width: 1024px) {
+  .hero-scrim {
+    background:
+      linear-gradient(0deg, rgb(16 12 9 / 0.4) 0%, rgb(16 12 9 / 0) 45%),
+      linear-gradient(
+        90deg,
+        rgb(16 12 9 / calc(0.84 + var(--hero-boost))) 0%,
+        rgb(16 12 9 / calc(0.74 + var(--hero-boost))) 45%,
+        rgb(16 12 9 / calc(0.42 + var(--hero-boost))) 72%,
+        rgb(16 12 9 / calc(0.2 + var(--hero-boost))) 100%
+      );
+  }
+}
+.hero-card__content {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.hero-card__content [data-hero-panel] {
+  text-shadow: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page-header__rise {
     animation: page-header-rise 520ms var(--ease-editorial) both;

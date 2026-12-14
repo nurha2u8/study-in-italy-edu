@@ -2,7 +2,8 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { guideBySlug, guides } from "@/data/guides";
 import { BRAND } from "@/data/brand";
-import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
+import { HeroCard } from "@/components/HeroCard";
+import { guideHeroMedia } from "@/lib/hero-media";
 import { PRODUCTION_ORIGIN } from "@/lib/seo";
 import { ArrowLeft, ListChecks } from "lucide-react";
 import {
@@ -43,45 +44,6 @@ export const Route = createFileRoute("/guides/$slug")({
   component: GuideDetailPage,
 });
 
-function resolveGuideImage(slug: string, category: string) {
-  const slugMap: Record<string, keyof typeof EDITORIAL_IMAGES> = {
-    "declaration-of-value-dov": "admissionsConsultation",
-    "student-visa": "studentVisaDocuments",
-    "apply-cimea": "admissionsConsultation",
-    "what-is-cimea": "admissionsConsultation",
-    "apply-through-portal": "applicationWorkspace",
-    "offer-letter": "applicationWorkspace",
-    "how-to-contact-universities": "admissionsConsultation",
-    "europass-cv": "applicationWorkspace",
-    "cover-letter-offer-letter": "applicationWorkspace",
-    "application-requirements-documents": "studentVisaDocuments",
-    "cover-letter-visa": "studentVisaDocuments",
-    "dummy-air-ticket": "studentVisaDocuments",
-    "codice-fiscale": "studentArrivalItaly",
-    "permesso-di-soggiorno": "studentArrivalItaly",
-    "airport-to-city": "studentArrivalItaly",
-    "train-pass": "studentTransport",
-    accommodation: "studentAccommodation",
-    "scholarship-dsu": "scholarshipFinancialPlanning",
-    culture: "italianFoodCulture",
-    "health-insurance": "studentWellbeing",
-    "bank-sim-jobs": "applicationWorkspace",
-    "phd-in-italy": "universityResearch",
-    "post-arrival-health-permesso": "studentArrivalItaly",
-  };
-  const key = slugMap[slug];
-  if (key && EDITORIAL_IMAGES[key]) return EDITORIAL_IMAGES[key];
-
-  const categoryMap: Record<string, keyof typeof EDITORIAL_IMAGES> = {
-    "Before you apply": "admissionsConsultation",
-    Applying: "applicationWorkspace",
-    "Visa & documents": "studentVisaDocuments",
-    Arriving: "studentArrivalItaly",
-    "Living in Italy": "studentLifeItaly",
-  };
-  return EDITORIAL_IMAGES[categoryMap[category] || "studentLifeItaly"];
-}
-
 function GuideDetailPage() {
   const { g } = Route.useLoaderData();
   const [copiedTemplate, setCopiedTemplate] = useState<string | null>(null);
@@ -94,7 +56,6 @@ function GuideDetailPage() {
     }
   };
 
-  const guideImage = resolveGuideImage(g.slug, g.category);
   const idx = guides.findIndex((x) => x.slug === g.slug);
   const nextGuide = guides[(idx + 1) % guides.length]!;
   const relatedGuides = guides
@@ -107,61 +68,35 @@ function GuideDetailPage() {
 
   return (
     <article className="min-h-screen bg-[#FAF9F6] text-[#111827] pb-20">
-      {/* Editorial Article Header */}
-      <header className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-xs text-slate-500"
-          >
-            <Link to="/" className="hover:text-[#111827] transition-colors">
+      {/* Editorial Article Header: full-bleed guide photocard (T16) */}
+      <HeroCard as="header" tone="paper" media={guideHeroMedia(g.slug)} labelledBy="guide-hero-title">
+        <div className="max-w-3xl space-y-4">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-white/80">
+            <Link to="/" className="hover:text-white transition-colors">
               Home
             </Link>
             <span aria-hidden="true">/</span>
-            <Link
-              to="/guides"
-              className="font-medium text-[#D96B27] hover:underline"
-            >
+            <Link to="/guides" className="font-medium text-white hover:underline">
               Guides
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="text-[#111827] font-medium truncate max-w-[260px]">
-              {g.title}
-            </span>
+            <span className="text-white font-medium truncate max-w-[260px]">{g.title}</span>
           </nav>
 
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D96B27]/25 bg-[#D96B27]/8 px-3 py-0.5 font-medium text-[#D96B27]">
-                <BookOpen className="h-3.5 w-3.5" />
-                {g.category}
-              </span>
-              <span className="text-slate-500">
-                {g.sections.length} sections
-              </span>
-            </div>
-
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#111827] leading-[1.12]">
-              {g.title}
-            </h1>
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl">
-              {g.summary}
-            </p>
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 font-medium text-white backdrop-blur-sm">
+              <BookOpen className="h-3.5 w-3.5" />
+              {g.category}
+            </span>
+            <span className="text-white/80">{g.sections.length} sections</span>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 aspect-[16/9]">
-            <img
-              src={guideImage.src}
-              srcSet={guideImage.srcSet}
-              sizes="(max-width: 1024px) 100vw, 832px"
-              width={guideImage.width}
-              height={guideImage.height}
-              alt={guideImage.alt}
-              className="h-full w-full object-cover"
-            />
-          </div>
+          <h1 id="guide-hero-title" className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-white leading-[1.12] text-balance">
+            {g.title}
+          </h1>
+          <p className="text-base sm:text-lg text-white/90 leading-relaxed max-w-3xl">{g.summary}</p>
         </div>
-      </header>
+      </HeroCard>
 
       {/* Main Article Body + Section Jump Nav */}
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-10 space-y-12">

@@ -17,6 +17,8 @@ import {
   type CallRow,
 } from "@/lib/deadlines";
 import { useQuery } from "@tanstack/react-query";
+import { HeroCard } from "@/components/HeroCard";
+import { ITALY_HERO_VIDEO, type HeroMediaAsset } from "@/lib/hero-media";
 
 interface ScrollHeroProps {
   calls: CallRow[];
@@ -95,26 +97,25 @@ export function ScrollHero({
 
   const upcoming = useMemo(() => selectNextUpcomingDeadline(calls), [calls]);
 
-  return (
-    <section data-hero-section className="home-hero text-[var(--foreground)]">
-      {/* Full-bleed Italian photograph behind the whole hero, with a daylight veil for legibility */}
-      <div className="home-hero__backdrop">
-        <img
-          src={posterSrc}
-          srcSet={!hasCustomPoster && posterSrc === HERO_MEDIA.poster.src ? HERO_MEDIA.poster.srcSet : undefined}
-          sizes="(max-width: 1023px) 1376px, 100vw"
-          onError={() => setPosterSrc(fallbackHeroImg)}
-          alt={HERO_MEDIA.poster.alt}
-          width={HERO_MEDIA.poster.width}
-          height={HERO_MEDIA.poster.height}
-          fetchPriority="high"
-          decoding="async"
-          className="home-hero__image"
-        />
-        <div aria-hidden="true" className="home-hero__veil" />
-      </div>
+  // The Italy hero loop from design-reference-assets fills the card; a CMS poster replaces its poster.
+  const cmsVideo = cmsSnapshot?.pageConfigs?.["/"]?.video_url;
+  const heroMedia: HeroMediaAsset = {
+    ...ITALY_HERO_VIDEO,
+    image: posterSrc,
+    srcSet: !hasCustomPoster && posterSrc === HERO_MEDIA.poster.src ? HERO_MEDIA.poster.srcSet : undefined,
+    ...(cmsVideo ? { video: cmsVideo } : {}),
+    ...(pageCfg.videoEnabled ? {} : { kind: "image" as const }),
+  };
 
-      <div className="home-hero__content mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  return (
+    <HeroCard
+      wide
+      media={heroMedia}
+      labelledBy="home-hero-title"
+      className="home-hero-card"
+      onImageError={() => setPosterSrc(fallbackHeroImg)}
+    >
+      <div data-hero-section className="min-w-0">
         {/* Compact deadline highlight → H1 → Context → Description → Search & CTAs */}
         <div className="min-w-0 max-w-xl lg:max-w-[38rem]">
           {/* 1. Compact Upcoming-Deadline Highlight (above headline & intro copy) */}
@@ -123,7 +124,7 @@ export function ScrollHero({
               to="/deadlines"
               hash={callAnchorId(upcoming.call.id)}
               data-testid="hero-deadline-highlight"
-              className="group mb-4 inline-flex w-full sm:w-auto max-w-full flex-wrap items-center justify-between sm:justify-start gap-x-2.5 gap-y-1.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs text-[var(--foreground)] shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-[var(--primary)]/45 hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              className="group mb-4 inline-flex w-full sm:w-auto max-w-full flex-wrap items-center justify-between sm:justify-start gap-x-2.5 gap-y-1.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs text-[var(--foreground)] shadow-xs [text-shadow:none] transition-[border-color,box-shadow] duration-150 hover:border-[var(--primary)]/45 hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <span className="inline-flex min-w-0 items-center gap-2">
                 <span
@@ -163,7 +164,7 @@ export function ScrollHero({
             <Link
               to="/deadlines"
               data-testid="hero-deadline-highlight"
-              className="group mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--foreground)] shadow-xs transition hover:border-[var(--primary)]/45"
+              className="group mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--foreground)] shadow-xs [text-shadow:none] transition hover:border-[var(--primary)]/45"
             >
               <Calendar className="h-3.5 w-3.5 text-[var(--primary)]" />
               <span>Track live Italian university deadlines</span>
@@ -172,23 +173,23 @@ export function ScrollHero({
           )}
 
           {/* 2. Primary Homepage Headline */}
-          <h1 className="max-w-[18ch] font-display text-[2rem] min-[390px]:text-[2.15rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-[var(--foreground)] text-balance sm:text-5xl lg:text-[3.35rem]">
+          <h1 id="home-hero-title" className="max-w-[18ch] font-display text-[2rem] min-[390px]:text-[2.15rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-white text-balance sm:text-5xl lg:text-[3.35rem]">
             {effectiveHeadline}
           </h1>
 
           {/* 3. Academic-Year / Admissions Context */}
           {badgeText && (
-            <p className="mt-2 text-xs sm:mt-3 sm:text-sm font-semibold text-[var(--focus-ring)] tracking-[-0.01em]">
+            <p className="mt-2 text-xs sm:mt-3 sm:text-sm font-semibold text-[#F7C9A3] tracking-[-0.01em]">
               {badgeText}
             </p>
           )}
 
           {/* 4. Supporting Description */}
-          <p className="mt-2 max-w-[60ch] text-sm leading-[1.5] sm:mt-3 text-[var(--secondary-foreground)] sm:text-base lg:text-[1.05rem] lg:leading-[1.6]">
+          <p className="mt-2 max-w-[60ch] text-sm leading-[1.5] sm:mt-3 text-white/90 sm:text-base lg:text-[1.05rem] lg:leading-[1.6]">
             {effectiveSubheadline}
           </p>
           {!effectiveSubheadline.includes(String(universities.length)) && (
-            <p className="mt-2 text-sm font-semibold text-[var(--foreground)]">
+            <p className="mt-2 text-sm font-semibold text-white">
               Compare {universities.length} public universities in Italy.
             </p>
           )}
@@ -205,7 +206,7 @@ export function ScrollHero({
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 pr-14 sm:pr-0">
             <Link
               to="/deadlines"
-              className="luxury-secondary-cta inline-flex min-h-12 items-center gap-2 rounded-xl px-5 text-sm font-bold"
+              className="luxury-secondary-cta [text-shadow:none] inline-flex min-h-12 items-center gap-2 rounded-xl px-5 text-sm font-bold"
             >
               <Calendar className="h-4 w-4 text-[var(--primary)]" />
               <span>Check all deadlines</span>
@@ -213,14 +214,13 @@ export function ScrollHero({
             </Link>
             <Link
               to="/scholarships"
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--foreground)] underline underline-offset-4 transition hover:text-[var(--focus-ring)]"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-white underline underline-offset-4 transition hover:text-[#F7C9A3]"
             >
               <span>Explore DSU Scholarships</span>
             </Link>
           </div>
         </div>
-
       </div>
-    </section>
+    </HeroCard>
   );
 }

@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DEFAULT_FULL_CMS_SNAPSHOT, fullCmsQuery, type PageConfigRecord } from "@/lib/admin-cms";
 import { PAGE_HERO_DEFAULTS } from "@/lib/page-hero-defaults";
+import { ROUTE_HERO_MEDIA } from "@/lib/hero-media";
 import { PageVideoHero } from "./PageVideoHero";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -63,15 +64,20 @@ describe("PageVideoHero (daylight page header)", () => {
     expect(container.innerHTML).not.toContain("#111827");
   });
 
-  it("keeps the poster plate decorative and loads no video without a wide viewport", () => {
+  it("fills one card with the route's own decorative photo, layers the text over it and starts no video for a photo route", () => {
     const { container } = renderHero({ routePath: "/finder" });
-    const plate = container.querySelector(".page-header__plate")!;
-    expect(plate.getAttribute("aria-hidden")).toBe("true");
-    expect(plate.querySelector("img")?.getAttribute("alt")).toBe("");
-    expect(plate.querySelector("source")?.getAttribute("srcset")).toBe(
-      PAGE_HERO_DEFAULTS["/finder"]!.posterUrl,
-    );
-    expect(plate.querySelector("video")).toBeNull();
+    const card = container.querySelector(".hero-card")!;
+    const media = card.querySelector(".hero-card__media")!;
+    expect(media.getAttribute("aria-hidden")).toBe("true");
+    expect(media.className).toContain("absolute inset-0");
+    const img = media.querySelector("img")!;
+    expect(img.getAttribute("alt")).toBe("");
+    expect(img.getAttribute("src")).toBe(ROUTE_HERO_MEDIA["/finder"]!.image);
+    expect(img.className).toContain("object-cover");
+    expect(card.querySelector(".hero-scrim")).toBeTruthy();
+    // The heading sits in the content layer of the same card, above the media.
+    expect(card.querySelector(".hero-card__content h1")).toBeTruthy();
+    expect(card.querySelector("video")).toBeNull();
   });
 
   it("applies CMS overrides for copy, poster, CTA and notice", () => {
@@ -94,7 +100,7 @@ describe("PageVideoHero (daylight page header)", () => {
     expect(screen.getByText("CMS subtitle")).toBeTruthy();
     expect(screen.getByRole("note").textContent).toBe("Applications pause on Friday.");
     expect(screen.getByRole("link", { name: "CMS action" }).getAttribute("href")).toBe("/finder");
-    expect(container.querySelector("source")?.getAttribute("srcset")).toBe("/media/cms-poster.webp");
+    expect(container.querySelector(".hero-card__media img")?.getAttribute("src")).toBe("/media/cms-poster.webp");
   });
 
   it("shows only the notice when the page is unpublished", () => {
