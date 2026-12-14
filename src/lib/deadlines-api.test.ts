@@ -5,6 +5,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { handleDeadlinesApiRequest } from "./deadlines-api";
 import { setRuntimeDb } from "./d1-runtime";
 import { resetDeadlinesStoreForTest, type DeadlinesD1, type DeadlinesD1Statement } from "./deadlines-store";
+import { DEADLINE_SOURCE_URL } from "./deadlines-sync";
 
 const FIXTURE = fs.readFileSync(path.join(process.cwd(), "src", "lib", "fixtures", "shariar-uni-table.html"), "utf8");
 
@@ -69,14 +70,16 @@ describe("Deadlines API Endpoint Handler (contract)", () => {
 
     const data = await res.json();
     expect(data.success).toBe(true);
-    expect(data.source).toMatch(/Official Intake Registry/);
-    expect(JSON.stringify(data).toLowerCase()).not.toContain("shariar");
+    // The source is a third-party aggregator and is named as one, never as official.
+    expect(data.source).toMatch(/^AbroadWithShariar Italian university list \(third-party aggregator\)/);
+    expect(JSON.stringify(data)).not.toMatch(/official intake registry/i);
     expect(typeof data.total_calls).toBe("number");
     expect(Array.isArray(data.calls)).toBe(true);
     expect(data.deadlines).toEqual(data.calls);
     expect(data.calls.length).toBeGreaterThanOrEqual(20);
 
     const first = data.calls[0];
+    expect(data.calls.every((c: { source_url: string }) => c.source_url === DEADLINE_SOURCE_URL)).toBe(true);
     expect(first).toHaveProperty("university_name");
     expect(first).toHaveProperty("status");
     expect(first).toHaveProperty("deadline_str");
@@ -164,5 +167,84 @@ describe("Deadlines API with synced D1 rows", () => {
   it("rejects GET on the sync endpoint", async () => {
     const res = await handleDeadlinesApiRequest(new Request("https://it.alii.uk/api/deadlines/sync"), { DB: createSqliteD1() });
     expect(res.status).toBe(405);
+  });
+});
+
+describe("Deadlines API timestamps by data path", () => {
+  const LIVE_CACHE = Symbol.for("eurobangla.aws.callsCache");
+  const LIVE_INFLIGHT = Symbol.for("eurobangla.aws.callsInflight");
+  const clearLiveCache = () => {
+    const scope = globalThis as Record<symbol, unknown>;
+    delete scope[LIVE_CACHE];
+    delete scope[LIVE_INFLIGHT];
+  };
+  const SYNCED_AT = "2026-12-14T06:00:00.000Z";
+  const FETCHED_AT = "2026-12-14T19:36:00.000Z";
+  const RENDER_TIME = "2026-12-15T09:00:00.000Z";
+
+  beforeEach(() => {
+    resetDeadlinesStoreForTest();
+    setRuntimeDb(undefined);
+    clearLiveCache();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.stubEnv("ADMIN_TOKEN", "test-admin-token-123");
+    vi.stubEnv("CRON_SECRET", "");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    setRuntimeDb(undefined);
+    clearLiveCache();
+  });
+
+  async function getPayload(env?: unknown) {
+    const res = await handleDeadlinesApiRequest(new Request("https://it.alii.uk/api/deadlines"), env);
+    expect(res.status).toBe(200);
+    return res.json();
+  }
+
+  it("database: reports the logged sync time, not the time of the request", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(FIXTURE, { status: 200 })));
+    const db = createSqliteD1();
+    const env = { DB: db, ADMIN_TOKEN: "test-admin-token-123" };
+    vi.setSystemTime(new Date(SYNCED_AT));
+    const sync = await handleDeadlinesApiRequest(
+      new Request("https://it.alii.uk/api/deadlines/sync", { method: "POST", headers: { authorization: "Bearer test-admin-token-123" } }),
+      env,
+    );
+    expect(sync.status).toBe(200);
+    vi.setSystemTime(new Date(RENDER_TIME));
+    const data = await getPayload(env);
+    expect(data).toMatchObject({ sourceKind: "d1", lastSyncedAt: SYNCED_AT, last_synced_at: SYNCED_AT });
+  });
+
+  it("live source: reports the time the page was actually fetched", async () => {
+    vi.setSystemTime(new Date("2026-12-14T19:35:58.000Z"));
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      vi.setSystemTime(new Date(FETCHED_AT)); // the page arrives: that is the fetch time
+      return new Response(FIXTURE, { status: 200 });
+    }));
+    // An empty D1 (no synced rows yet) is what sends a request to the live read.
+    const data = await getPayload({ DB: createSqliteD1() });
+    expect(data).toMatchObject({ sourceKind: "live", lastSyncedAt: FETCHED_AT, last_synced_at: FETCHED_AT });
+  });
+
+  it("bundled fallback: reports no fetch time when no live fetch produced the rows", async () => {
+    vi.setSystemTime(new Date(RENDER_TIME));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 503 })));
+    const data = await getPayload({ DB: createSqliteD1() });
+    expect(data.sourceKind).toBe("fallback");
+    expect(data.lastSyncedAt).toBeNull();
+    expect(data.last_synced_at).toBeNull();
+    expect(JSON.stringify(data)).not.toContain(RENDER_TIME);
+  });
+
+  it("bundled fallback after a page that fails the parse guard: still no fetch time for the snapshot rows", async () => {
+    vi.setSystemTime(new Date(RENDER_TIME));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>layout changed</html>", { status: 200 })));
+    const data = await getPayload({ DB: createSqliteD1() });
+    expect(data).toMatchObject({ sourceKind: "fallback", lastSyncedAt: null });
   });
 });

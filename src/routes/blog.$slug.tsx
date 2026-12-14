@@ -493,8 +493,8 @@ function Page() {
 
             <Sec id="calls" title="Admission Calls & Deadlines" icon="📅">
               <p className="max-w-prose text-sm text-[#4B5563]">
-                Official intake rounds and application deadlines for non-EU
-                international candidates.
+                Intake rounds and application deadlines for non-EU international candidates, from an
+                external deadline aggregator. Confirm dates on the university portal.
               </p>
               {calls.length ? (
                 <div className="mt-4 grid gap-4">

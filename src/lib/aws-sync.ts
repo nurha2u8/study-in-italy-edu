@@ -21,14 +21,15 @@ const REQUEST_TIMEOUT_MS = 8000;
 
 export interface CallsSyncResult {
   calls: CallRow[];
-  fetchedAt: string;
+  /** When the source page was fetched for these rows; null for the bundled snapshot (no fetch produced them). */
+  fetchedAt: string | null;
   source: "live" | "snapshot" | "fallback";
   count: number;
 }
 
-/** Pure parser over the raw HTML from the source page. */
-export function parseAwsUniversityCalls(html: string): CallRow[] {
-  return parseDeadlineSource(html).records.map(recordToCallRow);
+/** Pure parser over the raw HTML from the source page; `fetchedAt` is when that HTML was fetched. */
+export function parseAwsUniversityCalls(html: string, fetchedAt: string | null = null): CallRow[] {
+  return parseDeadlineSource(html).records.map((record) => recordToCallRow(record, fetchedAt));
 }
 
 const snapshot = fallbackCalls as CallRow[];
@@ -55,16 +56,19 @@ async function fetchHtml(): Promise<string | null> {
 async function loadCalls(): Promise<CallsSyncResult> {
   const html = await fetchHtml();
   if (html) {
+    // Taken once, when the page has been fetched: every row of this read gets this time.
+    const fetchedAt = new Date().toISOString();
     const parsed = parseDeadlineSource(html);
     // A structural change on the source must not silently blank the page.
     if (parsed.universityCount >= MIN_UNIVERSITIES_FOR_SYNC) {
-      const calls = parsed.records.map(recordToCallRow);
-      return { calls, fetchedAt: new Date().toISOString(), source: "live", count: calls.length };
+      const calls = parsed.records.map((record) => recordToCallRow(record, fetchedAt));
+      return { calls, fetchedAt, source: "live", count: calls.length };
     }
   }
   return {
     calls: snapshot,
-    fetchedAt: new Date().toISOString(),
+    // No live fetch produced these rows, so there is no fetch time to report.
+    fetchedAt: null,
     source: "snapshot",
     count: snapshot.length,
   };

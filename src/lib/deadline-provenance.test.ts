@@ -168,9 +168,9 @@ describe("loadDeadlineFeed decides rows and provenance together", () => {
     expect(feed.provenance).toMatchObject({ mode: "live_source", retrievedAt: hoursAgo(0.1), lastSuccessfulSyncAt: null, lastAttemptFailed: true });
   });
 
-  it("bundled fallback when the source read fails, without the snapshot path's invented fetch time", async () => {
+  it("bundled fallback when the source read fails, with no fetch time", async () => {
     getRuntimeDb.mockReturnValue(null);
-    getLiveCallData.mockResolvedValue({ calls: bundled, fetchedAt: NOW.toISOString(), source: "snapshot", count: bundled.length });
+    getLiveCallData.mockResolvedValue({ calls: bundled, fetchedAt: null, source: "snapshot", count: bundled.length });
     const { loadDeadlineFeed } = await import("./calls");
     const feed = await loadDeadlineFeed();
     expect(feed.calls).toHaveLength(bundled.length);

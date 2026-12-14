@@ -21,6 +21,8 @@ import {
  */
 
 export const DEADLINE_SOURCE_URL = "https://abroadwithshariar.com/italian-university-list/";
+/** How the source is named wherever a label is needed: a third-party aggregator, never "official". */
+export const DEADLINE_SOURCE_LABEL = "AbroadWithShariar Italian university list (third-party aggregator)";
 export const MIN_UNIVERSITIES_FOR_SYNC = 20;
 const FETCH_TIMEOUT_MS = 15_000;
 
@@ -165,8 +167,21 @@ export function parseDeadlineSource(html: string, now: Date = dhakaNow()): Parse
   return { records, universityCount: universities.size };
 }
 
-/** Legacy CallRow view of one parsed record, for the existing aws-sync contract. */
-export function recordToCallRow(record: DeadlineRecord): CallRow {
+/**
+ * `checked_on` for rows from one source read: the UTC calendar date (YYYY-MM-DD, as before) of the
+ * time the page was actually fetched. No fetch time, no date: it is never filled with "today".
+ */
+export function checkedOnFromFetch(fetchedAt: string | null | undefined): string | null {
+  if (!fetchedAt) return null;
+  const time = Date.parse(fetchedAt);
+  return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : null;
+}
+
+/**
+ * Legacy CallRow view of one parsed record, for the existing aws-sync contract. `fetchedAt` is the
+ * one time the source page was fetched for this whole parse, so every row of a read shares it.
+ */
+export function recordToCallRow(record: DeadlineRecord, fetchedAt: string | null): CallRow {
   return {
     id: record.id,
     university_slug: record.university_slug,
@@ -185,8 +200,9 @@ export function recordToCallRow(record: DeadlineRecord): CallRow {
     days_left: null,
     notes: null,
     verified: true,
-    source_url: "Official Intake Registry",
-    checked_on: new Date().toISOString().slice(0, 10),
+    // The record already carries the real source page; it is a third-party aggregator.
+    source_url: record.source_url,
+    checked_on: checkedOnFromFetch(fetchedAt),
     certificate: record.english_requirement,
   };
 }

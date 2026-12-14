@@ -33,7 +33,7 @@ export async function loadDeadlineFeed(): Promise<DeadlineFeed> {
   }
   const live = await getLiveCallData(false);
   if (live.source === "live" && live.calls.length > 0) {
-    // fetchedAt is the real read time only for a live read (the snapshot path stamps "now").
+    // fetchedAt is the real read time of a live read; the snapshot path reports none.
     return { calls: live.calls, provenance: liveSourceProvenance(live.fetchedAt, snapshot?.lastSuccess ?? null, snapshot?.lastAttempt ?? null) };
   }
   return {

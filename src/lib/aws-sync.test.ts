@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { AWS_UNIVERSITY_LIST_URL, parseAwsUniversityCalls } from "./aws-sync";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AWS_UNIVERSITY_LIST_URL, getLiveCallData, parseAwsUniversityCalls } from "./aws-sync";
+import { DEADLINE_SOURCE_URL } from "./deadlines-sync";
 
 /** Slice of the real raw HTML served by the source page (before DataTables runs). */
 const HTML = `<table class="display nowrap uni-dir-table dataTable no-footer"><thead><tr>
@@ -12,8 +13,11 @@ const HTML = `<table class="display nowrap uni-dir-table dataTable no-footer"><t
 <tr><td>4</td><td>University of a Brand New Town</td><td><a href="https://example.edu/apply">Open</a></td><td>&mdash;</td><td>25</td><td>IELTS B2</td><td>02-Feb-2027</td><td>19-Mar-2027</td><td>2nd Call</td><td>Upcoming</td></tr>
 </tbody></table>`;
 
+/** One source read: the time the page was fetched (late evening UTC, already 15 Dec in Dhaka). */
+const FETCHED_AT = "2026-12-14T19:36:00.000Z";
+
 describe("parseAwsUniversityCalls", () => {
-  const calls = parseAwsUniversityCalls(HTML);
+  const calls = parseAwsUniversityCalls(HTML, FETCHED_AT);
 
   it("maps the source table columns into the site's CallRow contract", () => {
     expect(calls).toHaveLength(4);
@@ -28,8 +32,25 @@ describe("parseAwsUniversityCalls", () => {
     expect(ca.certificate).toBe("IELTS B2");
     expect(ca.portal_url).toBe("https://apply.unive.it/");
     expect(ca.tutorial_url).toBeNull();
-    expect(ca.source_url).toBe("Official Intake Registry");
+    expect(ca.source_url).toBe(DEADLINE_SOURCE_URL);
     expect(ca.verified).toBe(true);
+  });
+
+  it("attributes every row to the third-party aggregator page, never an official registry", () => {
+    expect(DEADLINE_SOURCE_URL).toBe("https://abroadwithshariar.com/italian-university-list/");
+    for (const c of calls) {
+      expect(c.source_url).toBe(DEADLINE_SOURCE_URL);
+      expect(JSON.stringify(c)).not.toMatch(/official|intake registry/i);
+    }
+  });
+
+  it("dates every row of one read with that read's fetch time (UTC date, as before)", () => {
+    expect(new Set(calls.map((c) => c.checked_on))).toEqual(new Set(["2026-12-14"]));
+  });
+
+  it("leaves checked_on empty when the fetch time is unknown instead of using today", () => {
+    expect(parseAwsUniversityCalls(HTML).every((c) => c.checked_on === null)).toBe(true);
+    expect(parseAwsUniversityCalls(HTML, "not-a-time").every((c) => c.checked_on === null)).toBe(true);
   });
 
   it("never stores the source's stale status — dates drive central callStatus()", () => {
@@ -55,5 +76,50 @@ describe("parseAwsUniversityCalls", () => {
 
   it("returns nothing when the source table structure changes", () => {
     expect(parseAwsUniversityCalls("<html><body>no table</body></html>")).toEqual([]);
+  });
+});
+
+describe("live read timestamps", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("stamps one fetch time on the result and on every row, taken when the page arrives", async () => {
+    // Enough distinct universities to pass the parse guard (20).
+    const rows = Array.from({ length: 22 }, (_, i) =>
+      `<tr><td>${i + 1}</td><td>Test University ${i + 1}</td><td><a href="https://example.edu/${i}">Open</a></td><td>&mdash;</td><td>30</td><td>IELTS B2</td><td>01-Dec-2026</td><td>20-Jan-2027</td><td>1st Call</td><td>Open</td></tr>`
+    ).join("");
+    const page = `<table class="uni-dir-table"><tbody>${rows}</tbody></table>`;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T08:00:00.000Z"));
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      // The page arrives later than the request started; that arrival is the fetch time.
+      vi.setSystemTime(new Date(FETCHED_AT));
+      return new Response(page, { status: 200 });
+    }));
+    const result = await getLiveCallData(true);
+    expect(result.source).toBe("live");
+    expect(result.fetchedAt).toBe(FETCHED_AT);
+    expect(result.calls).toHaveLength(22);
+    expect(new Set(result.calls.map((c) => c.checked_on))).toEqual(new Set(["2026-12-14"]));
+    expect(result.calls.every((c) => c.source_url === DEADLINE_SOURCE_URL)).toBe(true);
+  });
+});
+
+describe("bundled snapshot result", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("reports no fetch time when the source cannot be read", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T09:00:00.000Z"));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 503 })));
+    const result = await getLiveCallData(true);
+    expect(result.source).toBe("snapshot");
+    expect(result.fetchedAt).toBeNull();
+    expect(result.calls.length).toBeGreaterThan(0);
   });
 });
