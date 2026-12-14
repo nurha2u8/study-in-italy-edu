@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { universities, type University } from "@/data/universities";
 import { callsQuery } from "@/lib/calls";
 import { sortCalls, callStatus, getLiveUniversityFee } from "@/lib/deadlines";
+import { buildOverridePayload, DEFAULT_OVERRIDE_LEVEL } from "@/lib/deadline-override-form";
 import { ALL_MANAGED_ROUTES } from "@/lib/page-hero-defaults";
 import {
   DEFAULT_FULL_CMS_SNAPSHOT,
@@ -302,7 +303,8 @@ function AdminCommandCenter({
     id: "",
     university_slug: universities[0]?.slug ?? "padova",
     call_name: "Custom Intake Call",
-    level: "Bachelor & Master",
+    // Replaced on save by the level of the round being corrected (see buildOverridePayload).
+    level: DEFAULT_OVERRIDE_LEVEL,
     open_date: "",
     close_date: "",
     fee: "€30",
@@ -947,7 +949,7 @@ function AdminCommandCenter({
                         const res = await fetch("/api/admin/deadline-overrides", {
                           method: "PUT",
                           headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ ...dlForm, id: dlForm.id || `ov-${Date.now()}` }),
+                          body: JSON.stringify(buildOverridePayload(dlForm, calls)),
                         });
                         if (!res.ok) throw new Error("Failed to save call override");
                         await refreshAll();
