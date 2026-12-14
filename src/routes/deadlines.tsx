@@ -24,6 +24,7 @@ import {
 } from "@/lib/deadlines";
 import { CallCard } from "@/components/CallCard";
 import { PageVideoHero } from "@/components/PageVideoHero";
+import { CalendarStill3D } from "@/components/CalendarStill3D";
 import { bySlug, universities } from "@/data/universities";
 import { ArrowRight, ChevronDown, Filter, LayoutGrid, RotateCcw, Search, X } from "@/components/Icons";
 
@@ -743,6 +744,32 @@ function Page() {
             </div>
           )}
         </div>
+
+        {/* T21: closing planning band after the last deadline group. The calendar is decorative and carries no dates. */}
+        <section
+          aria-labelledby="deadlines-plan-ahead"
+          className="mt-12 grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5 sm:mt-14 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-x-8 sm:gap-y-2 sm:px-6 sm:py-5 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]"
+        >
+          <CalendarStill3D className="w-full sm:row-span-3" />
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary-text)]">Plan ahead</p>
+            <h2 id="deadlines-plan-ahead" className="mt-1 font-display text-lg font-extrabold leading-snug tracking-[-0.01em] text-[var(--foreground)] text-balance sm:mt-1.5 sm:text-xl">
+              Get your documents ready before the next round
+            </h2>
+          </div>
+          <p className="col-span-2 max-w-xl text-sm leading-relaxed text-[var(--muted-foreground)] sm:col-span-1 sm:col-start-2">
+            See what each official stage asks for, in the order the process runs.
+          </p>
+          <div className="col-span-2 sm:col-span-1 sm:col-start-2 sm:mt-2">
+            <Link
+              to="/checklist"
+              className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--foreground)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--primary-text)] ${focusRing}`}
+            >
+              Open the document checklist
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          </div>
+        </section>
       </div>
     </div>
   );
