@@ -18,6 +18,7 @@ import {
 } from "@/lib/deadlines";
 import { useQuery } from "@tanstack/react-query";
 import { HeroCard } from "@/components/HeroCard";
+import { ItalyMap3D } from "@/components/ItalyMap3D";
 import { ITALY_HERO_VIDEO, type HeroMediaAsset } from "@/lib/hero-media";
 
 interface ScrollHeroProps {
@@ -220,6 +221,10 @@ export function ScrollHero({
             </Link>
           </div>
         </div>
+
+        {/* T17 signature visual: the floating Italy map, in the lower area of the same card
+            (below the text up to 1279px, lower right beside it from 1280px, where the text column leaves room). */}
+        <ItalyMap3D className="mt-6 aspect-[6/5] w-full sm:mt-8 sm:aspect-[8/5] lg:mx-auto lg:max-w-[40rem] xl:absolute xl:mx-0 xl:max-w-none xl:bottom-4 xl:right-2 xl:top-[16%] xl:mt-0 xl:aspect-auto xl:w-[46%]" />
       </div>
     </HeroCard>
   );

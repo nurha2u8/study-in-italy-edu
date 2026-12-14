@@ -765,6 +765,164 @@
   text-shadow: none;
 }
 
+/* T17 homepage signature map: CSS 3D relief over one shared SVG outline. */
+.italy-map {
+  --map-w: 62%;
+  --map-pitch: 38deg;
+  --pin-sm: 6px;
+  --pin-md: 7.5px;
+  --pin-lg: 9px;
+  --pin-stem: 8px;
+  --map-yaw: -5deg;
+  /* No position here: unlayered CSS would override the lg:absolute utility. */
+  display: grid;
+  place-items: center;
+  perspective: 1500px;
+  perspective-origin: 50% 25%;
+  pointer-events: auto;
+}
+.italy-map__float {
+  width: var(--map-w);
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.italy-map__stage {
+  --map-tilt-x: 0deg;
+  --map-tilt-y: 0deg;
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--map-pitch) + var(--map-tilt-x))) rotateZ(calc(var(--map-yaw) + var(--map-tilt-y)));
+  transition: transform 700ms var(--ease-editorial);
+}
+.italy-map__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.italy-map__shadow {
+  fill: rgb(40 26 12 / 0.55);
+  filter: blur(16px);
+  transform: translateZ(-46px) translate(1.5%, 2.5%);
+}
+.italy-map__edge {
+  fill: color-mix(in srgb, #e9d8b8 calc(var(--edge-shade) * 100%), #a8845a);
+  transform: translateZ(var(--z));
+}
+.italy-map__top {
+  transform: translateZ(18px);
+}
+.italy-map__grid {
+  fill: none;
+  stroke: rgb(150 110 70 / 0.2);
+  stroke-width: 1.4;
+}
+.italy-map__coast {
+  fill: none;
+  stroke: rgb(122 84 46 / 0.55);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.italy-map__markers {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(19px);
+  transform-style: preserve-3d;
+}
+.italy-map__marker {
+  position: absolute;
+  transform-origin: 50% 100%;
+  /* Undo the plate's yaw and pitch so each pin stands upright towards the viewer. */
+  transform: translate(-50%, -100%) rotateZ(calc(-1 * var(--map-yaw))) rotateX(calc(-1 * var(--map-pitch)));
+}
+.italy-map__pin {
+  position: relative;
+  display: block;
+  width: var(--pin-lg);
+  height: calc(var(--pin-lg) + var(--pin-stem));
+}
+.italy-map__pin::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1.5px;
+  height: var(--pin-stem);
+  transform: translateX(-50%);
+  background: linear-gradient(to top, rgb(120 53 15 / 0.15), rgb(120 53 15 / 0.7));
+}
+.italy-map__pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--pin, var(--pin-sm));
+  height: var(--pin, var(--pin-sm));
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #f08a4b, #c2410c 60%, #9a3412);
+  box-shadow:
+    0 0 0 1.5px #fffaf2,
+    0 2px 6px rgb(60 25 5 / 0.45);
+}
+.italy-map__marker[data-size="md"] .italy-map__pin {
+  --pin: var(--pin-md);
+}
+.italy-map__marker[data-size="lg"] .italy-map__pin {
+  --pin: var(--pin-lg);
+}
+@media (min-width: 640px) {
+  .italy-map {
+    --pin-sm: 8px;
+    --pin-md: 10px;
+    --pin-lg: 12px;
+    --pin-stem: 11px;
+  }
+}
+@media (min-width: 1280px) {
+  .italy-map {
+    --map-w: 74%;
+    place-items: end center;
+  }
+}
+/* The endless float runs only for mouse users; touch devices keep a still map (the one-time pin reveal stays). */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .italy-map__float {
+    animation: italy-map-float 7.5s var(--ease-editorial, ease-in-out) infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .italy-map__pin {
+    animation: italy-map-pin 520ms var(--ease-editorial, ease-out) both;
+    animation-delay: calc(500ms + var(--i, 0) * 32ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .italy-map__stage {
+    transition: none;
+  }
+}
+@keyframes italy-map-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-10px);
+  }
+}
+@keyframes italy-map-pin {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page-header__rise {
     animation: page-header-rise 520ms var(--ease-editorial) both;
