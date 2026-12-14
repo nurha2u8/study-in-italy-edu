@@ -175,10 +175,15 @@ describe("/universities", () => {
   it("reads filters from the URL, shows chips and hands the same set to the map", async () => {
     await renderRoute("universities.index", { part: "north", area: "computer-science" });
     const expected = filterUniversities(universities, { part: "north", area: "computer-science" });
-    expect(screen.getByText(`${expected.length} of ${universities.length} universities`)).toBeTruthy();
+    const count = screen.getByText(`${expected.length} of ${universities.length} universities`);
+    expect(count).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: /See on the map/ }).getAttribute("href")).toBe("/map?part=north&area=computer-science");
-    fireEvent.click(screen.getByRole("button", { name: "Remove filter: North" }));
+    // Role queries compute the accessible name of every candidate; across the page's ~47 university
+    // cards that alone took over 4 s in jsdom. The map link and the filter chips live in the filter
+    // section next to the result count, so the same queries are scoped to it.
+    const filters = within(count.closest("section")!);
+    expect(filters.getByRole("link", { name: /See on the map/ }).getAttribute("href")).toBe("/map?part=north&area=computer-science");
+    fireEvent.click(filters.getByRole("button", { name: "Remove filter: North" }));
     expect(currentSearch).toEqual({ area: "computer-science" });
   });
 });

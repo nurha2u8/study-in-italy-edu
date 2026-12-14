@@ -61,8 +61,23 @@ function validDay(value: string): boolean {
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
+/**
+ * Intl.DateTimeFormat construction is expensive (about 0.25 ms each). The status and sort helpers
+ * run it for every row and every sort comparison, so each formatter is built once and reused;
+ * formatters are stateless, so the results are identical.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function cachedFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + JSON.stringify(options);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
 function calendarDay(date: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const parts = cachedFormatter("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
   const part = (type: string) => parts.find(p => p.type === type)?.value || "";
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
@@ -75,7 +90,7 @@ export function deadlineInstant(value: string | null | undefined, edge: "open" |
     if (!validDay(value)) return null;
     const nextDay = new Date(`${value}T00:00:00Z`).getTime() + (edge === "close" ? DAY_MS : 0);
     let guess = nextDay;
-    const formatter = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+    const formatter = cachedFormatter("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
     for (let i = 0; i < 3; i++) {
       const p = formatter.formatToParts(new Date(guess));
       const n = (type: string) => Number(p.find(part => part.type === type)?.value);
@@ -139,16 +154,21 @@ export function isClosingSoon(c: Partial<CallRow>, days: number = CLOSING_SOON_D
   return (status === "open" || status === "closing_soon") && left !== null && left >= 0 && left <= days;
 }
 export function sortCalls<T extends CallRow>(calls: T[], now: Date = dhakaNow()): T[] {
-  return [...calls].sort((a, b) => {
-    const sa = classifyDeadline(a, now), sb = classifyDeadline(b, now);
-    const rank = DEADLINE_CATEGORIES.indexOf(sa) - DEADLINE_CATEGORIES.indexOf(sb);
+  // Each row's category and key date are computed once, not on every comparison; same order as before.
+  const keyed = calls.map((call) => {
+    const category = classifyDeadline(call, now);
+    const opening = category === "opening_soon";
+    return { call, category, rank: DEADLINE_CATEGORIES.indexOf(category), date: deadlineInstant(opening ? call.open_date : call.close_date, opening ? "open" : "close") };
+  });
+  keyed.sort((x, y) => {
+    const rank = x.rank - y.rank;
     if (rank) return rank;
-    const dateA = deadlineInstant(sa === "opening_soon" ? a.open_date : a.close_date, sa === "opening_soon" ? "open" : "close");
-    const dateB = deadlineInstant(sb === "opening_soon" ? b.open_date : b.close_date, sb === "opening_soon" ? "open" : "close");
-    if (dateA !== dateB) return sa === "closed" ? (dateB ?? 0) - (dateA ?? 0) : (dateA ?? Infinity) - (dateB ?? Infinity);
+    const a = x.call, b = y.call, dateA = x.date, dateB = y.date;
+    if (dateA !== dateB) return x.category === "closed" ? (dateB ?? 0) - (dateA ?? 0) : (dateA ?? Infinity) - (dateB ?? Infinity);
     if (a.num != null && b.num != null && a.num !== b.num) return a.num - b.num;
     return a.call_name.localeCompare(b.call_name) || a.id.localeCompare(b.id);
   });
+  return keyed.map((entry) => entry.call);
 }
 export function parseFee(fee: unknown): { isFree: boolean; numFee: number; label: string } {
   const value = String(fee ?? "").trim(), lower = value.toLowerCase();
@@ -171,7 +191,7 @@ export function getLiveUniversityFee(uniSlug: string, fallbackFee: unknown, call
 export function formatDeadlineDate(value: string | null | undefined): string {
   const instant = deadlineInstant(value);
   if (instant === null || !value) return "Date not published";
-  return new Intl.DateTimeFormat("en-GB", { timeZone: value.length === 10 ? "Europe/Rome" : "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" }).format(new Date(instant));
+  return cachedFormatter("en-GB", { timeZone: value.length === 10 ? "Europe/Rome" : "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" }).format(new Date(instant));
 }
 /**
  * One wording for the canonical `daysLeft()` count, so every surface shows the same day figure
