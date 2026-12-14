@@ -452,7 +452,7 @@ function Page() {
           <div
             role="group"
             aria-label="Filter by application status"
-            className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [scrollbar-width:none]"
+            className="relative -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [scrollbar-width:none]"
           >
             {STATUS_VALUES.map((key) => {
               const active = category === key;
