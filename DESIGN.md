@@ -88,6 +88,21 @@ Status color is **never** used alone; always pair with text (and optionally an i
 
 ---
 
+## Colors
+
+The values live in `src/styles.css` (`:root` and `@theme inline`) and are listed in **2. Design Tokens** above. This section names the colour **roles** and the tokens that fill them. Reference tokens by name in code and documents; do not repeat hex values elsewhere, so a change in `src/styles.css` stays the only change.
+
+- **Primary (terracotta action):** `--primary` for primary actions, active indicators and the route loader; `--primary-hover` for hover and pressed states; `--primary-text` for terracotta text and links on light surfaces; `--primary-soft` for tinted selections; `--primary-foreground` for text on terracotta.
+- **Editorial accent:** `--gold`, used sparingly for scholarship and editorial moments.
+- **Neutral (daylight surfaces and ink):** `--background` (page canvas), `--surface` (cards and panels), `--surface-subtle` (sand sections, quiet pills), `--surface-elevated`, `--muted`; text in `--foreground`, `--muted-foreground` and `--subtle-foreground`; structure in `--border`, `--border-subtle` and `--border-strong`; keyboard focus in `--focus-ring`.
+- **Status (deadlines and workflow):** `--status-open` / `--success`, `--status-soon` / `--warning`, `--status-closed`, `--info` and `--destructive`, each with its soft surface (`--status-open-soft`, `--status-soon-soft`, `--status-closed-soft`, `--info-soft`) and, where needed, its border (`--status-success-border`, `--status-warning-border`).
+
+### Named Rules
+- **Status is never colour alone.** Every status colour is paired with its text label (and usually a dot or icon), and the status itself always comes from `src/lib/deadlines.ts`.
+- **No ad hoc UI colours.** Interface colour comes from the tokens above. The only local colours are the material palettes inside the decorative CSS 3D scenes (wood, paper, brass, plaster, stone; see Components), which are scoped to those components' CSS blocks and never carry UI state or meaning.
+
+---
+
 ## 3. Typography
 
 ### Font Families (Open / Existing)
@@ -192,6 +207,56 @@ Inspired by editorial travel and calm productivity transitions (Riva, Quietude, 
 - **Editorial pending pill (delayed):** Only appears if a navigation takes longer than `350ms` (avoiding flicker on fast local transitions), displaying a calm warm-ivory status indicator with accessible `role="status"` and `aria-live="polite"`.
 - **Inline skeletons (`Skeleton`, `SurfaceLoader`):** Warm sand (`#F3F0EA`) shimmer/static blocks matching final layout dimensions to prevent Cumulative Layout Shift (CLS).
 - **Reduced motion:** Replaces sweeping bar animation with a static subtle progress fill and disables shimmer movement.
+
+---
+
+## Components
+
+How the shared components are built today. Shapes, shadows and motion values come from **5. Shape & Elevation** and **6. Interaction, Motion & Loading Foundation**; this section records how they are combined.
+
+### Global Hero Card
+- `HeroCard`, `HeroMediaLayer` and `HeroPanel` in `src/components/HeroCard.tsx`; secondary routes open with `PageVideoHero`, and each route's photo or video comes from `src/lib/hero-media.ts`, one asset per page.
+- Composition: a full-bleed rounded card (`1.5rem`, `1.75rem` from `sm`) with the media layer `absolute inset-0` and `object-cover`, a `.hero-scrim` gradient above it (`data-strength` soft or strong) so the white text meets WCAG AA, and the text and actions on top. Stats or search sit on `HeroPanel`, a white panel at 93% opacity with a backdrop blur.
+- Video plays only when reduced motion is not requested; otherwise the poster image is shown. One hero per page.
+
+### Cards
+- **Default card** (content, discovery and the flat `CallCard`): `16px` radius, `--surface`, a hairline `--border-subtle` border, `p-5`; on hover it lifts at most `2px` and gains `--shadow-soft`.
+- **Dimensional deadline card** (`CallCard` with `dimensional`, used only on `/deadlines`; class `.deadline-card--3d`): elevation is one layered shadow stack with a faint full-edge ring and no border; the status shows as a soft tint washed down from the top of the card in that status's soft token. A separate `::before` layer holds the raised shadow and only its opacity changes. Family:
+  - **Closing Soon:** amber tint, warm full ring, strongest resting depth.
+  - **Opened:** green tint.
+  - **Opening Soon:** blue (`--info-soft`) tint.
+  - **TBA:** sand tint.
+  - **Ended:** flatter, quieter surface that recedes.
+- Every card in a grid row has the same height (`h-full`); deadline grids go from one column to two at `sm` and three at `lg`, with a `16px` gap.
+
+### Status Badges
+- `DeadlineStatusBadge` and `StatusBadge` (`src/components/CallCard.tsx`): a `rounded-full` pill with the soft status surface, its semantic border, a dot and the text label (Closing Soon, Opened, Opening Soon, TBA, Ended, Rolling admission). The label and colour come only from `src/lib/deadlines.ts`.
+
+### Decorative 3D Visuals
+- CSS 3D scenes, with no WebGL and no added dependencies: `ItalyMap3D` (home hero), `AcademicStill3D` (`/scholarships`), `CampusVignette3D` (`/universities/$slug`), `JourneyStill3D` (`/checklist`) and `CalendarStill3D` (`/deadlines` closing band).
+- Each is static, server-rendered markup that is complete on its own (the fallback is the scene itself), sized in `em` from container query units so it scales with its frame, and hidden from assistive technology. Where meaning matters, ordinary caption text says what the scene is (for example, the campus vignette says it is an illustration, not a model of that university).
+- Objects carry no words, numerals, dates, codes, stamps or seals, and never imitate a real official document or a real building.
+- Placed in existing sections, beside or below text and never over it; side by side only from `xl` (`1280px`) where the text column leaves room, otherwise stacked and width-capped to keep added height small on phones.
+- **Decorative 3D elements never hide or replace real information.**
+
+### University Maps and Markers
+- **Homepage map (`ItalyMap3D`, decorative):** the outline is Natural Earth geometry in `src/data/geo/italy-outline.ts`; markers are projected with `projectLonLat` from the `lat` and `lng` of each university in `src/data/universities.json`, one marker per city.
+- **Interactive map (`/map`, `src/components/ItalyMap.tsx`):** a Leaflet map with OpenStreetMap tiles, loaded only on the client. Markers are pins: terracotta at `26px`, and darker at `34px` with a raised z-index when selected. Each has the title and alt text "`{name}, {city}`", keyboard access and a popup with a details link. Selecting a marker or a list entry selects the same university.
+- The list panel groups universities by city with `aria-pressed` "show on map" buttons. Universities without coordinates are listed but not placed. Below `1024px` a List/Map toggle switches views, and the map loads only when asked for.
+- **Rules for map work:**
+  - Geographical positions come only from verified coordinates in the data; never estimate or invent one.
+  - Interactive markers need distinct default, hover, selected and keyboard-focus states, and the selected state must be visible without hover.
+  - Map information stays usable on phones: every place on the map is also reachable in the list, and controls keep `44px` touch targets.
+  - Decorative 3D treatment never hides markers, labels or the data they point to.
+
+### Spacing, Radius and Responsive Behaviour
+- Follow **4. Layout & Responsive Architecture** and **5. Shape & Elevation**: `16px` cards, `9999px` pills and badges, `1.5rem`–`1.75rem` hero cards; `16px` mobile gutters; grids that step up at `sm`, `lg` and `xl`; no horizontal overflow at any listed width.
+
+### Hover, Focus, Touch and Reduced Motion
+- **Hover:** only under `@media (hover: hover) and (pointer: fine)`. Pointer tilt (dimensional cards and the decorative scenes) runs only for a mouse with motion allowed, is written straight to one element's `transform` by a single delegated listener (no React state per move), and resets when the pointer leaves.
+- **Focus:** the `2px` `--focus-ring` outline on every control; a dimensional card raises its shadow through `:focus-within` without moving.
+- **Touch:** the static look only, with no tilt, no sticky hover and no floating motion; tap targets stay comfortable.
+- **Reduced motion:** no transforms, tilt or loops, and video falls back to its poster. The one idle motion in the system, the homepage map's slow float, runs only for a fine pointer with motion allowed.
 
 ---
 
