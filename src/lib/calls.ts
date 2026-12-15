@@ -64,6 +64,15 @@ export const listCalls = createServerFn({ method: "GET" }).handler(async (): Pro
   return (await loadDeadlineFeed()).calls;
 });
 
+/**
+ * The source rows before admin overrides (database, live read or bundled, as listCalls picks them).
+ * The admin page anchors corrections to these and shows whether each stored override still applies.
+ * Public data only: the same rows the feed serves, without corrections.
+ */
+export const listSourceCalls = createServerFn({ method: "GET" }).handler(async (): Promise<CallRow[]> => {
+  return (await loadSourceFeed(getRuntimeDb())).calls;
+});
+
 /** Where the rows from listCalls came from and when they were last synced or read. */
 export const getDeadlineProvenance = createServerFn({ method: "GET" }).handler(async (): Promise<DeadlineProvenance> => {
   return (await loadDeadlineFeed()).provenance;
@@ -100,4 +109,17 @@ export const deadlineProvenanceQuery = queryOptions({
   },
   staleTime: FIVE_MINUTES,
   refetchInterval: FIVE_MINUTES,
+});
+
+export const sourceCallsQuery = queryOptions({
+  queryKey: ["calls-source"],
+  queryFn: async (): Promise<CallRow[]> => {
+    try {
+      const rows = await listSourceCalls();
+      return rows && rows.length > 0 ? rows : (fallbackCalls as CallRow[]);
+    } catch {
+      return fallbackCalls as CallRow[];
+    }
+  },
+  staleTime: FIVE_MINUTES,
 });

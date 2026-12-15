@@ -79,11 +79,11 @@ describe("applying overrides", () => {
     expect(source[0]).toMatchObject({ close_date: "2027-01-10", fee: "€30" });
   });
 
-  it("existing rule: a different level does not match, so the override is added rather than replacing", () => {
-    // The admin form saves level "Bachelor & Master"; synced rows say "All". Documented, not changed.
+  it("a different level does not match the round, and is not added as a duplicate either", () => {
+    // The admin form used to save level "Bachelor & Master"; synced rows say "All". Such an override now
+    // changes nothing (the admin page lists it as needing a round) instead of adding a second card.
     const out = applyDeadlineOverrides(source, [override({ id: "ov-5", university_slug: "padova", call_name: "1st Call", level: "Bachelor & Master", close_date: "2027-01-31" })]);
-    expect(out).toHaveLength(4);
-    expect(out.find((c) => c.id === "padova__1st-call__a")?.close_date).toBe("2027-01-10");
+    expect(out).toEqual(source);
   });
 
   it("bundled rows with overrides applied are still reported as the fallback copy", () => {

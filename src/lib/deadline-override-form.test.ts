@@ -86,21 +86,24 @@ describe("a form-made correction on the public feed", () => {
     });
   });
 
-  it("without the fix the same correction would have added a duplicate", () => {
+  it("an override saved with the old form level is not applied and adds no duplicate", () => {
+    const original = synced.find((c) => c.university_slug === "padova" && c.call_name === "1st Call")!;
     const legacy = { ...buildOverridePayload(form("padova", "1st Call", { close_date: "2027-02-28" }), synced, () => "ov-legacy"), level: "Bachelor & Master" };
     const out = applyDeadlineOverrides(synced, [stored(legacy)]);
-    expect(out).toHaveLength(synced.length + 1);
-    expect(out.filter((c) => c.university_slug === "padova" && c.call_name === "1st Call")).toHaveLength(2);
+    expect(out).toHaveLength(synced.length);
+    expect(out.filter((c) => c.university_slug === "padova" && c.call_name === "1st Call")).toEqual([original]);
   });
 
-  it("limitation, not level: a round whose source name differs from the directory entry is still added", () => {
-    // "University of Tor Vergata (MSc Biotechnology)" has its own source slug; the admin dropdown sends
-    // "tor-vergata", whose directory name also differs, so matching by university fails. The matching rule
-    // is out of scope here; the level the form sends is still the round's own when it can be found.
+  it("a round whose source name differs from its directory entry is matched through the alias allow-list", () => {
+    // "University of Tor Vergata (MSc Biotechnology)" has its own source slug; SOURCE_SLUG_ALIASES maps it to
+    // "tor-vergata", the slug the admin dropdown sends, so the correction replaces that round and its level is kept.
     const masters = synced.find((c) => c.level === "Master's" && /Tor Vergata/.test(c.university_name ?? ""))!;
     expect(masters.university_slug).not.toBe("tor-vergata");
+    expect(overrideLevelFor(synced, "tor-vergata", masters.call_name)).toBe("Master's");
     const payload = buildOverridePayload(form("tor-vergata", masters.call_name, { close_date: "2027-03-15" }), synced, () => "ov-2");
-    expect(applyDeadlineOverrides(synced, [stored(payload)])).toHaveLength(synced.length + 1);
+    const out = applyDeadlineOverrides(synced, [stored(payload)]);
+    expect(out).toHaveLength(synced.length);
+    expect(out.find((c) => c.id === masters.id)).toMatchObject({ close_date: "2027-03-15", level: "Master's", university_name: masters.university_name });
   });
 
   it("still accepts a level supplied directly through the API", () => {
@@ -108,7 +111,8 @@ describe("a form-made correction on the public feed", () => {
     const manual: PublicDeadlineOverride = { ...stored(form(masters.university_slug, masters.call_name, { close_date: "2027-04-01" })), id: "ov-manual", level: "Master's" };
     const out = applyDeadlineOverrides(synced, [manual]);
     expect(out).toHaveLength(synced.length);
-    expect(out.find((c) => c.id === "ov-manual")).toMatchObject({ close_date: "2027-04-01", level: "Master's" });
+    // A correction keeps the source round's id.
+    expect(out.find((c) => c.id === masters.id)).toMatchObject({ close_date: "2027-04-01", level: "Master's" });
   });
 
   it("a new round from the form appears once", () => {
