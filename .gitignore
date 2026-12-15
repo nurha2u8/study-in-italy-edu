@@ -44,6 +44,8 @@ test-results/
 graphify-out/
 flow-inbox/
 /study-in-italy-edu/
+study-in-italy-edu.zip
+supabase/.temp/
 
 # Editor directories and files
 .vscode/*
