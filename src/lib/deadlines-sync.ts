@@ -63,6 +63,8 @@ const NAMED_ENTITIES: Record<string, string> = {
 };
 
 function decodeEntities(value: string): string {
+  // Most cells have no entity at all; the three replace passes are only needed when one occurs.
+  if (!value.includes("&")) return value;
   return value
     .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(parseInt(d, 10)))
     .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))

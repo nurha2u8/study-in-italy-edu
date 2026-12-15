@@ -76,28 +76,55 @@ function cachedFormatter(locale: string, options: Intl.DateTimeFormatOptions): I
   }
   return formatter;
 }
-function calendarDay(date: Date, timeZone: string): string {
-  const parts = cachedFormatter("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
-  const part = (type: string) => parts.find(p => p.type === type)?.value || "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
+/**
+ * formatToParts is the remaining cost (tens of microseconds per call): a 143 KB source sync computes
+ * statuses for ~83 rounds, which made ICU time-zone conversion most of its CPU time. Both helpers
+ * below are pure functions of their inputs, so their results are memoised for the life of the
+ * isolate; the maps are bounded so a long-lived isolate cannot grow them without limit.
+ */
+const MEMO_LIMIT = 4096;
+function remember<V>(memo: Map<string, V>, key: string, value: V): V {
+  if (memo.size >= MEMO_LIMIT) memo.clear();
+  memo.set(key, value);
+  return value;
 }
+const calendarDays = new Map<string, string>();
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+let romeFormatter: Intl.DateTimeFormat | null = null;
+function calendarDay(date: Date, timeZone: string): string {
+  const key = `${timeZone}|${date.getTime()}`;
+  const known = calendarDays.get(key);
+  if (known !== undefined) return known;
+  let formatter = dayFormatters.get(timeZone);
+  if (!formatter) dayFormatters.set(timeZone, (formatter = cachedFormatter("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })));
+  const parts = formatter.formatToParts(date);
+  const part = (type: string) => parts.find(p => p.type === type)?.value || "";
+  return remember(calendarDays, key, `${part("year")}-${part("month")}-${part("day")}`);
+}
+const romeDayInstants = new Map<string, number>();
 /** Return an actual instant; never create a shifted Date to represent local time. */
 export function dhakaNow(ms: number = Date.now()): Date { return new Date(ms); }
 /** Date-only opening is Rome midnight; closing includes the entire Rome day, including DST. */
 export function deadlineInstant(value: string | null | undefined, edge: "open" | "close" = "close"): number | null {
   if (!value) return null;
+  // Only valid days are memoised, so a hit needs no revalidation.
+  const memoKey = `${edge}|${value}`;
+  const known = romeDayInstants.get(memoKey);
+  if (known !== undefined) return known;
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     if (!validDay(value)) return null;
     const nextDay = new Date(`${value}T00:00:00Z`).getTime() + (edge === "close" ? DAY_MS : 0);
     let guess = nextDay;
-    const formatter = cachedFormatter("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+    const formatter = (romeFormatter ??= cachedFormatter("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }));
     for (let i = 0; i < 3; i++) {
       const p = formatter.formatToParts(new Date(guess));
       const n = (type: string) => Number(p.find(part => part.type === type)?.value);
       const wall = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
+      // Converged: a further pass would add zero, so stopping here gives the same result.
+      if (wall === nextDay) break;
       guess += nextDay - wall;
     }
-    return guess - (edge === "close" ? 1 : 0);
+    return remember(romeDayInstants, memoKey, guess - (edge === "close" ? 1 : 0));
   }
   // A timestamp must declare its offset. Reject impossible days and browser-dependent formats.
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !validDay(value.slice(0, 10))) return null;
