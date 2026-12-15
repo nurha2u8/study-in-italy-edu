@@ -3,6 +3,18 @@ import type { CallRow } from "./deadlines";
 const normalized = (value: string | null | undefined) =>
   (value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+/** Same university (by slug or by name) and same call name: the part of matching that ignores level and dates. */
+export function sameUniversityAndCallName(
+  left: Pick<CallRow, "university_slug" | "university_name" | "call_name">,
+  right: Pick<CallRow, "university_slug" | "university_name" | "call_name">,
+): boolean {
+  const slug = normalized(left.university_slug);
+  const name = normalized(left.university_name);
+  const sameUniversity = Boolean(slug && slug === normalized(right.university_slug))
+    || Boolean(name && name === normalized(right.university_name));
+  return sameUniversity && normalized(left.call_name) === normalized(right.call_name);
+}
+
 function sameCall(left: CallRow, right: CallRow, strictDates = true): boolean {
   const slug = normalized(left.university_slug);
   const name = normalized(left.university_name);

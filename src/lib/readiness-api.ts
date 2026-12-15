@@ -35,7 +35,7 @@ function clientIp(request: Request): string {
  * Creates or updates the student's contact in wp.alii.uk with readiness tags.
  * It calls only the CRM contacts endpoint and never a messaging endpoint, so
  * submitting this form cannot send a WhatsApp message. The student's
- * "Get Free Profile Evaluation" button works without it.
+ * "Ask a counsellor on WhatsApp" button works without it.
  */
 export async function handleReadinessLeadRequest(
   request: Request,

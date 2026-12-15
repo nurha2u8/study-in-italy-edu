@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import {
+  checkedOnFromFetch,
   degreeLevelFor,
   normalizeCallLabel,
   normalizeFee,
@@ -283,5 +284,19 @@ describe("live status at read time", () => {
     };
     expect(rowToCallRow(stored, NOW)).toMatchObject({ status: "closing_soon", days_left: 9, call_name: "1st Call" });
     expect(rowToCallRow(stored, new Date("2026-12-20T06:00:00Z"))).toMatchObject({ status: "closed", days_left: -10 });
+  });
+});
+
+describe("checkedOnFromFetch", () => {
+  it("keeps the UTC calendar date of the real fetch time", () => {
+    expect(checkedOnFromFetch("2026-12-14T19:36:00.000Z")).toBe("2026-12-14");
+    expect(checkedOnFromFetch("2026-12-15T00:00:01.000Z")).toBe("2026-12-15");
+  });
+
+  it("returns null instead of a made-up date when the fetch time is missing or invalid", () => {
+    expect(checkedOnFromFetch(null)).toBeNull();
+    expect(checkedOnFromFetch(undefined)).toBeNull();
+    expect(checkedOnFromFetch("")).toBeNull();
+    expect(checkedOnFromFetch("yesterday")).toBeNull();
   });
 });

@@ -53,11 +53,68 @@ const fallbackById = new Map(
   (fallbackScholarships as ScholarshipRow[]).map((row) => [row.id, row])
 );
 
+/** Host (without www) + path (without trailing slash), so equivalent portal links compare equal. */
+export function portalKey(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return `${u.host.replace(/^www\./, "").toLowerCase()}${u.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The bundled row describing the same agency page as a database row: same region and the
+ * same portal URL. Only then does the bundled portal check apply to the database row.
+ */
+export function findFallbackForDbRow(
+  raw: ScholarshipRow,
+  fallbackRows: readonly ScholarshipRow[] = fallbackScholarships as ScholarshipRow[]
+): ScholarshipRow | undefined {
+  const key = portalKey(raw.portal_url);
+  if (!key) return undefined;
+  return fallbackRows.find((fb) => fb.region === raw.region && portalKey(fb.portal_url) === key);
+}
+
+/**
+ * Database rows are authoritative. A bundled row is added only when it names an agency the
+ * database does not have AND covers at least one university that no database row in the
+ * same region covers, so a renamed or split agency (e.g. "ESU" vs "ESU Padova") is not listed twice.
+ */
+export function mergeScholarshipSources(
+  dbRows: readonly ScholarshipRow[],
+  fallbackRows: readonly ScholarshipRow[] = fallbackScholarships as ScholarshipRow[]
+): ScholarshipRow[] {
+  // The database row keeps its own name; a URL-matched bundled row only lends its portal check.
+  const merged = dbRows.map((row) =>
+    normalizeScholarshipRow(
+      { ...row, agency_name: row.agency_name ?? row.agency },
+      "supabase",
+      fallbackById.get(row.id) ?? findFallbackForDbRow(row, fallbackRows)
+    )
+  );
+  const dbAgencies = new Set(dbRows.map((d) => d.agency.toLowerCase()));
+  const coveredByRegion = new Map<string, Set<string>>();
+  for (const row of dbRows) {
+    const set = coveredByRegion.get(row.region) ?? new Set<string>();
+    for (const slug of row.university_slugs ?? []) set.add(slug);
+    coveredByRegion.set(row.region, set);
+  }
+  for (const fb of fallbackRows) {
+    if (dbAgencies.has(fb.agency.toLowerCase())) continue;
+    const covered = coveredByRegion.get(fb.region);
+    const addsCoverage = fb.university_slugs.some((slug) => !covered?.has(slug));
+    if (addsCoverage) merged.push(normalizeScholarshipRow(fb, "fallback"));
+  }
+  return merged;
+}
+
 export function normalizeScholarshipRow(
   raw: ScholarshipRow,
-  sourceKind: ScholarshipSourceKind = "fallback"
+  sourceKind: ScholarshipSourceKind = "fallback",
+  fb: ScholarshipRow | undefined = fallbackById.get(raw.id)
 ): ScholarshipRow {
-  const fb = fallbackById.get(raw.id);
   const verificationStatus: VerificationStatus =
     raw.verification_status === "officially_verified" || raw.verification_status === "historical"
       ? raw.verification_status
@@ -122,16 +179,7 @@ export const listScholarshipsWithMeta = createServerFn({ method: "GET" }).handle
         };
       }
 
-      // Merge in any regional agencies from fallbackScholarships not in db
-      const dbAgencies = new Set(data.map((d) => d.agency.toLowerCase()));
-      const merged = (data as ScholarshipRow[]).map((row) =>
-        normalizeScholarshipRow(row, "supabase")
-      );
-      for (const fb of fallbackScholarships as ScholarshipRow[]) {
-        if (!dbAgencies.has(fb.agency.toLowerCase())) {
-          merged.push(normalizeScholarshipRow(fb, "fallback"));
-        }
-      }
+      const merged = mergeScholarshipSources(data as ScholarshipRow[]);
       return {
         rows: merged,
         sourceKind: "supabase",
@@ -153,9 +201,10 @@ export const listScholarships = createServerFn({ method: "GET" }).handler(async 
   return result.rows;
 });
 
-export const listReviews = createServerFn({ method: "GET" }).handler(async () => {
-  // Reviews are served from verified static records; public.reviews is not provisioned in Supabase.
-  return [] as ReviewRow[];
+export const listReviews = createServerFn({ method: "GET" }).handler(async (): Promise<ReviewRow[]> => {
+  // Only reviews a staff member approved are ever returned; pending and rejected stay private.
+  const { listApprovedReviews, publicReviewsTable } = await import("./reviews-public");
+  return listApprovedReviews(publicReviewsTable());
 });
 
 export const scholarshipsFeedQuery = queryOptions({

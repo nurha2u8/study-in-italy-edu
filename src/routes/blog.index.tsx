@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { fullCmsQuery, resolvePageHeroConfig } from "@/lib/admin-cms";
+import { HeroCard } from "@/components/HeroCard";
+import { routeHeroMedia } from "@/lib/hero-media";
 import {
   universities,
   formatCgpaDisplay,
@@ -90,26 +92,6 @@ function BlogIndexPage() {
   const heroCfg = resolvePageHeroConfig("/blog", cmsSnapshot?.pageConfigs);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<FilterCategory>("All");
-  const [videoReady, setVideoReady] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v || reducedMotion) return;
-    if (v.readyState >= 2) {
-      setVideoReady(true);
-    }
-  }, [reducedMotion]);
 
   const openCallsByUni = useMemo(() => {
     const map = new Map<string, number>();
@@ -199,90 +181,54 @@ function BlogIndexPage() {
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#111827] pb-28">
-      {/* Single-Layer Animated Editorial Hero */}
-      <section className="relative overflow-hidden bg-[#111827] text-[#FAF9F6]">
-        <div className="relative mx-auto min-h-[420px] sm:min-h-[480px] flex items-end">
-          {/* Frame-1 Poster Image */}
-          <img
-            src={heroCfg.posterUrl}
-            alt="Historic Italian university library and academic courtyard"
-            width={1280}
-            height={714}
-            fetchPriority="high"
-            decoding="sync"
-            className="absolute inset-0 h-full w-full object-cover object-center"
-          />
-
-          {/* Progressive Loop Video (fades in cleanly once ready) */}
-          {!reducedMotion && heroCfg.videoEnabled && (
-            <video
-              ref={videoRef}
-              src={heroCfg.videoUrl}
-              poster={heroCfg.posterUrl}
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="metadata"
-              onCanPlay={() => setVideoReady(true)}
-              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 pointer-events-none ${
-                videoReady ? "opacity-100" : "opacity-0"
-              }`}
-            />
-          )}
-
-          {/* Single-layer editorial gradient scrim */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/95 via-[#111827]/55 to-[#111827]/25 pointer-events-none" />
-
-          <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-12 sm:py-16">
-            <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md px-3.5 py-1 text-xs font-semibold tracking-wide text-[#FAF9F6]">
-                <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-                {heroCfg.eyebrow}
-              </div>
-              <h1 className="mt-4 font-serif text-3xl font-bold tracking-tight text-white sm:text-5xl leading-[1.1]">
-                {heroCfg.title}
-              </h1>
-              <p className="mt-4 max-w-2xl text-sm sm:text-base text-white/85 leading-relaxed">
-                {heroCfg.subtitle}
-              </p>
-
-              {/* Hero Search Bar */}
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <div className="relative flex-1">
-                  <svg
-                    width={16}
-                    height={16}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#4B5563]"
-                    aria-hidden="true"
-                  >
-                    <circle cx="11" cy="11" r="8" />
-                    <path d="m21 21-4.3-4.3" />
-                  </svg>
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search university, city, region, visa, or DSU guide..."
-                    aria-label="Search university dossiers and guides"
-                    className="w-full rounded-full border border-white/25 bg-white/95 py-3 pl-11 pr-4 text-sm text-[#111827] placeholder-[#4B5563] shadow-lg backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-[#D96B27]"
-                  />
-                </div>
-                <Link
-                  to="/eligibility"
-                  className="luxury-primary-cta inline-flex min-h-[44px] items-center justify-center rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg whitespace-nowrap transition duration-200 hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  Check Eligibility →
-                </Link>
-              </div>
-            </div>
-          </div>
+      {/* Editorial hero: text and search on top, the library image or loop directly beneath (T16) */}
+      <HeroCard labelledBy="blog-hero-title" media={routeHeroMedia("/blog")}>
+          <div className="max-w-3xl">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3.5 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-sm">
+          <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+          {heroCfg.eyebrow}
         </div>
-      </section>
+        <h1 id="blog-hero-title" className="mt-4 font-serif text-3xl font-bold tracking-tight text-white sm:text-5xl leading-[1.1] text-balance">
+          {heroCfg.title}
+        </h1>
+        <p className="mt-4 max-w-2xl text-sm sm:text-base text-white/90 leading-relaxed">
+          {heroCfg.subtitle}
+        </p>
+
+        {/* Hero Search Bar */}
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <svg
+              width={16}
+              height={16}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#4B5563]"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search university, city, region, visa, or DSU guide..."
+              aria-label="Search university dossiers and guides"
+              className="w-full rounded-full border border-white/40 bg-white py-3 pl-11 pr-4 text-sm text-[#111827] placeholder-[#4B5563] shadow-soft [text-shadow:none] focus:outline-none focus:ring-2 focus:ring-[#D96B27]"
+            />
+          </div>
+          <Link
+            to="/eligibility"
+            className="luxury-primary-cta inline-flex min-h-[44px] items-center justify-center rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg whitespace-nowrap transition duration-200 hover:-translate-y-0.5 active:translate-y-0"
+          >
+            Check Eligibility →
+          </Link>
+        </div>
+          </div>
+      </HeroCard>
 
       {/* Sticky Category Filter Bar */}
       <div className="sticky top-[64px] z-20 border-b border-[#111827]/10 bg-[#FAF9F6]/90 backdrop-blur-md">
@@ -352,8 +298,8 @@ function BlogIndexPage() {
                     </h2>
                     <p className="mt-3 text-sm sm:text-base text-[#4B5563] leading-relaxed">
                       Understand how Italian public university calls work, why
-                      IELTS 6.0 is mandatory at the Italian Embassy in Dhaka even
-                      when Master&apos;s pre-evaluation accepts MOI, and how ISEE
+                      the Embassy of Italy in Dhaka asks for IELTS 6.0 even when
+                      a university accepts MOI for admission, and how ISEE
                       Parificato determines eligibility for regional DSU tuition
                       waivers and living support.
                     </p>

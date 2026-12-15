@@ -118,6 +118,35 @@ export async function appendSyncLog(
     .run();
 }
 
+/** Size of a deadline dataset, counted the same way for stored rows and for a new parse. */
+export interface DatasetCoverage {
+  /** Distinct rounds, by record id (the parser's normalised identity, unique per round). */
+  rounds: number;
+  /** Distinct universities, by name with case and spacing normalised. */
+  universities: number;
+}
+
+const normaliseUniversityName = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+export function datasetCoverage(rows: readonly { id: string; university_name: string }[]): DatasetCoverage {
+  return {
+    rounds: new Set(rows.map((row) => row.id)).size,
+    universities: new Set(rows.map((row) => normaliseUniversityName(row.university_name))).size,
+  };
+}
+
+/**
+ * The stored rows a sync from `sourceUrl` could delete: replaceDeadlines removes exactly the rows
+ * of that source that a new parse lacks. These rows are the last known-good dataset.
+ */
+export async function readStoredCoverage(db: DeadlinesD1, sourceUrl: string): Promise<DatasetCoverage> {
+  const rows = await db
+    .prepare("SELECT id, university_name FROM university_deadlines WHERE source_url = ?")
+    .bind(sourceUrl)
+    .all<{ id: string; university_name: string }>();
+  return datasetCoverage(rows.results ?? []);
+}
+
 /**
  * Write a successfully parsed dataset after validating the snapshot.
  * Validates source completeness before upserting and deleting stale rows.

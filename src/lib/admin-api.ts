@@ -3,6 +3,7 @@ import { getServerEnv } from "./server-env";
 import { parseSessionCookie, verifySessionToken } from "./portal-api";
 import { isAllowedRequestOrigin, readLimitedBody, RequestBodyError } from "./request-security";
 import { syncDeadlinesFromSource } from "./deadlines-sync";
+import { decodeSourceAnchor, isSourceAnchorId } from "./deadline-source-anchor";
 import { syncCisiaSeatsAndNotify, type SeatAlertsEnv } from "./seat-alerts-api";
 import {
   ensureAdminCmsTables,
@@ -86,7 +87,9 @@ export async function handleAdminCmsApiRequest(
   // Public read-only CMS snapshot for frontend pages & <PageVideoHero />
   if (url.pathname === "/api/cms/full" && request.method === "GET") {
     const snapshot = await readFullCmsSnapshot(db, false);
-    return json({ ok: true, snapshot });
+    // Deadline overrides carry admin notes and source anchors and are applied server-side to the
+    // public deadline feed; public pages never read them, so they are not published here.
+    return json({ ok: true, snapshot: { ...snapshot, deadlineOverrides: [] } });
   }
 
   // All /api/admin/* endpoints require origin check (for mutations) + timing-safe admin auth
@@ -272,8 +275,17 @@ export async function handleAdminCmsApiRequest(
         return json({ ok: false, error: "Invalid JSON" }, 400);
       }
       const id = String(body.id || `ov-${Date.now()}`).trim();
-      const universitySlug = String(body.university_slug || "").trim();
-      const callName = String(body.call_name || "Custom Call").trim();
+      let universitySlug = String(body.university_slug || "").trim();
+      let callName = String(body.call_name || "Custom Call").trim();
+      // Anchored corrections ("source-fix:" ids) are validated here, and the anchor decides the
+      // round's identity: a malformed or unknown-version anchor is refused, never stored.
+      if (isSourceAnchorId(id)) {
+        const decoded = decodeSourceAnchor(id);
+        if (!decoded.ok) return json({ ok: false, error: `Invalid source anchor: ${decoded.reason}` }, 400);
+        universitySlug = decoded.anchor.sourceSlug;
+        callName = decoded.anchor.callName;
+        body.level = decoded.anchor.level;
+      }
       if (!universitySlug) return json({ ok: false, error: "university_slug required" }, 400);
       const now = Date.now();
       await db

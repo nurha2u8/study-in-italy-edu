@@ -268,7 +268,7 @@ export function HelpMeBot() {
         ref={launcherDrag.ref}
         style={launcherDrag.style}
         {...launcherDrag.dragProps}
-        className={`fixed bottom-[68px] right-3 sm:bottom-5 sm:right-5 z-50 flex items-center gap-2 select-none ${
+        className={`fixed bottom-[72px] right-3 lg:bottom-5 lg:right-5 z-50 flex items-center gap-2 select-none ${
           launcherDrag.isDragging ? "cursor-grabbing opacity-90 scale-105" : "cursor-grab"
         }`}
         title="Ask AI Advisor (Drag to reposition)"

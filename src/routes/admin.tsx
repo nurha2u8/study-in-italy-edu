@@ -1,9 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AdminReviewModeration } from "@/components/admin/AdminReviewModeration";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { universities, type University } from "@/data/universities";
-import { callsQuery } from "@/lib/calls";
+import { callsQuery, sourceCallsQuery } from "@/lib/calls";
 import { sortCalls, callStatus, getLiveUniversityFee } from "@/lib/deadlines";
+import { anchorIdForRound, buildOverridePayload, DEFAULT_OVERRIDE_LEVEL, unanchoredSaveBlocker } from "@/lib/deadline-override-form";
+import { resolveAdminOverride } from "@/lib/deadline-overrides-public";
+import { isSourceAnchorId } from "@/lib/deadline-source-anchor";
+import type { CallRow } from "@/lib/deadlines";
 import { ALL_MANAGED_ROUTES } from "@/lib/page-hero-defaults";
 import {
   DEFAULT_FULL_CMS_SNAPSHOT,
@@ -219,6 +224,9 @@ function AdminCommandCenter({
   });
 
   const { data: calls = [] } = useQuery(callsQuery);
+  // Source rounds before admin overrides: corrections are anchored to these, and each saved override's
+  // status (applied, new round, detached) is worked out against them.
+  const { data: sourceCalls = [] } = useQuery({ ...sourceCallsQuery, enabled: activeMod === "deadlines" });
   const snapshot = overviewQuery.data?.snapshot ?? DEFAULT_FULL_CMS_SNAPSHOT;
   const stats = overviewQuery.data?.stats;
 
@@ -228,6 +236,7 @@ function AdminCommandCenter({
       qc.invalidateQueries({ queryKey: ["cms-full"] }),
       qc.invalidateQueries({ queryKey: ["cms-config"] }),
       qc.invalidateQueries({ queryKey: ["calls"] }),
+      qc.invalidateQueries({ queryKey: ["calls-source"] }),
       qc.invalidateQueries({ queryKey: ["admin-hook-check"] }),
       qc.invalidateQueries({ queryKey: ["admin-subscribers"] }),
     ]);
@@ -301,7 +310,8 @@ function AdminCommandCenter({
     id: "",
     university_slug: universities[0]?.slug ?? "padova",
     call_name: "Custom Intake Call",
-    level: "Bachelor & Master",
+    // Replaced on save by the level of the round being corrected (see buildOverridePayload).
+    level: DEFAULT_OVERRIDE_LEVEL,
     open_date: "",
     close_date: "",
     fee: "€30",
@@ -310,6 +320,55 @@ function AdminCommandCenter({
     notes: "",
     hidden: false,
   });
+
+  /** The source round an anchored correction in the form belongs to (shown instead of university/call). */
+  const [dlTarget, setDlTarget] = useState<CallRow | null>(null);
+  /** A detached or ambiguous override being re-anchored: its values carry over, and it is removed once the new one is saved. */
+  const [dlReanchor, setDlReanchor] = useState<DeadlineOverrideRecord | null>(null);
+  const resetDlForm = () => {
+    setDlForm({
+      id: "",
+      university_slug: universities[0]?.slug ?? "padova",
+      call_name: "Custom Intake Call",
+      level: DEFAULT_OVERRIDE_LEVEL,
+      open_date: "",
+      close_date: "",
+      fee: "€30",
+      portal_url: "",
+      status: "Open",
+      notes: "",
+      hidden: false,
+    });
+    setDlTarget(null);
+    setDlReanchor(null);
+  };
+  const correctRound = (round: CallRow) => {
+    const anchor = anchorIdForRound(sourceCalls, round);
+    if (!anchor.ok) {
+      notify("err", anchor.reason);
+      return;
+    }
+    const from = dlReanchor;
+    setDlForm({
+      id: anchor.id,
+      university_slug: round.university_slug,
+      call_name: round.call_name,
+      level: round.level,
+      open_date: from?.open_date || round.open_date || "",
+      close_date: from?.close_date || round.close_date || "",
+      fee: from?.fee || round.fee || "",
+      portal_url: from?.portal_url || round.portal_url || "",
+      status: from?.status || "Open",
+      notes: from?.notes || "",
+      hidden: from?.hidden ?? false,
+    });
+    setDlTarget(round);
+    if (typeof document !== "undefined") document.getElementById("deadline-override-form")?.scrollIntoView({ block: "nearest" });
+  };
+  const overrideStatuses = useMemo(
+    () => snapshot.deadlineOverrides.map((ov) => ({ ov, resolution: resolveAdminOverride(sourceCalls, ov) })),
+    [snapshot.deadlineOverrides, sourceCalls]
+  );
 
   // --- Module 5 State: Blog CMS ---
   const [blogForm, setBlogForm] = useState<Omit<BlogPostRecord, "updated_at">>({
@@ -345,7 +404,7 @@ function AdminCommandCenter({
 
   const sortedCalls = useMemo(() => {
     const q = dlSearch.trim().toLowerCase();
-    const list = sortCalls(calls);
+    const list = sortCalls(sourceCalls);
     if (!q) return list.slice(0, 60);
     return list
       .filter(
@@ -355,7 +414,7 @@ function AdminCommandCenter({
           c.call_name.toLowerCase().includes(q)
       )
       .slice(0, 60);
-  }, [calls, dlSearch]);
+  }, [sourceCalls, dlSearch]);
 
   const students: PaidStudent[] = useMemo(() => StudentStore.getStudents(), [activeMod]);
 
@@ -925,11 +984,32 @@ function AdminCommandCenter({
                       Trigger Live Sync
                     </button>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-3 text-xs">
-                    <select className="rounded-xl border px-3 py-2" value={dlForm.university_slug} onChange={(e) => setDlForm({ ...dlForm, university_slug: e.target.value })}>
-                      {universities.map((u) => <option key={u.slug} value={u.slug}>{u.name}</option>)}
-                    </select>
-                    <input className="rounded-xl border px-3 py-2" placeholder="Call Name" value={dlForm.call_name} onChange={(e) => setDlForm({ ...dlForm, call_name: e.target.value })} />
+                  {dlReanchor && !isSourceAnchorId(dlForm.id) && (
+                    <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-[#111827]" data-testid="reanchor-hint">
+                      Re-anchoring a saved correction: choose its current round with “Correct this round” in the list below.{" "}
+                      <button type="button" className="font-bold underline" onClick={resetDlForm}>Cancel</button>
+                    </p>
+                  )}
+                  {isSourceAnchorId(dlForm.id) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#111827]/15 bg-white px-3 py-2 text-xs" data-testid="correction-target">
+                      <p>
+                        <span className="font-bold">Correcting this round:</span> {dlTarget?.university_name || dlForm.university_slug} · {dlForm.call_name} · {dlForm.level}
+                        {dlTarget?.open_date ? ` · opens ${dlTarget.open_date}` : ""}
+                        <span className="block text-[#4B5563]">Its source identity stays fixed; change the dates, fee, portal or status below.</span>
+                      </p>
+                      <button type="button" className="rounded-full border px-3 py-1 font-bold" onClick={resetDlForm}>Cancel</button>
+                    </div>
+                  )}
+                  <div id="deadline-override-form" className="grid gap-3 sm:grid-cols-3 text-xs">
+                    {!isSourceAnchorId(dlForm.id) && (
+                      <>
+                        <select className="rounded-xl border px-3 py-2" value={dlForm.university_slug} onChange={(e) => setDlForm({ ...dlForm, university_slug: e.target.value })}>
+                          {universities.map((u) => <option key={u.slug} value={u.slug}>{u.name}</option>)}
+                        </select>
+                        <input className="rounded-xl border px-3 py-2" placeholder="Call Name" value={dlForm.call_name} onChange={(e) => setDlForm({ ...dlForm, call_name: e.target.value })} />
+                      </>
+                    )}
+                    <input className="rounded-xl border px-3 py-2" placeholder="Portal URL" value={dlForm.portal_url} onChange={(e) => setDlForm({ ...dlForm, portal_url: e.target.value })} />
                     <input className="rounded-xl border px-3 py-2" placeholder="Fee (e.g. €30)" value={dlForm.fee} onChange={(e) => setDlForm({ ...dlForm, fee: e.target.value })} />
                     <input className="rounded-xl border px-3 py-2" placeholder="Open Date (YYYY-MM-DD)" value={dlForm.open_date} onChange={(e) => setDlForm({ ...dlForm, open_date: e.target.value })} />
                     <input className="rounded-xl border px-3 py-2" placeholder="Close Date (YYYY-MM-DD)" value={dlForm.close_date} onChange={(e) => setDlForm({ ...dlForm, close_date: e.target.value })} />
@@ -943,12 +1023,25 @@ function AdminCommandCenter({
                     type="button"
                     onClick={() =>
                       runAction("save-dl", async () => {
+                        if (!isSourceAnchorId(dlForm.id)) {
+                          const blocker = unanchoredSaveBlocker(sourceCalls, dlForm.university_slug, dlForm.call_name);
+                          if (blocker) throw new Error(blocker);
+                        }
+                        const payload = buildOverridePayload(dlForm, sourceCalls);
                         const res = await fetch("/api/admin/deadline-overrides", {
                           method: "PUT",
                           headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ ...dlForm, id: dlForm.id || `ov-${Date.now()}` }),
+                          body: JSON.stringify(payload),
                         });
-                        if (!res.ok) throw new Error("Failed to save call override");
+                        if (!res.ok) {
+                          const err = (await res.json().catch(() => null)) as { error?: string } | null;
+                          throw new Error(err?.error || "Failed to save call override");
+                        }
+                        if (dlReanchor && dlReanchor.id !== payload.id) {
+                          const del = await fetch(`/api/admin/deadline-overrides?id=${encodeURIComponent(dlReanchor.id)}`, { method: "DELETE" });
+                          if (!del.ok) throw new Error("Saved the re-anchored correction, but could not remove the old one");
+                        }
+                        resetDlForm();
                         await refreshAll();
                         notify("ok", "Saved deadline override.");
                       })
@@ -961,7 +1054,7 @@ function AdminCommandCenter({
 
                 <div className="luxury-glass-card rounded-3xl p-6 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-extrabold text-[#111827]">Synced Live Calls ({calls.length})</h3>
+                    <h3 className="text-sm font-extrabold text-[#111827]">Synced Live Calls ({sourceCalls.length})</h3>
                     <input
                       value={dlSearch}
                       onChange={(e) => setDlSearch(e.target.value)}
@@ -976,12 +1069,80 @@ function AdminCommandCenter({
                           <p className="font-bold text-[#111827]">{c.university_name || c.university_slug} · {c.call_name}</p>
                           <p className="text-[#4B5563]">{c.open_date || "TBA"} → {c.close_date || "TBA"} · Fee: {c.fee || "Free"}</p>
                         </div>
-                        <span className="rounded-full bg-[#FAF9F6] border px-2.5 py-0.5 text-[10px] font-bold uppercase">
-                          {callStatus(c)}
-                        </span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="rounded-full bg-[#FAF9F6] border px-2.5 py-0.5 text-[10px] font-bold uppercase">
+                            {callStatus(c)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => correctRound(c)}
+                            className="rounded-full border border-[#111827]/20 px-2.5 py-0.5 text-[10px] font-bold hover:bg-[#FAF9F6]"
+                            data-testid="correct-round"
+                          >
+                            Correct this round
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
+                </div>
+
+                <div className="luxury-glass-card rounded-3xl p-6 space-y-3" data-testid="saved-corrections">
+                  <h3 className="text-sm font-extrabold text-[#111827]">Saved Corrections ({overrideStatuses.length})</h3>
+                  {overrideStatuses.length === 0 ? (
+                    <p className="text-xs text-[#4B5563]">No deadline corrections are saved.</p>
+                  ) : (
+                    <div className="divide-y text-xs">
+                      {overrideStatuses.map(({ ov, resolution }) => {
+                        const target = resolution.kind === "applied" ? sourceCalls.find((c) => c.id === resolution.targetId) : undefined;
+                        const unresolved = resolution.kind === "detached" || resolution.kind === "ambiguous" || resolution.kind === "invalid";
+                        const label =
+                          resolution.kind === "applied" ? (ov.hidden ? "Hides round" : "Applied") : resolution.kind === "new" ? (ov.hidden ? "No effect" : "New round") : resolution.kind === "detached" ? "Detached" : resolution.kind === "ambiguous" ? "Needs a round" : "Invalid";
+                        return (
+                          <div key={ov.id} className="flex flex-wrap items-start justify-between gap-2 py-2.5" data-override-status={resolution.kind}>
+                            <div className="min-w-0">
+                              <p className="font-bold text-[#111827]">
+                                {target?.university_name || ov.university_slug} · {ov.call_name}
+                                {isSourceAnchorId(ov.id) ? <span className="ml-1 font-semibold text-[#4B5563]">(anchored)</span> : null}
+                              </p>
+                              <p className="text-[#4B5563]">{ov.open_date || "TBA"} → {ov.close_date || "TBA"}{ov.fee ? ` · Fee: ${ov.fee}` : ""}</p>
+                              {unresolved && <p className="mt-0.5 text-[#92400E]">Not shown publicly. {"reason" in resolution ? resolution.reason : ""}</p>}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${unresolved ? "border-amber-300 bg-amber-50 text-[#92400E]" : "bg-[#FAF9F6]"}`}>{label}</span>
+                              {unresolved && (
+                                <button
+                                  type="button"
+                                  className="rounded-full border border-[#111827]/20 px-2.5 py-0.5 text-[10px] font-bold"
+                                  onClick={() => {
+                                    resetDlForm();
+                                    setDlReanchor(ov);
+                                    notify("ok", "Now choose the current round with “Correct this round”.");
+                                  }}
+                                >
+                                  Re-anchor
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="rounded-full border border-[#111827]/20 px-2.5 py-0.5 text-[10px] font-bold"
+                                onClick={() =>
+                                  runAction(`del-${ov.id}`, async () => {
+                                    const res = await fetch(`/api/admin/deadline-overrides?id=${encodeURIComponent(ov.id)}`, { method: "DELETE" });
+                                    if (!res.ok) throw new Error("Failed to remove the correction");
+                                    await refreshAll();
+                                    notify("ok", "Removed the correction.");
+                                  })
+                                }
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1132,6 +1293,7 @@ function AdminCommandCenter({
             {/* 7. CONSULTATIONS, VISITORS & STUDENT PORTAL */}
             {activeMod === "operations" && (
               <div className="space-y-6">
+                <AdminReviewModeration />
                 <div className="luxury-glass-card rounded-3xl p-6 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-extrabold text-[#111827]">Registered Students ({students.length})</h2>

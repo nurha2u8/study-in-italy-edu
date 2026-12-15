@@ -130,7 +130,7 @@ export const DEFAULT_DOCUMENT_CHECKLIST: StudentDocumentItem[] = [
   {
     id: "doc-ielts",
     title: "IELTS Academic Official Test Report Form (TRF)",
-    description: "Minimum IELTS 6.0 overall (mandatory for Dhaka Embassy Visa)",
+    description: "IELTS 6.0 or higher, not older than two years on the visa application date (Embassy of Italy in Dhaka), unless the university records language verification on Universitaly",
     category: "language",
     requiredFor: "Bachelor & Master",
     status: "Pending",

@@ -102,13 +102,13 @@ function evaluateLocalEligibility(
       gaps = `Aim for at least IELTS ${reqIelts} before applying to this institution.`;
     } else if (studentRatio !== null && studentRatio < 0.55) {
       fit = "unlikely";
-      explanation = `Your GPA (${data.gpa}/${data.scale || 4}) is below the typical minimum competitive threshold for public universities in Italy.`;
-      gaps = "Verify if holistic assessment or work experience is considered for your specific programme.";
+      explanation = `Your GPA (${data.gpa}/${data.scale || 4}) is under 55% of your grading scale, which is lower than the grade minimums universities usually publish.`;
+      gaps = "Check this programme's call: the university decides how it evaluates your record.";
     } else if (englishPassed && (studentRatio === null || studentRatio >= 0.70)) {
       fit = "strong";
       explanation = studentIelts && reqIelts
         ? `Your IELTS ${studentIelts} meets the required ${reqIelts} standard, and your academic GPA is competitive.`
-        : `Your credentials align well with the admission profile for ${u.name}.`;
+        : `We found no published number for ${u.name} that your inputs fall below. The programme's call may set others.`;
       gaps = "Check programme syllabus for specific subject prerequisite ECTS credits.";
     } else if (studentRatio !== null && studentRatio >= 0.60) {
       fit = "possible";
@@ -116,7 +116,7 @@ function evaluateLocalEligibility(
       gaps = pub.ielts ? `Ensure your official English test certificate meets the ${pub.ielts} standard.` : "Verify exact requirements on the official portal.";
     } else {
       fit = "unclear";
-      explanation = `${u.name} conducts holistic profile evaluation without strict university-wide cutoffs.`;
+      explanation = `${u.name} does not publish university-wide numbers we can compare with your inputs.`;
       gaps = "Confirm specific entry prerequisites on the official university portal.";
     }
 
@@ -179,7 +179,7 @@ export const checkEligibility = createServerFn({ method: "POST" })
         try {
           const catalog = rows.map((r, id) => {
             const l = r[data.level];
-            return `${id}|${uniMap.get(r.slug)!.name}|GPA: ${l.gpa ?? "not published"}|IELTS: ${l.ielts ?? "not published"}|IELTS no band less than: ${l.ielts_nblt ?? "not published"}|Other English: ${l.other_english ?? "not published"}|Tests: ${l.tests ?? "not published"}`;
+            return `${id}|${uniMap.get(r.slug)!.name}|GPA: ${l.gpa ?? "not published"}|IELTS: ${l.ielts ?? "not published"}|IELTS band rule: ${l.ielts_nblt ?? "not published"}|Other English: ${l.other_english ?? "not published"}|Tests: ${l.tests ?? "not published"}`;
           }).join("\n");
 
           const student = `Target degree: ${data.level === "bachelor" ? "Bachelor's" : "Master's"}\nGPA/CGPA: ${data.gpa || "not given"}${data.scale ? ` out of ${data.scale}` : ""}\nEnglish proof: ${data.english || "not given"} ${data.score}\nLowest IELTS band: ${data.nblt || "not given"}\nBackground: ${data.background || "not given"}`;

@@ -1,0 +1,415 @@
+{
+  "date": "2026-12-12",
+  "timezone": "Asia/Dhaka",
+  "scope": "T055 documentation and read-only verification only",
+  "status": "ASSESSMENT_COMPLETE_EXECUTION_GATED",
+  "repositoryState": [
+    {
+      "repo": "study",
+      "slug": "nurha2u8/study-in-italy-edu",
+      "httpStatus": 200,
+      "visibility": "public",
+      "private": false,
+      "ownerType": "User",
+      "defaultBranch": "recovery/task-12-supabase-ci-acceptance",
+      "archived": false,
+      "disabled": false,
+      "permissions": {
+        "admin": true,
+        "maintain": true,
+        "push": true,
+        "triage": true,
+        "pull": true
+      },
+      "recoveryHead": "35fb2de427bf2a6ce78b411871d6dd848cb03fd6",
+      "expectedRecovery": "35fb2de427bf2a6ce78b411871d6dd848cb03fd6",
+      "recoveryMatches": true,
+      "mainHead": null,
+      "allRemoteHeads": {
+        "refs/heads/codex/task-12f35-study-docs": "a05096c7257f5ac57e8e7568e2dbf95760d0a357",
+        "refs/heads/codex/task-12f36-remote-staging-acceptance": "896b86daacba104e69756e40c124299390095d86",
+        "refs/heads/master": "b28e70ef25dbf56ebd933544a418762e4ceade08",
+        "refs/heads/recovery/local-sync-2026-12-12": "35fb2de427bf2a6ce78b411871d6dd848cb03fd6",
+        "refs/heads/recovery/task-02-auth-hardening": "c2eaa4af711b88da808cbbc9298def985cf24230",
+        "refs/heads/recovery/task-03-design-system": "38ec6abbbee35551dfc9333ef976d130508450c5",
+        "refs/heads/recovery/task-04-homepage": "a21a95d5f6d81a86dd63866a0f33892dea48c940",
+        "refs/heads/recovery/task-05-university-directory": "9b15d5a973212f7bd869cfe829a872671c253a5a",
+        "refs/heads/recovery/task-06-university-detail": "b7928e0096de3d4120225aa67f53d736c5224bfb",
+        "refs/heads/recovery/task-07-deadline-audit": "b7928e0096de3d4120225aa67f53d736c5224bfb",
+        "refs/heads/recovery/task-07-deadline-recovery": "2b6cbc1704e7d0746d158b08d9b638fd55f03887",
+        "refs/heads/recovery/task-08-scholarships": "2ac5a419731da50568e2ad15e0ad0b71a6030af5",
+        "refs/heads/recovery/task-08-scholarships-audit": "2b6cbc1704e7d0746d158b08d9b638fd55f03887",
+        "refs/heads/recovery/task-09-cents-audit": "2ac5a419731da50568e2ad15e0ad0b71a6030af5",
+        "refs/heads/recovery/task-09-cents-experience": "5027ad285c7b664e9a2e189eb0b009df86fae8a4",
+        "refs/heads/recovery/task-09-cents-security": "ba733e2fa26910ee197d85e19ff91bfcda137c15",
+        "refs/heads/recovery/task-10-student-portal-audit": "5027ad285c7b664e9a2e189eb0b009df86fae8a4",
+        "refs/heads/recovery/task-10-student-portal-experience": "e7278681afd806b740334ba0fb85af5e148618b9",
+        "refs/heads/recovery/task-10-student-portal-recovery": "d6f74fd65d5c0c6ea14cc6c261ad249c1d0b0d66",
+        "refs/heads/recovery/task-11-canonical-host-alignment": "a43fc60fcef1276a4062437af549a8fe46715c45",
+        "refs/heads/recovery/task-11-cities-regions-acceptance": "e4507a46b70c6f1c167df9ad395f2591690a3cc5",
+        "refs/heads/recovery/task-11-cities-regions-editorial": "d6debd20c15f28f72cadbebaa6806ea34044bf27",
+        "refs/heads/recovery/task-11-cost-calculator-acceptance": "b28407060480e7cc7e7d9e98d1bd199eef07d936",
+        "refs/heads/recovery/task-11-cost-calculator-editorial": "c1f0d8f7d10ecd47d2bf52fb67adf553341084af",
+        "refs/heads/recovery/task-11-editorial-integration": "a0478641b063fdb48816930c231f75a2e9af4e7d",
+        "refs/heads/recovery/task-11-financial-integrity": "05493324fe5c335f26619936c3fae120c4b1e4b0",
+        "refs/heads/recovery/task-11-guides-cities-audit": "65541a3e5549ad78ce5ce53f87662b2721081ae7",
+        "refs/heads/recovery/task-11-guides-editorial": "a857fcb75c78b1d1e227649312c86eddb5dbcf79",
+        "refs/heads/recovery/task-11-guides-editorial-acceptance": "9c2ae343211192ca015a3aa4eb086c8c1140b04f",
+        "refs/heads/recovery/task-11-visa-checklist-reconciliation": "a02263d362afdb8ab80bc8085a061fc369ab2d46",
+        "refs/heads/recovery/task-11-visa-threshold-correction": "0d0bfcc9dabc40398b1b10d780918d53ed252745",
+        "refs/heads/recovery/task-12-credential-migration": "bff702df18cab3f4a4672d1cf73f4232245e3918",
+        "refs/heads/recovery/task-12-credential-migration-acceptance": "d33f94657b5bc7a0a5c207a449797bf6fb2b7cec",
+        "refs/heads/recovery/task-12-d1-production-readiness-audit": "57cfb7aa33378d69b71b86ae6c3f89d94b447819",
+        "refs/heads/recovery/task-12-google-drive-secure-upload": "79023edaff20e0be84cefa1da2f0e5607ac14b92",
+        "refs/heads/recovery/task-12-google-drive-security-acceptance": "c8bffb932ce7c3d5b58d283203a55de172272aa6",
+        "refs/heads/recovery/task-12-local-supabase-acceptance": "11281b61e4a7764173d444295e9f6c9b2ac9802b",
+        "refs/heads/recovery/task-12-student-persistence-audit": "737f9ed9e749b91b16c928ea3e2552de4693c2bd",
+        "refs/heads/recovery/task-12-student-persistence-remediation": "5b3bdf1eb0eb45d29bb0c280a9d11881c68d495e",
+        "refs/heads/recovery/task-12-supabase-ci-acceptance": "4ddaca0603e55122ac19ba19344cb75781413e0e",
+        "refs/heads/recovery/task-12-supabase-foundation": "5561eae2c13034597cf232f9bb4178a280006da3",
+        "refs/heads/recovery/task-12-supabase-foundation-acceptance": "d572e30e90f89dc1a6198a07b329be5ec5c35d36",
+        "refs/heads/recovery/task-12-supabase-migration-audit": "c6bcb8a083f11418d8c79c97f0c9dd0ec2e1e8b6",
+        "refs/heads/recovery/task-12-supabase-rls-complete-acceptance": "043c1e26ea3e4d6321ada53a93be614a5a354b99",
+        "refs/heads/recovery/task-12-supabase-staging-acceptance": "5aaf5053921603b110ad5f84f83c31f95ac64497",
+        "refs/heads/recovery/task-12-wacrm-notification-acceptance": "a376b4a4e8b62bf4d029fc8eff30f709ec17909c",
+        "refs/heads/recovery/task-12-wacrm-notification-remediation": "be819619adc987d9ea9202a39accdcba038be60b",
+        "refs/heads/recovery/task-12-wacrm-whatsapp-notifications": "c0e2cbb96d356d351ea21e75dc143405eb51c438"
+      }
+    },
+    {
+      "repo": "wacrm",
+      "slug": "nurha2u8/euro-bangla-wacrm",
+      "httpStatus": 200,
+      "visibility": "private",
+      "private": true,
+      "ownerType": "User",
+      "defaultBranch": "main",
+      "archived": false,
+      "disabled": false,
+      "permissions": {
+        "admin": true,
+        "maintain": true,
+        "push": true,
+        "triage": true,
+        "pull": true
+      },
+      "recoveryHead": "d8ad4cc8851e91cfa79c756edf34aa5ed3af6b63",
+      "expectedRecovery": "d8ad4cc8851e91cfa79c756edf34aa5ed3af6b63",
+      "recoveryMatches": true,
+      "mainHead": "581e7aef2557409bc9b66d5442f12f521c84a4bb",
+      "allRemoteHeads": {
+        "refs/heads/codex/task-12f35-notification-capability": "493518620620be30336c35fdd946a1b8a88a0452",
+        "refs/heads/codex/task-12f36-remote-staging-acceptance": "d8ad4cc8851e91cfa79c756edf34aa5ed3af6b63",
+        "refs/heads/dependabot/npm_and_yarn/next-intl-4.16.0": "5789457cc90a76d099a32c5d90b8987238e2698a",
+        "refs/heads/dependabot/npm_and_yarn/shadcn-4.23.0": "1e86e0f8fb6eb943eb4ec1af904716dc5bfa870d",
+        "refs/heads/dependabot/npm_and_yarn/supabase-d85dd0580c": "16c5fedd27889c4c75033b7f65a0f2c8d483bf1d",
+        "refs/heads/dependabot/npm_and_yarn/tailwind-merge-3.7.1": "ef292110b98db00cf56c7dd92c12bea44c11b471",
+        "refs/heads/dependabot/npm_and_yarn/typescript-7.0.2": "01997479cdb38be6518d34daf5cb46d2872421bf",
+        "refs/heads/main": "581e7aef2557409bc9b66d5442f12f521c84a4bb",
+        "refs/heads/recovery/local-sync-2026-12-12": "d8ad4cc8851e91cfa79c756edf34aa5ed3af6b63"
+      },
+      "visibilityReverifiedAfterOwnerChange": true
+    }
+  ],
+  "authentication": {
+    "credentialManagerAccount": "nurha2u8",
+    "authenticatedUserHttpStatus": 200,
+    "privateLsRemote": "PASS",
+    "credentialValuesRecorded": false,
+    "futurePat": "NOT_CREATED_OR_VERIFIED"
+  },
+  "actions": [
+    {
+      "repo": "study",
+      "endpoint": "/actions/permissions",
+      "status": 200,
+      "enabled": true,
+      "allowed_actions": "all",
+      "sha_pinning_required": false
+    },
+    {
+      "repo": "study",
+      "endpoint": "/actions/permissions/workflow",
+      "status": 200,
+      "default_workflow_permissions": "read",
+      "can_approve_pull_request_reviews": false
+    },
+    {
+      "repo": "wacrm",
+      "endpoint": "/actions/permissions",
+      "status": 200,
+      "enabled": true,
+      "allowed_actions": "all",
+      "sha_pinning_required": false
+    },
+    {
+      "repo": "wacrm",
+      "endpoint": "/actions/permissions/workflow",
+      "status": 200,
+      "default_workflow_permissions": "read",
+      "can_approve_pull_request_reviews": false
+    }
+  ],
+  "environments": [
+    {
+      "path": "/repos/nurha2u8/study-in-italy-edu/environments",
+      "status": 200,
+      "result": {
+        "total_count": 0,
+        "environments": []
+      }
+    },
+    {
+      "path": "/repos/nurha2u8/study-in-italy-edu/environments/wacrm-source-readonly",
+      "status": 404,
+      "result": {
+        "message": "Not Found"
+      }
+    }
+  ],
+  "storage": [
+    {
+      "path": "/repos/nurha2u8/study-in-italy-edu/actions/artifacts?per_page=1",
+      "status": 200,
+      "result": {
+        "total_count": 0
+      }
+    },
+    {
+      "path": "/repos/nurha2u8/study-in-italy-edu/actions/cache/usage",
+      "status": 200,
+      "result": {
+        "active_caches_count": 0,
+        "active_caches_size_in_bytes": 0
+      }
+    }
+  ],
+  "retention": {
+    "status": 200,
+    "retention_days": 90
+  },
+  "accountPlan": "NOT_VERIFIED_api_omits_plan",
+  "environmentDesign": {
+    "publicStudy": true,
+    "privateWacrm": true,
+    "environmentExists": false,
+    "requiredReviewer": "nurha2u8",
+    "preventSelfReview": false,
+    "preventSelfReviewReason": "The sole owner is both dispatcher and required approver; this is explicit owner confirmation, not independent second-person review.",
+    "administratorBypass": false,
+    "selectedDeploymentBranches": [
+      "recovery/local-sync-2026-12-12"
+    ],
+    "selectedDeploymentTags": [],
+    "futureSecretName": "WACRM_SOURCE_READ_TOKEN",
+    "futureSecretType": "environment-only",
+    "futureToken": {
+      "resourceOwner": "nurha2u8",
+      "repository": "euro-bangla-wacrm",
+      "contents": "read",
+      "metadata": "implicit read",
+      "accountPermissions": "none",
+      "otherRepositoryPermissions": "none",
+      "expiry": "minimum practical, at most 7 days for T056 acceptance",
+      "creation": "NOT AUTHORIZED IN T055"
+    },
+    "status": "DESIGN_READY_WITH_T056_CONFIGURATION_GATES"
+  },
+  "actionPins": [
+    {
+      "repository": "actions/checkout",
+      "release": "v7.0.1",
+      "commit": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "metadataSha256": "d59219cb79590abdb877deaa14e3b65a00c05318bf5a6f3b989b9162b5d08c35",
+      "readmeSha256": "3df94d90d0df6df603a549cc779bc6cab4b21f8deef82eb6fef1f4d88b788174",
+      "metadataUrl": "https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/action.yml",
+      "readmeUrl": "https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/README.md"
+    },
+    {
+      "repository": "actions/setup-node",
+      "release": "v7.2.0",
+      "commit": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+      "metadataSha256": "20ccd79458f29cad2bc186c3cc5247b2b3523230375c0e2453dce033979804a8",
+      "readmeSha256": "fd0c5336f6d8c0fcc54d29febc2ba98033abb45fab541fc8c714440e639beb1e",
+      "metadataUrl": "https://github.com/actions/setup-node/blob/8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce/action.yml",
+      "readmeUrl": "https://github.com/actions/setup-node/blob/8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce/README.md"
+    }
+  ],
+  "officialSources": [
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments",
+      "status": 200,
+      "contentType": "text/markdown; charset=utf-8",
+      "bytes": 8038,
+      "sha256": "7e78f7788c30a3b47db1a5c44b9451dccbe951c15255312add99646b27cd6bd7"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+      "status": 200,
+      "contentType": "text/markdown; charset=utf-8",
+      "bytes": 16347,
+      "sha256": "fb59e29dd359e5416a743bd6bbc0fb9e04918f2682bffddd039638e8dfdfd8c0"
+    },
+    {
+      "url": "https://docs.github.com/en/billing/concepts/product-billing/github-actions",
+      "status": 200,
+      "contentType": "text/markdown; charset=utf-8",
+      "bytes": 15977,
+      "sha256": "6a4c243c1922768f9c4e449e67cc73a6db35e567363be67f12c1cf6a432ce318"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/runners/github-hosted-runners",
+      "status": 200,
+      "contentType": "text/markdown; charset=utf-8",
+      "bytes": 21340,
+      "sha256": "9745b4a47e889a2e77a7a6da7d646f4121935513a2aebf93a377b239f6fbc048"
+    },
+    {
+      "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens",
+      "status": 200,
+      "contentType": "text/markdown; charset=utf-8",
+      "bytes": 43708,
+      "sha256": "f33835567de16811a4880e6426b1456a48b5fa0dfd75cd60cb9527f9568d6b7d"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows",
+      "status": 200,
+      "contentType": "text/markdown; charset=utf-8",
+      "bytes": 95687,
+      "sha256": "0c5005015dc78d59a5f74289b1be7b1062538e189df21a59bb485664957cc398"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets",
+      "status": 200,
+      "sha256": "2ffcbbd3aa1c6ef27953584d05cbefcc141f3ce6d7eba244db65cc8ce7d5d71d",
+      "bytes": 28855
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+      "status": 200,
+      "sha256": "9f7098b3cad89ff0c72a233a6fe43b51f21ee9717f8cff3754fe9e35efc9a18a",
+      "bytes": 237420
+    },
+    {
+      "url": "https://docs.github.com/en/actions/how-tos/security-for-github-actions/security-guides/security-hardening-for-github-actions",
+      "status": 200,
+      "sha256": "46385e58650cb066ced1c31c4cfeed1ff97776d9992255fe938d48176b3ba8c1",
+      "bytes": 36836
+    },
+    {
+      "url": "https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization",
+      "status": 200,
+      "sha256": "65994019b8e5b962b9488c149f876e341af9ca915e0326ede5078e376acf877e",
+      "bytes": 5486
+    },
+    {
+      "url": "https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs",
+      "status": 200,
+      "sha256": "5fc38b174e13b917949596965f294240bcd46b04334c4e209a28ab23858b384f",
+      "bytes": 14281
+    },
+    {
+      "url": "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs",
+      "status": 200,
+      "bytes": 2412,
+      "sha256": "9504865d289a8ac6ece2117044d6ba6bc3187bee0580ff41c80985d2b6c9e4ff"
+    }
+  ],
+  "sourceManifest": [
+    {
+      "repo": "study",
+      "sourceSha": "35fb2de427bf2a6ce78b411871d6dd848cb03fd6",
+      "remoteHeads": [
+        "35fb2de427bf2a6ce78b411871d6dd848cb03fd6\trefs/heads/recovery/local-sync-2026-12-12",
+        "4ddaca0603e55122ac19ba19344cb75781413e0e\trefs/heads/recovery/task-12-supabase-ci-acceptance"
+      ],
+      "files": [
+        {
+          "path": ".github/workflows/supabase-postgres-acceptance.yml",
+          "sha256": "ee61d451b15b3c9bece4578a626ec2ac14dcef18fba16a72d1f1f68b00edbf0b"
+        },
+        {
+          "path": "package-lock.json",
+          "sha256": "c826cb84108bc184bcd3321ea7e5207e24dc1b58f64b3f49963015ebebd01e02"
+        },
+        {
+          "path": "package.json",
+          "sha256": "b7ce4351580c6c736de646d89717959dc2c1ef4072d93b81ffba51219fd1beac"
+        },
+        {
+          "path": "supabase/config.toml",
+          "sha256": "0b9ee24d5808714eff7ff045e36c3bbef2138c4e37ab8bc69656c953649be460"
+        },
+        {
+          "path": "supabase/migrations/20261211000001_existing_supabase_tables.sql",
+          "sha256": "9775f17695894551947db55c41fc3d0e7f4d4dddaec67bd5978bc9939f4f13a0"
+        },
+        {
+          "path": "supabase/migrations/20261211000002_unified_d1_foundation.sql",
+          "sha256": "78f78df97b2ae34890da1bbca4c36b511095c1db6a41786510254998e404c827"
+        },
+        {
+          "path": "supabase/migrations/20261211000003_student_documents_and_outbox.sql",
+          "sha256": "9b0927ec2d726e29f5aa400969634043e589ca180dd960eb8210aaafe5b2e9d8"
+        },
+        {
+          "path": "supabase/migrations/20261211000004_student_drive_folders.sql",
+          "sha256": "dc80f5efdf707d1c0bc26981d56567aa7af390cdf281873b166e673aa2210212"
+        },
+        {
+          "path": "supabase/migrations/20261211000005_outbox_lease_and_requeue.sql",
+          "sha256": "21ae54a374b78f9aeda30515ddab4acbb5fdc986d2b900e650a8f33b7aed3f09"
+        },
+        {
+          "path": "supabase/migrations/20261212000001_outbox_reliability_v2.sql",
+          "sha256": "e8e02683dc392d4ad2f9b6389b6cd7ae9e4faf6bdca574a59d75245448199e67"
+        },
+        {
+          "path": "supabase/migrations/20261212000002_outbox_registry_readiness.sql",
+          "sha256": "875fcc57975e49157a558085ae8116eb7045b93ae2311f5c6620e87c857f05b8"
+        }
+      ]
+    },
+    {
+      "repo": "wacrm",
+      "sourceSha": "d8ad4cc8851e91cfa79c756edf34aa5ed3af6b63",
+      "remoteHeads": [
+        "581e7aef2557409bc9b66d5442f12f521c84a4bb\trefs/heads/main",
+        "d8ad4cc8851e91cfa79c756edf34aa5ed3af6b63\trefs/heads/recovery/local-sync-2026-12-12"
+      ],
+      "migrationFileCount": 62,
+      "reviewedSourceFileCount": 67,
+      "sourceManifestSha256": "5c75ce220ab367dd418d305f1d3dc309220312832304ace84bdf75fedae17c51",
+      "publicManifestPolicy": "Do not publish the complete private repository path list; full manifest retained in private local audit evidence.",
+      "migration063Sha256": "1015c185c7615e7f04215e5fbb20e1644fc551c655c4563752190dcb77a03501",
+      "migration064Sha256": "8c07a8cd03f2257460b9e86055268ee963e87a644ae676c466f6031fbf8a268d"
+    }
+  ],
+  "registryBefore": {
+    "count": 54,
+    "highest": "T054"
+  },
+  "verification": {
+    "runtimeTests": "NOT_RUN",
+    "sql": "NOT_RUN",
+    "workflow": "NOT_CREATED_OR_DISPATCHED",
+    "preservation": "PASS: 6793 baseline files; 6790 unchanged byte-for-byte and original byte prefixes of 3 appended Spec Kit documents preserved",
+    "localCommit": "Exact SHA is reported in final handoff and git log for this evidence path",
+    "documentationReview": {
+      "tool": "official CodeRabbit CLI",
+      "scope": "six uncommitted documentation files",
+      "status": "review_completed",
+      "findings": 0,
+      "finalNarrowingAndWording": "manually reviewed after automated snapshot"
+    },
+    "localChecks": {
+      "json": "PASS",
+      "relativeLinks": "PASS",
+      "taskRegistry": "55 unique tasks through T055; T056 not assigned",
+      "stagedAllowlist": "six documentation files only",
+      "secretPatterns": "zero matches in task changes",
+      "sourceWorkflowsConfigsMigrations": "UNCHANGED"
+    }
+  },
+  "prohibitedOperationsPerformed": []
+}

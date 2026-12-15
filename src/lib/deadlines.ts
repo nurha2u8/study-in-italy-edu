@@ -61,28 +61,70 @@ function validDay(value: string): boolean {
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
-function calendarDay(date: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
-  const part = (type: string) => parts.find(p => p.type === type)?.value || "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
+/**
+ * Intl.DateTimeFormat construction is expensive (about 0.25 ms each). The status and sort helpers
+ * run it for every row and every sort comparison, so each formatter is built once and reused;
+ * formatters are stateless, so the results are identical.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function cachedFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + JSON.stringify(options);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, formatter);
+  }
+  return formatter;
 }
+/**
+ * formatToParts is the remaining cost (tens of microseconds per call): a 143 KB source sync computes
+ * statuses for ~83 rounds, which made ICU time-zone conversion most of its CPU time. Both helpers
+ * below are pure functions of their inputs, so their results are memoised for the life of the
+ * isolate; the maps are bounded so a long-lived isolate cannot grow them without limit.
+ */
+const MEMO_LIMIT = 4096;
+function remember<V>(memo: Map<string, V>, key: string, value: V): V {
+  if (memo.size >= MEMO_LIMIT) memo.clear();
+  memo.set(key, value);
+  return value;
+}
+const calendarDays = new Map<string, string>();
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+let romeFormatter: Intl.DateTimeFormat | null = null;
+function calendarDay(date: Date, timeZone: string): string {
+  const key = `${timeZone}|${date.getTime()}`;
+  const known = calendarDays.get(key);
+  if (known !== undefined) return known;
+  let formatter = dayFormatters.get(timeZone);
+  if (!formatter) dayFormatters.set(timeZone, (formatter = cachedFormatter("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })));
+  const parts = formatter.formatToParts(date);
+  const part = (type: string) => parts.find(p => p.type === type)?.value || "";
+  return remember(calendarDays, key, `${part("year")}-${part("month")}-${part("day")}`);
+}
+const romeDayInstants = new Map<string, number>();
 /** Return an actual instant; never create a shifted Date to represent local time. */
 export function dhakaNow(ms: number = Date.now()): Date { return new Date(ms); }
 /** Date-only opening is Rome midnight; closing includes the entire Rome day, including DST. */
 export function deadlineInstant(value: string | null | undefined, edge: "open" | "close" = "close"): number | null {
   if (!value) return null;
+  // Only valid days are memoised, so a hit needs no revalidation.
+  const memoKey = `${edge}|${value}`;
+  const known = romeDayInstants.get(memoKey);
+  if (known !== undefined) return known;
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     if (!validDay(value)) return null;
     const nextDay = new Date(`${value}T00:00:00Z`).getTime() + (edge === "close" ? DAY_MS : 0);
     let guess = nextDay;
-    const formatter = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+    const formatter = (romeFormatter ??= cachedFormatter("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }));
     for (let i = 0; i < 3; i++) {
       const p = formatter.formatToParts(new Date(guess));
       const n = (type: string) => Number(p.find(part => part.type === type)?.value);
       const wall = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
+      // Converged: a further pass would add zero, so stopping here gives the same result.
+      if (wall === nextDay) break;
       guess += nextDay - wall;
     }
-    return guess - (edge === "close" ? 1 : 0);
+    return remember(romeDayInstants, memoKey, guess - (edge === "close" ? 1 : 0));
   }
   // A timestamp must declare its offset. Reject impossible days and browser-dependent formats.
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !validDay(value.slice(0, 10))) return null;
@@ -139,16 +181,21 @@ export function isClosingSoon(c: Partial<CallRow>, days: number = CLOSING_SOON_D
   return (status === "open" || status === "closing_soon") && left !== null && left >= 0 && left <= days;
 }
 export function sortCalls<T extends CallRow>(calls: T[], now: Date = dhakaNow()): T[] {
-  return [...calls].sort((a, b) => {
-    const sa = classifyDeadline(a, now), sb = classifyDeadline(b, now);
-    const rank = DEADLINE_CATEGORIES.indexOf(sa) - DEADLINE_CATEGORIES.indexOf(sb);
+  // Each row's category and key date are computed once, not on every comparison; same order as before.
+  const keyed = calls.map((call) => {
+    const category = classifyDeadline(call, now);
+    const opening = category === "opening_soon";
+    return { call, category, rank: DEADLINE_CATEGORIES.indexOf(category), date: deadlineInstant(opening ? call.open_date : call.close_date, opening ? "open" : "close") };
+  });
+  keyed.sort((x, y) => {
+    const rank = x.rank - y.rank;
     if (rank) return rank;
-    const dateA = deadlineInstant(sa === "opening_soon" ? a.open_date : a.close_date, sa === "opening_soon" ? "open" : "close");
-    const dateB = deadlineInstant(sb === "opening_soon" ? b.open_date : b.close_date, sb === "opening_soon" ? "open" : "close");
-    if (dateA !== dateB) return sa === "closed" ? (dateB ?? 0) - (dateA ?? 0) : (dateA ?? Infinity) - (dateB ?? Infinity);
+    const a = x.call, b = y.call, dateA = x.date, dateB = y.date;
+    if (dateA !== dateB) return x.category === "closed" ? (dateB ?? 0) - (dateA ?? 0) : (dateA ?? Infinity) - (dateB ?? Infinity);
     if (a.num != null && b.num != null && a.num !== b.num) return a.num - b.num;
     return a.call_name.localeCompare(b.call_name) || a.id.localeCompare(b.id);
   });
+  return keyed.map((entry) => entry.call);
 }
 export function parseFee(fee: unknown): { isFree: boolean; numFee: number; label: string } {
   const value = String(fee ?? "").trim(), lower = value.toLowerCase();
@@ -171,7 +218,27 @@ export function getLiveUniversityFee(uniSlug: string, fallbackFee: unknown, call
 export function formatDeadlineDate(value: string | null | undefined): string {
   const instant = deadlineInstant(value);
   if (instant === null || !value) return "Date not published";
-  return new Intl.DateTimeFormat("en-GB", { timeZone: value.length === 10 ? "Europe/Rome" : "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" }).format(new Date(instant));
+  return cachedFormatter("en-GB", { timeZone: value.length === 10 ? "Europe/Rome" : "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" }).format(new Date(instant));
+}
+/**
+ * One wording for the canonical `daysLeft()` count, so every surface shows the same day figure
+ * for the same deadline. Presentation only: it never changes how days are counted.
+ */
+export function daysLeftLabel(days: number | null): string | null {
+  if (days === null || days < 0) return null;
+  if (days === 0) return "Closes today";
+  return days === 1 ? "1 day left" : `${days} days left`;
+}
+/** Same day arithmetic as `daysLeft()`, applied to an opening date. */
+export function opensInLabel(openDate: string | null | undefined, now: Date = dhakaNow()): string | null {
+  const days = daysLeft(openDate || null, now);
+  if (days === null || days < 0) return null;
+  if (days === 0) return "Opens today";
+  return days === 1 ? "Opens tomorrow" : `Opens in ${days} days`;
+}
+/** Date-only calls close at the end of the Rome day (see `deadlineInstant`). */
+export function isRomeEndOfDay(value: string | null | undefined): boolean {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && deadlineInstant(value) !== null;
 }
 export function callAnchorId(id: string): string {
   return `call-${id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;

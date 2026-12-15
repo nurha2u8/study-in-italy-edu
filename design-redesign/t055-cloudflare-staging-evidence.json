@@ -1,0 +1,714 @@
+{
+  "schemaVersion": 1,
+  "task": "T055 owner deployment-first direction / registry T056",
+  "date": "2026-12-12",
+  "overallStatus": "PARTIAL_ACCEPTANCE_BLOCKED",
+  "source": {
+    "studyBranch": "recovery/local-sync-2026-12-12",
+    "studyCommit": "bb5c86bf0816d5a79458a4fcd90cb27991453028",
+    "studySourcePushed": true,
+    "wacrmCommit": "d8ad4cc8851e91cfa79c756edf34aa5ed3af6b63",
+    "wacrmMain": "581e7aef2557409bc9b66d5442f12f521c84a4bb",
+    "wacrmChanged": false
+  },
+  "staging": {
+    "worker": "study-in-italy-edu-staging",
+    "url": "https://study-in-italy-edu-staging.nurha2u8.workers.dev",
+    "deploymentId": "cc801c0e-13c8-40c3-b260-6bd602ac2daa",
+    "versionId": "de7d0e40-8053-4adc-ba2d-62ab005672fa",
+    "createdAt": "2026-12-12T14:07:07.730273Z",
+    "d1Id": "21a82282-8514-4a56-bff9-0525b067be77",
+    "d1Name": "study-in-italy-edu-staging",
+    "supabaseProjectConfigured": "ajzjvsdeqhzbrjmlzexm",
+    "supabaseConnectionVerified": false,
+    "secretNames": [
+      "PORTAL_AUTH_SECRET"
+    ],
+    "cronCount": 0,
+    "customDomainsAdded": 0,
+    "whatsappDispatch": "disabled",
+    "serverFetchPolicy": "only exact Study staging Supabase origin; redirects rejected; providers and Drive denied",
+    "missingSecrets": [
+      "SUPABASE_SERVICE_ROLE_KEY"
+    ],
+    "drive": "BLOCKED: independent account/test-folder configuration absent; policy denies Drive"
+  },
+  "http": [
+    {
+      "path": "/__staging/health",
+      "method": "GET",
+      "status": 200,
+      "ms": 253,
+      "contentType": "application/json",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 310,
+      "cloudflareRay": "a68d4c0faa419e43-DAC",
+      "health": {
+        "environment": "staging",
+        "commit": "bb5c86bf0816d5a79458a4fcd90cb27991453028",
+        "database": "isolated-d1",
+        "supabaseProject": "ajzjvsdeqhzbrjmlzexm",
+        "whatsappDispatch": "disabled",
+        "cron": "absent",
+        "missingSecrets": [
+          "SUPABASE_SERVICE_ROLE_KEY"
+        ],
+        "googleDriveLiveTest": "blocked: independent test-folder secrets required"
+      }
+    },
+    {
+      "path": "/",
+      "method": "GET",
+      "status": 200,
+      "ms": 1263,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 230862,
+      "cloudflareRay": "a68d4c0fba9e7706-DAC"
+    },
+    {
+      "path": "/universities",
+      "method": "GET",
+      "status": 200,
+      "ms": 1266,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 244175,
+      "cloudflareRay": "a68d4c0fada97ab7-DAC"
+    },
+    {
+      "path": "/universities/bologna",
+      "method": "GET",
+      "status": 200,
+      "ms": 1236,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 91442,
+      "cloudflareRay": "a68d4c0fbcbf1434-DAC"
+    },
+    {
+      "path": "/deadlines",
+      "method": "GET",
+      "status": 200,
+      "ms": 1160,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 452060,
+      "cloudflareRay": "a68d4c170d609e43-DAC"
+    },
+    {
+      "path": "/scholarships",
+      "method": "GET",
+      "status": 200,
+      "ms": 260,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 153622,
+      "cloudflareRay": "a68d4c170c667706-DAC"
+    },
+    {
+      "path": "/cents-seat-tracker",
+      "method": "GET",
+      "status": 200,
+      "ms": 243,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 116524,
+      "cloudflareRay": "a68d4c17085d7ab7-DAC"
+    },
+    {
+      "path": "/cost-calculator",
+      "method": "GET",
+      "status": 200,
+      "ms": 78,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 71210,
+      "cloudflareRay": "a68d4c170d5f1434-DAC"
+    },
+    {
+      "path": "/login",
+      "method": "GET",
+      "status": 200,
+      "ms": 74,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 38086,
+      "cloudflareRay": "a68d4c1e4f3e9e43-DAC"
+    },
+    {
+      "path": "/student",
+      "method": "GET",
+      "status": 302,
+      "ms": 24,
+      "contentType": null,
+      "location": "https://study-in-italy-edu-staging.nurha2u8.workers.dev/login",
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 0,
+      "cloudflareRay": "a68d4c1e4dd27706-DAC"
+    },
+    {
+      "path": "/admin",
+      "method": "GET",
+      "status": 302,
+      "ms": 46,
+      "contentType": null,
+      "location": "https://study-in-italy-edu-staging.nurha2u8.workers.dev/login",
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 0,
+      "cloudflareRay": "a68d4c1e4a237ab7-DAC"
+    },
+    {
+      "path": "/api/portal/me",
+      "method": "GET",
+      "status": 401,
+      "ms": 125,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 35,
+      "cloudflareRay": "a68d4c1e4f101434-DAC"
+    },
+    {
+      "path": "/api/portal/documents",
+      "method": "GET",
+      "status": 401,
+      "ms": 35,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 35,
+      "cloudflareRay": "a68d4c1f195e9e43-DAC"
+    },
+    {
+      "path": "/api/portal/admin/students",
+      "method": "GET",
+      "status": 403,
+      "ms": 108,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 55,
+      "cloudflareRay": "a68d4c1f1f4a7706-DAC"
+    },
+    {
+      "path": "/api/portal/admin/notifications/outbox",
+      "method": "GET",
+      "status": 401,
+      "ms": 62,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 35,
+      "cloudflareRay": "a68d4c1f1bbe7ab7-DAC"
+    },
+    {
+      "path": "/api/deadlines",
+      "method": "GET",
+      "status": 200,
+      "ms": 180,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 108088,
+      "cloudflareRay": "a68d4c1f5885770f-DAC"
+    },
+    {
+      "path": "/api/cms/full",
+      "method": "GET",
+      "status": 200,
+      "ms": 1217,
+      "contentType": "application/json",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 2549,
+      "cloudflareRay": "a68d4c203c169e43-DAC"
+    },
+    {
+      "path": "/api/cms/config",
+      "method": "GET",
+      "status": 200,
+      "ms": 331,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 2143,
+      "cloudflareRay": "a68d4c2038d57706-DAC"
+    },
+    {
+      "path": "/api/unknown",
+      "method": "GET",
+      "status": 404,
+      "ms": 60,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 39685,
+      "cloudflareRay": "a68d4c203e8c7ab7-DAC"
+    },
+    {
+      "path": "/this-route-does-not-exist",
+      "method": "GET",
+      "status": 404,
+      "ms": 77,
+      "contentType": "text/html; charset=utf-8",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 39685,
+      "cloudflareRay": "a68d4c203b0a1434-DAC"
+    },
+    {
+      "path": "/api/seat-alerts/cron",
+      "method": "GET",
+      "status": 503,
+      "ms": 24,
+      "contentType": "application/json",
+      "location": null,
+      "environment": "staging",
+      "robots": "noindex, nofollow, noarchive",
+      "bytes": 49,
+      "cloudflareRay": "a68d4c27d8279e43-DAC",
+      "errorSummary": "{\"error\":\"STAGING_EXTERNAL_INTEGRATION_DISABLED\"}"
+    }
+  ],
+  "sessions": [
+    {
+      "actor": "admin",
+      "test": "login",
+      "status": 200,
+      "ok": true,
+      "cookieHttpOnly": true,
+      "cookieSecure": true,
+      "cookieSameSite": true
+    },
+    {
+      "actor": "admin",
+      "test": "/api/portal/me",
+      "status": 200,
+      "location": null,
+      "cloudflareRay": "a68d4f3869d27703-DAC"
+    },
+    {
+      "actor": "admin",
+      "test": "/student",
+      "status": 302,
+      "location": "https://study-in-italy-edu-staging.nurha2u8.workers.dev/login",
+      "cloudflareRay": "a68d4f394ab57703-DAC"
+    },
+    {
+      "actor": "admin",
+      "test": "/admin",
+      "status": 200,
+      "location": null,
+      "cloudflareRay": "a68d4f39c9f5f8c3-DAC"
+    },
+    {
+      "actor": "admin",
+      "test": "/api/portal/admin/students",
+      "status": 200,
+      "location": null,
+      "cloudflareRay": "a68d4f3a0bc87703-DAC"
+    },
+    {
+      "actor": "admin",
+      "test": "/api/portal/documents",
+      "status": 403,
+      "location": null,
+      "cloudflareRay": "a68d4f3acc7f7703-DAC"
+    },
+    {
+      "actor": "admin",
+      "test": "/api/portal/admin/notifications/outbox",
+      "status": 503,
+      "location": null,
+      "errorCode": "Admin identity verification unavailable.",
+      "cloudflareRay": "a68d4f3b0c96f8c3-DAC"
+    },
+    {
+      "actor": "student",
+      "test": "login",
+      "status": 200,
+      "ok": true,
+      "cookieHttpOnly": true,
+      "cookieSecure": true,
+      "cookieSameSite": true
+    },
+    {
+      "actor": "student",
+      "test": "/api/portal/me",
+      "status": 200,
+      "location": null,
+      "cloudflareRay": "a68d4f3e68fc7703-DAC"
+    },
+    {
+      "actor": "student",
+      "test": "/student",
+      "status": 200,
+      "location": null,
+      "cloudflareRay": "a68d4f3f3a187703-DAC"
+    },
+    {
+      "actor": "student",
+      "test": "/admin",
+      "status": 302,
+      "location": "https://study-in-italy-edu-staging.nurha2u8.workers.dev/login",
+      "cloudflareRay": "a68d4f3f6a4f7703-DAC"
+    },
+    {
+      "actor": "student",
+      "test": "/api/portal/admin/students",
+      "status": 403,
+      "location": null,
+      "cloudflareRay": "a68d4f3f9fd0f8c3-DAC"
+    },
+    {
+      "actor": "student",
+      "test": "/api/portal/documents",
+      "status": 503,
+      "location": null,
+      "errorCode": "Document storage service is not configured.",
+      "cloudflareRay": "a68d4f3feadc7703-DAC"
+    },
+    {
+      "actor": "student",
+      "test": "/api/portal/admin/notifications/outbox",
+      "status": 403,
+      "location": null,
+      "cloudflareRay": "a68d4f403948f8c3-DAC"
+    }
+  ],
+  "authorization": {
+    "d1Crud": [
+      {
+        "test": "D1 update/read exact synthetic record",
+        "pass": true
+      }
+    ],
+    "authEdges": [
+      {
+        "test": "cross-origin login",
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      {
+        "test": "bad-password login",
+        "status": 401,
+        "expected": 401,
+        "pass": true
+      },
+      {
+        "test": "forged cookie",
+        "status": 401,
+        "pass": true
+      },
+      {
+        "test": "cross-student upload denied before storage",
+        "status": 403,
+        "pass": true
+      }
+    ]
+  },
+  "cleanup": {
+    "extraLive": [
+      {
+        "path": "/api/portal/logout",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "path": "/api/seat-alerts/register",
+        "method": "POST",
+        "status": 503
+      },
+      {
+        "path": "/api/eligibility/lead",
+        "method": "POST",
+        "status": 503
+      },
+      {
+        "path": "/api/portal/admin/notifications/outbox/dispatch",
+        "method": "POST",
+        "status": 503
+      },
+      {
+        "path": "/api/portal/documents/upload",
+        "method": "POST",
+        "status": 401
+      },
+      {
+        "test": "deleted synthetic student session denied",
+        "status": 401
+      }
+    ],
+    "deletionCounts": [
+      {
+        "student_count": 0,
+        "staff_count": 0
+      }
+    ],
+    "syntheticRateLimitRowsRemoved": 1,
+    "database": "21a82282-8514-4a56-bff9-0525b067be77"
+  },
+  "finalSyntheticCounts": [
+    {
+      "staff_count": 0,
+      "student_count": 0,
+      "rate_limit_count": 0
+    }
+  ],
+  "wacrmReadOnly": [
+    {
+      "pathname": "/api/health",
+      "method": "GET",
+      "httpStatus": 200,
+      "healthStatus": "ok",
+      "service": "wacrm",
+      "checks": {
+        "database": "ok"
+      }
+    },
+    {
+      "pathname": "/api/v1/me",
+      "method": "GET",
+      "status": 401,
+      "server": "cloudflare",
+      "location": null,
+      "contentType": "application/json",
+      "bytes": 72
+    },
+    {
+      "pathname": "/api/v1/messages",
+      "method": "GET",
+      "status": 405,
+      "server": "cloudflare",
+      "location": null,
+      "contentType": null,
+      "bytes": 0
+    }
+  ],
+  "browser": {
+    "routes": [
+      "/",
+      "/universities",
+      "/universities/bologna",
+      "/deadlines",
+      "/scholarships",
+      "/cents-seat-tracker",
+      "/cost-calculator",
+      "/login"
+    ],
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900
+      },
+      {
+        "width": 390
+      }
+    ],
+    "navigationChecks": 16,
+    "horizontalOverflowObserved": false,
+    "pageExceptionsObserved": 0,
+    "journeys": [
+      "Bologna search and detail navigation",
+      "Calculator numeric input edit",
+      "Invalid login returns401 and displays error"
+    ],
+    "externalWritesObserved": 0,
+    "externalReadsObserved": [
+      "fonts.googleapis.com",
+      "fonts.gstatic.com",
+      "unpkg.com"
+    ],
+    "limitations": [
+      "Expected failed-login401 console entry",
+      "One aborted server-function request during rapid navigation",
+      "Initial login test harness watched incorrect endpoint; corrected to /api/auth/login and passed",
+      "Valid synthetic sessions tested through HTTP, not browser"
+    ]
+  },
+  "localVerification": {
+    "vitest": {
+      "passedFiles": 51,
+      "skippedFiles": 1,
+      "passedTests": 497,
+      "skippedTests": 2,
+      "exitCode": 0
+    },
+    "stagingPolicyTests": {
+      "passed": 5,
+      "failed": 0
+    },
+    "typescript": {
+      "exitCode": 0
+    },
+    "eslint": {
+      "exitCode": 0,
+      "errors": 0,
+      "existingWarnings": 7
+    },
+    "build": {
+      "exitCode": 0,
+      "assetCount": 232,
+      "exactCommittedLauncherRerun": {
+        "exitCode": 0,
+        "deployed": false
+      },
+      "finalBrowserScan": {
+        "files": 82,
+        "findings": []
+      }
+    },
+    "dryRun": {
+      "exitCode": 0,
+      "rawKiB": 5439.71,
+      "gzipKiB": 1036.18
+    },
+    "clientScan": {
+      "assetFiles": 84,
+      "findings": []
+    },
+    "codeReview": {
+      "confirmedFindings": 0,
+      "unverifiedConcerns": 2,
+      "addressed": [
+        "Asset run_worker_first to apply staging headers",
+        "CSP final directive end-of-string regression"
+      ]
+    }
+  },
+  "cost": {
+    "ownerConfirmedWorkersFree": true,
+    "independentSubscriptionRead": "403",
+    "usageModel": "standard (not plan proof)",
+    "workersBefore": 25,
+    "workersAfterExpected": 26,
+    "d1Before": 3,
+    "d1After": 4,
+    "d1BytesBefore": 614400,
+    "newD1Bytes": 126976,
+    "cronTriggersBefore": 5,
+    "cronAdded": 0,
+    "observedRequests": 6126,
+    "usageWindowUTC": [
+      "2026-12-12T00:00:00Z",
+      "2026-12-12T14:02:26.728Z"
+    ],
+    "usageLimitations": "Adaptive invocation observation, not final billing or a hard spending cap",
+    "paidSettingsChanged": false
+  },
+  "productionComparison": {
+    "study": {
+      "deploymentBefore": "94e89a5c-5042-4cb9-9302-243b6ea4ef24",
+      "versionBefore": "66929c66-f367-428b-8b96-98b7036090d4",
+      "deploymentAfter": "df213685-bbfe-48a3-b69d-1e82471d2380",
+      "versionAfter": "0ca56bc7-5570-4c05-9953-fa4f46d50f75",
+      "changedAt": "2026-12-12T14:09:36.532121Z",
+      "bindingDiff": {
+        "removed": [
+          {
+            "name": "WACRM",
+            "type": "service",
+            "service": "whatsapp-automations-bot",
+            "environment": "production"
+          }
+        ],
+        "added": [],
+        "changed": []
+      },
+      "compatibilityDateAfter": "2026-12-12",
+      "attribution": "UNKNOWN",
+      "agentIssuedProductionDeploy": false
+    },
+    "wacrmUnchanged": true,
+    "domainsUnchanged": true,
+    "routesUnchanged": true,
+    "secretNamesUnchanged": true,
+    "cronUnchanged": true,
+    "status": "FAIL: Study production did not remain unchanged; further remote writes/deploys/pushes paused"
+  },
+  "blocked": [
+    "Study staging Supabase live CRUD/RLS/outbox: missing independently configured service key and browser publishable key",
+    "Live Drive: independent account/test folder/OAuth credentials unavailable and staging egress disabled",
+    "WACRM063/064 remote staging schema acceptance and notification end-to-end acceptance",
+    "Unexpected Study production deployment source/automation attribution"
+  ],
+  "temporarySecretFileRemoved": true,
+  "scope": {
+    "remoteSupabaseSQL": false,
+    "productionD1Queries": false,
+    "wacrmMutationRequests": false,
+    "whatsappSends": false,
+    "driveUploads": false,
+    "cronChanges": false,
+    "workflowChanges": false,
+    "githubDispatch": false,
+    "productionRollback": false,
+    "finalReportPush": false
+  },
+  "preservation": {
+    "total": 6793,
+    "authorizedExistingFilesExcluded": 4,
+    "protectedEntriesUnchanged": 6789,
+    "protectedFailures": [],
+    "currentOutcomeBytePrefixesPreserved": [
+      {
+        "file": "specs/001-wacrm-outbox-remediation/tasks.md",
+        "pass": true
+      },
+      {
+        "file": "specs/001-wacrm-outbox-remediation/plan.md",
+        "pass": true
+      },
+      {
+        "file": "specs/001-wacrm-outbox-remediation/analysis.md",
+        "pass": true
+      }
+    ],
+    "historicalTrackedTextPrefixesPreserved": [
+      {
+        "file": "specs/001-wacrm-outbox-remediation/tasks.md",
+        "pass": true
+      },
+      {
+        "file": "specs/001-wacrm-outbox-remediation/plan.md",
+        "pass": true
+      },
+      {
+        "file": "specs/001-wacrm-outbox-remediation/analysis.md",
+        "pass": true
+      }
+    ],
+    "limitation": "The three authorized Spec Kit files have prior approved edits/checkouts and are excluded from original-manifest byte equality; current report additions preserve their exact pre-addition bytes."
+  }
+}

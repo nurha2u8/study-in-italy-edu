@@ -1,0 +1,136 @@
+{
+  "configured_binding": {
+    "binding": "WACRM",
+    "service": "whatsapp-automations-bot",
+    "source": "scripts/prepare-deploy.mjs",
+    "explicit_environment": null
+  },
+  "matching_local_source": "C:\\Users\\Asus\\Music\\whats-app-automations-bot",
+  "has_git_metadata": false,
+  "files": {
+    "wrangler.toml": "042a9cdf1c7bfdcd9332478da60341be886f1a3b9c8cd1a0e25e180cd42b3b1d",
+    "src/index.ts": "315582289647491bd5a114c19d762cd9c68592a39d3c8fb58fd850ed80fabd24",
+    "src/admin.ts": "1dbb11fe573de8f324d486fe0a3860bb6f75a394a49fd98c99ef1eb0280bb27f",
+    "src/whatsapp.ts": "548b6dc7ce33e6117aa064ab2a82c674bad6890fd203cb418ab3103d5b2da5e7"
+  },
+  "index_routes": [
+    [
+      "route",
+      "/admin"
+    ],
+    [
+      "route",
+      "/api/admin"
+    ],
+    [
+      "post",
+      "/api/seat-alerts/register"
+    ],
+    [
+      "get",
+      "/api/seat-alerts/sessions"
+    ],
+    [
+      "get",
+      "/api/seat-alerts/sync"
+    ],
+    [
+      "get",
+      "/api/seat-alerts/subscribers"
+    ],
+    [
+      "get",
+      "/"
+    ],
+    [
+      "get",
+      "/health"
+    ],
+    [
+      "get",
+      "/test-ai"
+    ],
+    [
+      "get",
+      "/download-certificate"
+    ],
+    [
+      "get",
+      "/webhook"
+    ],
+    [
+      "post",
+      "/webhook"
+    ]
+  ],
+  "admin_routes": [
+    [
+      "get",
+      "/"
+    ],
+    [
+      "post",
+      "/login"
+    ],
+    [
+      "get",
+      "/logout"
+    ],
+    [
+      "post",
+      "/logout"
+    ],
+    [
+      "get",
+      "/conversations"
+    ],
+    [
+      "get",
+      "/conversations/:phone/messages"
+    ],
+    [
+      "post",
+      "/conversations/:phone/toggle-bot"
+    ],
+    [
+      "post",
+      "/conversations/:phone/send"
+    ],
+    [
+      "get",
+      "/settings"
+    ],
+    [
+      "get",
+      "/api/settings"
+    ],
+    [
+      "post",
+      "/settings"
+    ],
+    [
+      "post",
+      "/api/settings"
+    ],
+    [
+      "get",
+      "/webhook-diagnostics"
+    ],
+    [
+      "get",
+      "/api/webhook-diagnostics"
+    ],
+    [
+      "post",
+      "/verify-waba"
+    ],
+    [
+      "post",
+      "/api/verify-waba"
+    ]
+  ],
+  "messages_v1_route_in_matching_source": false,
+  "deployed_source_identity": "NOT VERIFIED",
+  "template_request_response_auth_scope_idempotency_contract": "BLOCKED - missing from exact-name local source",
+  "no_live_requests": true
+}

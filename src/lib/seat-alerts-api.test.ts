@@ -154,7 +154,7 @@ describe("Seat Alerts Registration & Hook Check API", () => {
   });
 
   it("reports honest whatsappSent=false when no WhatsApp credentials are configured locally", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unexpected notification request"));
     const { db, executed } = createRecordingMockDb();
 
     const req = new Request("https://it.alii.uk/api/seat-alerts/register", {
@@ -545,7 +545,7 @@ describe("Seat Alerts Registration & Hook Check API", () => {
         },
       ],
     });
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unexpected notification request"));
 
     const req = new Request("https://it.alii.uk/api/seat-alerts/hook-check", { method: "GET" });
     const res = await handleSeatAlertsApiRequest(req, {
@@ -1108,7 +1108,7 @@ describe("registration consent and normalized storage", () => {
   });
 
   it("fails closed with 503 when both D1 and Supabase are absent and never stores in memory", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unexpected notification request"));
     const response = await handleSeatAlertsApiRequest(
       request({ consent: true, phone: "01712345678", name: "No DB" })
     );

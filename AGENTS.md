@@ -10,13 +10,11 @@
 
 ## What Lovable manages
 
-Rules outside this block are the project's own. Change the pieces below in
-Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
-connected, `send_message` asks Lovable to do it; otherwise ask the user to
-use the editor.
+Rules outside this block are the project's own. Database schema changes follow
+the active-agent policy below. Do not connect, call, or use Lovable for any
+repository task.
 
-- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
-  Ask Lovable to change the schema.
+- **Database.** Database schema changes are managed by the active coding agent (Codex/Antigravity) through reviewed, forward-only migrations. The agent may create and apply migrations only to the explicitly authorized Supabase staging project after verifying its project reference. Production migrations, database changes, deployments, and secret modifications require separate explicit owner approval. Never edit already-applied migrations. Verify RLS, grants, RPC permissions, migration history, and staging behavior after every schema change. Never expose secrets.
 - **Generated files.** Do not edit a file whose header says it is automatically
   generated.
 - **AI gateway.** Keep model calls on Lovable's gateway, and keep

@@ -7,6 +7,9 @@
 @theme inline {
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  /* No serif face in this system: legacy `font-serif` headings use the display sans (DESIGN.md §3). */
+  --font-serif: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -14,12 +17,18 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-subtle-foreground: var(--subtle-foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -29,6 +38,8 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-olive: var(--olive);
@@ -39,6 +50,9 @@
   --color-status-open: var(--status-open);
   --color-status-soon: var(--status-soon);
   --color-status-closed: var(--status-closed);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
 }
 
 :root {
@@ -79,20 +93,68 @@
   --status-open: #10B981;
   --status-soon: #D97706;
   --status-closed: #6B7280;
+  --success: #047857;
+  --warning: #B45309;
+  --info: #1D4ED8;
+  --focus-ring: #9A4319;
+  --content-max: 80rem;
+  --page-gutter: 1rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
   --surface: #FFFFFF;
   --surface-subtle: #F3F0EA;
+  --surface-elevated: #FFFFFF;
   --subtle-foreground: #6B7280;
   --primary-hover: #C25A1B;
+  /* Terracotta for small text and white-on-fill labels: AA 4.5:1+ on canvas, white, sand and primary-soft. */
+  --primary-text: #AD4E17;
+  --primary-soft: rgba(217, 107, 39, 0.10);
+  --status-open-soft: #ECFDF5;
+  --status-soon-soft: #FFFBEB;
+  --status-closed-soft: #F3F4F6;
+  --destructive-soft: #FEF2F2;
+  --info-soft: #EFF6FF;
   --border-subtle: rgba(17, 24, 39, 0.08);
-  --border-strong: rgba(17, 24, 39, 0.14);
-  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --border-strong: rgba(17, 24, 39, 0.16);
+  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.05);
   --shadow-soft: 0 10px 28px -14px rgba(17, 24, 39, 0.12);
   --shadow-elevated: 0 18px 40px -18px rgba(17, 24, 39, 0.16);
   --duration-fast: 150ms;
   --duration-base: 220ms;
   --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --gradient-hero: linear-gradient(100deg, rgba(17, 24, 39, 0.88) 0%, rgba(17, 24, 39, 0.55) 55%, transparent 100%);
+
+  /* Legacy aliases. Scholarships, CEnT-S and the student portal reference these
+   * names, which were never defined. They map onto the DESIGN.md tokens above;
+   * new code should use the canonical names instead. */
+  --bg-canvas: var(--background);
+  --bg-surface: var(--surface);
+  --bg-surface-muted: var(--surface-subtle);
+  --ink-primary: var(--foreground);
+  --ink-secondary: var(--muted-foreground);
+  --ink-muted: var(--subtle-foreground);
+  --accent-primary: var(--primary-text);
+  --status-success-fg: var(--success);
+  --status-success-bg: var(--status-open-soft);
+  --status-success-border: #A7F3D0;
+  --status-warning-fg: var(--warning);
+  --status-warning-bg: var(--status-soon-soft);
+  --status-warning-border: #FDE68A;
+  --status-danger-fg: #B91C1C;
+  --status-danger-bg: var(--destructive-soft);
+  --status-danger-border: #FECACA;
 }
 
 @layer base {
@@ -101,6 +163,7 @@
     overscroll-behavior-y: none;
     overflow-x: clip;
     max-width: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     overflow-x: clip;
@@ -113,18 +176,36 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
-    outline: 2px solid var(--primary);
+  textarea:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+  ::selection {
+    color: var(--foreground);
+    background: rgba(217, 107, 39, 0.2);
   }
   h1, h2, h3, .font-display {
     font-family: var(--font-display, "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
     letter-spacing: -0.02em;
     font-weight: 700;
+    text-wrap: balance;
   }
   svg {
     flex-shrink: 0;
@@ -158,14 +239,16 @@
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-soft);
   transition:
-    transform var(--duration-base) var(--ease-editorial),
-    box-shadow var(--duration-base) var(--ease-editorial),
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out),
     border-color var(--duration-base) ease;
 }
-.luxury-glass-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(217, 107, 39, 0.25);
-  box-shadow: var(--shadow-elevated);
+@media (hover: hover) and (pointer: fine) {
+  .luxury-glass-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(217, 107, 39, 0.25);
+    box-shadow: var(--shadow-elevated);
+  }
 }
 
 .luxury-nav-pill {
@@ -179,17 +262,19 @@
   color: var(--primary-foreground);
   box-shadow: var(--shadow-xs);
   transition:
-    transform var(--duration-fast) var(--ease-editorial),
+    transform var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) ease,
     box-shadow var(--duration-fast) ease;
 }
-.luxury-primary-cta:hover {
-  background-color: var(--primary-hover);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-soft);
+@media (hover: hover) and (pointer: fine) {
+  .luxury-primary-cta:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-soft);
+  }
 }
 .luxury-primary-cta:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .luxury-secondary-cta {
@@ -198,14 +283,19 @@
   color: var(--foreground);
   box-shadow: var(--shadow-xs);
   transition:
-    transform var(--duration-fast) var(--ease-editorial),
+    transform var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) ease,
     background-color var(--duration-fast) ease;
 }
-.luxury-secondary-cta:hover {
-  transform: translateY(-1px);
-  border-color: rgba(217, 107, 39, 0.35);
-  background-color: var(--surface-subtle);
+@media (hover: hover) and (pointer: fine) {
+  .luxury-secondary-cta:hover {
+    transform: translateY(-1px);
+    border-color: rgba(217, 107, 39, 0.35);
+    background-color: var(--surface-subtle);
+  }
+}
+.luxury-secondary-cta:active {
+  transform: scale(0.97);
 }
 
 @utility shadow-soft { box-shadow: var(--shadow-soft); }
@@ -395,7 +485,7 @@
   animation: rainbow-border 4s ease infinite;
 }
 
-/* Page Route Loading Bar Animation */
+/* Page Route Loading Bar Animation (Riva / Editorial Hairline) */
 @keyframes loading-indeterminate {
   0% {
     transform: translateX(-100%);
@@ -409,7 +499,61 @@
 }
 
 .animate-loading-indeterminate {
-  animation: loading-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: loading-indeterminate 1.35s var(--ease-editorial) infinite;
+}
+
+@keyframes route-path-draw {
+  0% {
+    stroke-dashoffset: 34;
+    opacity: 0.55;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -34;
+    opacity: 0.55;
+  }
+}
+
+.animate-route-path-draw {
+  animation: route-path-draw 1.45s var(--ease-editorial) infinite;
+}
+
+@keyframes route-pill-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-route-pill-enter {
+  animation: route-pill-enter 180ms var(--ease-out) forwards;
+}
+
+@keyframes editorial-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.editorial-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-subtle) 25%,
+    rgba(255, 255, 255, 0.72) 50%,
+    var(--surface-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: editorial-shimmer 1.6s linear infinite;
 }
 
 @keyframes page-enter-fade {
@@ -448,5 +592,1819 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------------
+ * Homepage hero: full-bleed photograph behind the foreground content.
+ * The veil is warm ivory (daylight), not a dark overlay.
+ * ---------------------------------------------------------------------- */
+.home-hero {
+  position: relative;
+  z-index: 10; /* lets the search results overlay the section below */
+}
+.home-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.home-hero__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%; /* keeps the clock tower in frame on narrow screens */
+  animation: home-hero-settle 6s var(--ease-editorial) both;
+}
+.home-hero__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(250 249 246 / 0) 0,
+    rgb(250 249 246 / 0.25) 2.75rem,
+    rgb(250 249 246 / 0.88) 7rem,
+    rgb(250 249 246 / 0.88) 15rem,
+    rgb(250 249 246 / 0.7) 20rem,
+    rgb(250 249 246 / 0.66) 30rem,
+    rgb(250 249 246 / 0.45) 100%
+  );
+}
+.home-hero__content {
+  position: relative;
+  padding-top: 2.75rem; /* clear strip of sky and rooftops above the content */
+  padding-bottom: 1.25rem;
+}
+@media (max-width: 639px) {
+  /* The input keeps its accessible name; hiding the visual caption saves height. */
+  .home-hero #home-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.home-hero .home-search__results {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.home-hero .home-search > div {
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .home-hero__image {
+    object-position: 60% 45%;
+  }
+  .home-hero__veil {
+    background: linear-gradient(
+      90deg,
+      rgb(250 249 246 / 0.93) 0,
+      rgb(250 249 246 / 0.88) 34rem,
+      rgb(250 249 246 / 0.25) 46rem,
+      rgb(250 249 246 / 0) 100%
+    );
+  }
+  .home-hero__content {
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-hero__image {
+    object-position: 50% 42%;
+  }
+  .home-hero__veil {
+    /* stops follow the left edge of the 80rem content column on wide screens */
+    background: linear-gradient(
+      90deg,
+      rgb(250 249 246 / 0.94) 0,
+      rgb(250 249 246 / 0.88) calc(max(0px, 50% - 40rem) + 35rem),
+      rgb(250 249 246 / 0.4) calc(max(0px, 50% - 40rem) + 44rem),
+      rgb(250 249 246 / 0) calc(max(0px, 50% - 40rem) + 54rem)
+    );
+  }
+  .home-hero__content {
+    padding-top: 2.25rem;
+    padding-bottom: 2.5rem;
+  }
+}
+
+@keyframes home-hero-settle {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__image {
+    animation: none;
+  }
+}
+
+/* ----------------------------------------------------------------------
+ * Secondary page opener (T3, PageVideoHero)
+ * Daylight: ivory fading into warm sand, closed by a hairline.
+ * Text rises once per route; no motion under reduced-motion.
+ * ---------------------------------------------------------------------- */
+.page-header {
+  background:
+    radial-gradient(60rem 18rem at 0% 0%, rgb(217 107 39 / 0.05), transparent 70%),
+    linear-gradient(180deg, var(--background) 0%, var(--surface-subtle) 100%);
+}
+
+/* T16 hero photocard: the scrim sits between the full-bleed media and the white text.
+ * Phones read bottom-up (text is bottom-aligned); desktops read left-to-right (text column on the left).
+ * --hero-boost tunes it per asset brightness. */
+.hero-scrim {
+  --hero-boost: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    rgb(16 12 9 / calc(0.88 + var(--hero-boost))) 0%,
+    rgb(16 12 9 / calc(0.72 + var(--hero-boost))) 45%,
+    rgb(16 12 9 / calc(0.56 + var(--hero-boost))) 100%
+  );
+}
+.hero-scrim[data-strength="soft"] {
+  --hero-boost: -0.08;
+}
+.hero-scrim[data-strength="strong"] {
+  --hero-boost: 0.06;
+}
+@media (min-width: 1024px) {
+  .hero-scrim {
+    background:
+      linear-gradient(0deg, rgb(16 12 9 / 0.4) 0%, rgb(16 12 9 / 0) 45%),
+      linear-gradient(
+        90deg,
+        rgb(16 12 9 / calc(0.84 + var(--hero-boost))) 0%,
+        rgb(16 12 9 / calc(0.74 + var(--hero-boost))) 45%,
+        rgb(16 12 9 / calc(0.42 + var(--hero-boost))) 72%,
+        rgb(16 12 9 / calc(0.2 + var(--hero-boost))) 100%
+      );
+  }
+}
+.hero-card__content {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.hero-card__content [data-hero-panel] {
+  text-shadow: none;
+}
+
+/* T17 homepage signature map: CSS 3D relief over one shared SVG outline. */
+.italy-map {
+  --map-w: 62%;
+  --map-pitch: 38deg;
+  --pin-sm: 6px;
+  --pin-md: 7.5px;
+  --pin-lg: 9px;
+  --pin-stem: 8px;
+  --map-yaw: -5deg;
+  /* No position here: unlayered CSS would override the lg:absolute utility. */
+  display: grid;
+  place-items: center;
+  perspective: 1500px;
+  perspective-origin: 50% 25%;
+  pointer-events: auto;
+}
+.italy-map__float {
+  width: var(--map-w);
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.italy-map__stage {
+  --map-tilt-x: 0deg;
+  --map-tilt-y: 0deg;
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--map-pitch) + var(--map-tilt-x))) rotateZ(calc(var(--map-yaw) + var(--map-tilt-y)));
+  transition: transform 700ms var(--ease-editorial);
+}
+.italy-map__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.italy-map__shadow {
+  fill: rgb(40 26 12 / 0.55);
+  filter: blur(16px);
+  transform: translateZ(-46px) translate(1.5%, 2.5%);
+}
+.italy-map__edge {
+  fill: color-mix(in srgb, #e9d8b8 calc(var(--edge-shade) * 100%), #a8845a);
+  transform: translateZ(var(--z));
+}
+.italy-map__top {
+  transform: translateZ(18px);
+}
+.italy-map__grid {
+  fill: none;
+  stroke: rgb(150 110 70 / 0.2);
+  stroke-width: 1.4;
+}
+.italy-map__coast {
+  fill: none;
+  stroke: rgb(122 84 46 / 0.55);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.italy-map__markers {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(19px);
+  transform-style: preserve-3d;
+}
+.italy-map__marker {
+  position: absolute;
+  transform-origin: 50% 100%;
+  /* Undo the plate's yaw and pitch so each pin stands upright towards the viewer. */
+  transform: translate(-50%, -100%) rotateZ(calc(-1 * var(--map-yaw))) rotateX(calc(-1 * var(--map-pitch)));
+}
+.italy-map__pin {
+  position: relative;
+  display: block;
+  width: var(--pin-lg);
+  height: calc(var(--pin-lg) + var(--pin-stem));
+}
+.italy-map__pin::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1.5px;
+  height: var(--pin-stem);
+  transform: translateX(-50%);
+  background: linear-gradient(to top, rgb(120 53 15 / 0.15), rgb(120 53 15 / 0.7));
+}
+.italy-map__pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--pin, var(--pin-sm));
+  height: var(--pin, var(--pin-sm));
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #f08a4b, #c2410c 60%, #9a3412);
+  box-shadow:
+    0 0 0 1.5px #fffaf2,
+    0 2px 6px rgb(60 25 5 / 0.45);
+}
+.italy-map__marker[data-size="md"] .italy-map__pin {
+  --pin: var(--pin-md);
+}
+.italy-map__marker[data-size="lg"] .italy-map__pin {
+  --pin: var(--pin-lg);
+}
+@media (min-width: 640px) {
+  .italy-map {
+    --pin-sm: 8px;
+    --pin-md: 10px;
+    --pin-lg: 12px;
+    --pin-stem: 11px;
+  }
+}
+@media (min-width: 1280px) {
+  .italy-map {
+    --map-w: 74%;
+    place-items: end center;
+  }
+}
+/* The endless float runs only for mouse users; touch devices keep a still map (the one-time pin reveal stays). */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .italy-map__float {
+    animation: italy-map-float 7.5s var(--ease-editorial, ease-in-out) infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .italy-map__pin {
+    animation: italy-map-pin 520ms var(--ease-editorial, ease-out) both;
+    animation-delay: calc(500ms + var(--i, 0) * 32ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .italy-map__stage {
+    transition: none;
+  }
+}
+@keyframes italy-map-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-10px);
+  }
+}
+@keyframes italy-map-pin {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* T18 Scholarships still life: CSS 3D books, diploma and medal on a travertine slab (AcademicStill3D.tsx).
+   All sizes are em of the scene, which scales with the container width. */
+.academic-still {
+  container-type: inline-size;
+  aspect-ratio: 21 / 10;
+  display: grid;
+  place-items: center;
+  perspective: 1400px;
+  perspective-origin: 50% 15%;
+}
+.academic-still__tilt {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-editorial, ease-out);
+}
+.academic-still__scene {
+  position: relative;
+  width: 30em;
+  height: 17em;
+  font-size: 2.05cqi;
+  transform-style: preserve-3d;
+  transform: translateY(-0.8em) rotateX(58deg) rotateZ(-22deg);
+}
+.academic-still__box,
+.academic-still__surface,
+.academic-still__scroll,
+.academic-still__medal-wrap {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.academic-still__surface {
+  inset: 0;
+  transform: translateZ(1.1em);
+}
+.academic-still__face,
+.academic-still__facet,
+.academic-still__scroll-cap,
+.academic-still__shadow,
+.academic-still__ribbon-tail,
+.academic-still__medal-edge {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+}
+.academic-still__face {
+  --shade: 0;
+  box-shadow: inset 0 0 0 100em rgb(40 24 10 / var(--shade));
+}
+.academic-still__face--top {
+  width: 100%;
+  height: 100%;
+}
+.academic-still__face--front {
+  --shade: 0.04;
+}
+.academic-still__face--right {
+  --shade: 0.16;
+}
+.academic-still__face--back {
+  --shade: 0.22;
+}
+.academic-still__face--spine {
+  --shade: 0.1;
+}
+
+/* travertine slab */
+.academic-still__slab .academic-still__face {
+  background: linear-gradient(180deg, #e4d8c3, #d6c7ad);
+}
+.academic-still__slab .academic-still__face--top {
+  background:
+    radial-gradient(ellipse 55% 45% at 28% 30%, rgb(255 255 255 / 0.6), transparent 70%),
+    radial-gradient(ellipse 3% 1.2% at 71% 24%, rgb(150 118 78 / 0.22), transparent),
+    radial-gradient(ellipse 2% 0.9% at 38% 76%, rgb(150 118 78 / 0.2), transparent),
+    radial-gradient(ellipse 2.5% 1% at 86% 63%, rgb(150 118 78 / 0.18), transparent),
+    radial-gradient(ellipse 1.6% 0.8% at 18% 45%, rgb(150 118 78 / 0.18), transparent),
+    linear-gradient(
+      176deg,
+      transparent 0 11%,
+      rgb(165 135 95 / 0.08) 12% 13.5%,
+      transparent 14.5% 36%,
+      rgb(165 135 95 / 0.06) 37% 39%,
+      transparent 40% 60%,
+      rgb(165 135 95 / 0.07) 61% 62%,
+      transparent 63% 83%,
+      rgb(165 135 95 / 0.05) 84% 86.5%,
+      transparent 87.5%
+    ),
+    linear-gradient(155deg, #f7f2e8, #ebe1cf);
+  box-shadow: inset 0 0 0 0.08em rgb(255 255 255 / 0.5);
+}
+
+/* cloth-bound books */
+.academic-still__book--1 {
+  --cover: #8a3d2b;
+}
+.academic-still__book--2 {
+  --cover: #5f6b4e;
+}
+.academic-still__book--3 {
+  --cover: #34404f;
+}
+.academic-still__book .academic-still__face--top {
+  background:
+    radial-gradient(ellipse 70% 60% at 30% 25%, rgb(255 255 255 / 0.16), transparent 70%),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
+    var(--cover);
+  box-shadow:
+    inset 0 0 0 0.55em var(--cover),
+    inset 0 0 0 0.6em rgb(0 0 0 / 0.14),
+    inset 0 0 0 0.66em rgb(255 255 255 / 0.06);
+}
+.academic-still__book .academic-still__face--spine {
+  background: linear-gradient(
+    180deg,
+    var(--cover) 0 16%,
+    #c9a45c 16% 18.5%,
+    var(--cover) 18.5% 81.5%,
+    #c9a45c 81.5% 84%,
+    var(--cover) 84%
+  );
+}
+.academic-still__book .academic-still__face--front,
+.academic-still__book .academic-still__face--back {
+  background:
+    linear-gradient(180deg, var(--cover) 0 0.14em, transparent 0.14em calc(100% - 0.14em), var(--cover) calc(100% - 0.14em)),
+    repeating-linear-gradient(180deg, #f3ead6 0 0.07em, #dccfb3 0.07em 0.1em);
+}
+.academic-still__book .academic-still__face--right {
+  background:
+    linear-gradient(90deg, var(--cover) 0 0.14em, transparent 0.14em calc(100% - 0.14em), var(--cover) calc(100% - 0.14em)),
+    repeating-linear-gradient(90deg, #f3ead6 0 0.07em, #dccfb3 0.07em 0.1em);
+}
+
+/* rolled diploma: plain paper, no text or seal */
+.academic-still__scroll {
+  height: 0;
+}
+.academic-still__facet--paper {
+  background: color-mix(in srgb, #f5ecd6 calc(var(--light) * 100%), #6b5638);
+}
+.academic-still__facet--ribbon {
+  background: color-mix(in srgb, #b4532f calc(var(--light) * 100%), #3a160c);
+}
+.academic-still__scroll-cap {
+  border-radius: 50%;
+  transform: rotateY(90deg);
+  background: repeating-radial-gradient(circle at 50% 50%, #f1e6ca 0 0.13em, #c8b388 0.13em 0.18em);
+  box-shadow: inset 0 0 0 0.06em #b39d73;
+}
+
+/* medal on an Italian tricolour ribbon, laurel only */
+.academic-still__ribbon-tail {
+  width: 1.6em;
+  transform-origin: top center;
+  background: linear-gradient(90deg, #56714f 0 33.3%, #f2ecdf 33.3% 66.7%, #a9482f 66.7%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+}
+.academic-still__medal-edge,
+.academic-still__medal-face {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.academic-still__medal-edge {
+  background: #93702f;
+}
+.academic-still__medal-face {
+  position: absolute;
+  background: radial-gradient(circle at 34% 28%, #f7e6ad, #dcb764 42%, #b08433 78%, #8c6526);
+  box-shadow:
+    inset 0 0 0 0.16em rgb(255 241 205 / 0.4),
+    inset 0 0 0 0.3em rgb(110 76 22 / 0.3);
+}
+.academic-still__medal-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.academic-still__medal-ring {
+  fill: none;
+  stroke: rgb(115 80 24 / 0.45);
+  stroke-width: 1.2;
+}
+.academic-still__laurel-stem {
+  fill: none;
+  stroke: rgb(110 76 22 / 0.6);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.academic-still__laurel-leaf {
+  fill: rgb(140 100 36 / 0.6);
+  stroke: rgb(255 238 196 / 0.55);
+  stroke-width: 0.5;
+}
+.academic-still__medal-boss {
+  fill: rgb(255 238 196 / 0.35);
+  stroke: rgb(115 80 24 / 0.4);
+  stroke-width: 1;
+}
+
+/* soft contact shadows, light from the back left */
+.academic-still__shadow {
+  border-radius: 0.8em;
+  background: rgb(70 45 20 / 0.26);
+  filter: blur(0.55em);
+  transform: translateZ(0.02em);
+}
+.academic-still__shadow--slab {
+  left: 1.5em;
+  top: 1.8em;
+  width: 30em;
+  height: 17em;
+  background: rgb(60 40 20 / 0.2);
+  filter: blur(1.3em);
+  transform: translateZ(-1.2em);
+}
+.academic-still__shadow--books {
+  left: 3.2em;
+  top: 3.6em;
+  width: 12em;
+  height: 8.6em;
+  transform: rotateZ(-5deg) translateZ(0.02em);
+}
+.academic-still__shadow--scroll {
+  left: 11em;
+  top: 13.5em;
+  width: 12.5em;
+  height: 1.6em;
+  border-radius: 1em;
+  transform: rotateZ(-7deg) translateZ(0.02em);
+}
+.academic-still__shadow--medal {
+  left: 10%;
+  top: 14%;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .academic-still__tilt {
+    transition: none;
+  }
+}
+
+/* T19 University detail vignette: abstract CSS 3D Italian academic architecture (CampusVignette3D.tsx).
+   Scene sizes are em, scaled to the frame width. Light comes from the back left. */
+/* margin-bottom only: the inline and top margins come from the utility classes at the call site */
+.campus-vignette {
+  margin-bottom: 0;
+}
+.campus-vignette__frame {
+  container-type: inline-size;
+  aspect-ratio: 5 / 4;
+  display: grid;
+  place-items: center;
+  perspective: 1500px;
+  perspective-origin: 50% 10%;
+}
+.campus-vignette__tilt {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-editorial, ease-out);
+}
+.campus-vignette__scene {
+  position: relative;
+  width: 32em;
+  height: 20em;
+  font-size: 2.25cqi;
+  transform-style: preserve-3d;
+  transform: translateY(3.6em) rotateX(57deg) rotateZ(26deg);
+}
+.campus-vignette__volume,
+.campus-vignette__ground {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.campus-vignette__ground {
+  inset: 0;
+  transform: translateZ(0.9em);
+}
+.campus-vignette__face,
+.campus-vignette__shadow,
+.campus-vignette__court,
+.campus-vignette__cypress {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+}
+.campus-vignette__face {
+  --shade: 0;
+  overflow: hidden;
+  background: #e9d8b9;
+}
+.campus-vignette__face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(52 32 14 / var(--shade));
+  pointer-events: none;
+}
+.campus-vignette__face--top {
+  width: 100%;
+  height: 100%;
+}
+.campus-vignette__face--front {
+  --shade: 0.03;
+}
+.campus-vignette__face--right {
+  --shade: 0.17;
+}
+.campus-vignette__elevation {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+.campus-vignette__elevation svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.campus-vignette__plaster {
+  fill: #ead9bb;
+}
+.campus-vignette__cornice {
+  fill: #f6ecd9;
+}
+.campus-vignette__base {
+  fill: #d9c6a3;
+}
+.campus-vignette__window {
+  fill: #6d6152;
+}
+.campus-vignette__opening {
+  fill: #806c54;
+}
+
+/* travertine plinth */
+.campus-vignette__plinth .campus-vignette__face {
+  background: linear-gradient(180deg, #e3d7c2, #d5c6ab);
+}
+.campus-vignette__plinth .campus-vignette__face--top {
+  background:
+    radial-gradient(ellipse 50% 45% at 25% 25%, rgb(255 255 255 / 0.55), transparent 70%),
+    radial-gradient(ellipse 2.5% 1% at 72% 82%, rgb(150 118 78 / 0.2), transparent),
+    radial-gradient(ellipse 2% 0.9% at 12% 70%, rgb(150 118 78 / 0.18), transparent),
+    linear-gradient(176deg, transparent 0 40%, rgb(165 135 95 / 0.06) 41% 42.5%, transparent 43.5% 78%, rgb(165 135 95 / 0.06) 79% 80%, transparent 81%),
+    linear-gradient(155deg, #f7f2e8, #eae0cd);
+}
+.campus-vignette__court {
+  left: 8.4em;
+  top: 7.8em;
+  width: 17em;
+  height: 9.6em;
+  border-radius: 0.2em;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 0.45em), #e9dfcc calc(50% - 0.45em) calc(50% + 0.45em), transparent calc(50% + 0.45em)),
+    linear-gradient(180deg, transparent calc(50% - 0.45em), #e9dfcc calc(50% - 0.45em) calc(50% + 0.45em), transparent calc(50% + 0.45em)),
+    radial-gradient(ellipse 70% 70% at 35% 30%, #a3ad86, #8a9670);
+  box-shadow: 0 0 0 0.35em #e6dbc6;
+  transform: translateZ(0.02em);
+}
+
+/* plastered wings and tower with terracotta roofs */
+.campus-vignette__roof {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.12), transparent 40%),
+    repeating-linear-gradient(90deg, #b8693f 0 0.34em, #9f5634 0.34em 0.42em);
+  box-shadow: inset 0 0 0 0.22em #efe2cb;
+}
+.campus-vignette__tower .campus-vignette__face--top,
+.campus-vignette__tower-cap .campus-vignette__face {
+  background: #efe2cb;
+}
+.campus-vignette__tower-cap .campus-vignette__face--top {
+  background: linear-gradient(135deg, #c27349, #9a5232);
+}
+.campus-vignette__well .campus-vignette__face {
+  background: #e7dcc8;
+}
+.campus-vignette__well .campus-vignette__face--top {
+  background: radial-gradient(circle, #6f7f86 0 45%, #e7dcc8 46%);
+}
+
+/* cypresses stand upright and turn to face the camera */
+.campus-vignette__cypress {
+  border-radius: 50% 50% 42% 42% / 72% 72% 28% 28%;
+  background: radial-gradient(ellipse 60% 55% at 38% 40%, #5f7454, #34442f 70%, #283524);
+  transform-origin: 50% 100%;
+  transform: rotateZ(-26deg) rotateX(-90deg);
+}
+
+/* soft contact shadows, cast towards the front right */
+.campus-vignette__shadow {
+  border-radius: 0.6em;
+  background: rgb(70 45 20 / 0.24);
+  filter: blur(0.45em);
+  transform: translateZ(0.04em);
+}
+.campus-vignette__shadow--plinth {
+  left: 1.5em;
+  top: 2em;
+  width: 32em;
+  height: 20em;
+  background: rgb(60 40 20 / 0.2);
+  filter: blur(1.2em);
+  transform: translateZ(-1.2em);
+}
+.campus-vignette__shadow--wing-a {
+  left: 4em;
+  top: 6.4em;
+  width: 19.4em;
+  height: 2.2em;
+}
+.campus-vignette__shadow--wing-b {
+  left: 7.4em;
+  top: 7.6em;
+  width: 2.4em;
+  height: 10em;
+}
+.campus-vignette__shadow--tower {
+  left: 26.2em;
+  top: 4.4em;
+  width: 2.6em;
+  height: 6.4em;
+  border-radius: 50%;
+  background: rgb(70 45 20 / 0.16);
+  filter: blur(0.6em);
+  transform: translateZ(0.04em) skewX(-30deg);
+}
+.campus-vignette__shadow--cypress {
+  height: 0.9em;
+  border-radius: 50%;
+  transform: translateZ(0.04em) rotateZ(28deg);
+  transform-origin: 0 50%;
+}
+.campus-vignette__caption {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted-foreground, #4b5563);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campus-vignette__tilt {
+    transition: none;
+  }
+}
+
+/* T20 /checklist still life: folder, passport-inspired booklet, boarding-pass-inspired card and luggage tag
+   in CSS 3D (JourneyStill3D.tsx). All objects are blank by design. Sizes are em of the scene, which scales
+   with the frame width; light comes from the back left. */
+/* margin-bottom only: the inline and top margins come from the utility classes at the call site */
+.journey-still {
+  margin-bottom: 0;
+}
+.journey-still__frame {
+  container-type: inline-size;
+  aspect-ratio: 3 / 1;
+  display: grid;
+  place-items: center;
+  perspective: 1600px;
+  perspective-origin: 50% 0%;
+}
+.journey-still__tilt {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-editorial, ease-out);
+}
+.journey-still__scene {
+  position: relative;
+  width: 40em;
+  height: 14em;
+  font-size: 2.15cqi;
+  transform-style: preserve-3d;
+  transform: translateY(0.9em) rotateX(55deg) rotateZ(10deg);
+}
+.journey-still__slab,
+.journey-still__sheet {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.journey-still__face,
+.journey-still__shadow {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+}
+.journey-still__face--top {
+  width: 100%;
+  height: 100%;
+}
+.journey-still__sheet-face {
+  position: absolute;
+  inset: 0;
+}
+.journey-still__shadow {
+  left: 0.5em;
+  top: 0.7em;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.4em;
+  background: rgb(70 45 20 / 0.22);
+  filter: blur(0.45em);
+  transform: translateZ(-0.01em);
+}
+.journey-still__sheet .journey-still__shadow {
+  left: 0.25em;
+  top: 0.35em;
+  background: rgb(70 45 20 / 0.16);
+  filter: blur(0.25em);
+}
+
+/* stand-in text lines */
+.journey-still__lines {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42em;
+}
+.journey-still__lines b {
+  display: block;
+  height: 0.28em;
+  border-radius: 0.14em;
+  background: rgb(80 70 60 / 0.22);
+}
+.journey-still__lines b:first-child {
+  height: 0.42em;
+  background: rgb(80 70 60 / 0.34);
+}
+
+/* application folder with divider tabs */
+.journey-still__folder .journey-still__face--top {
+  border-radius: 0.2em;
+  background:
+    radial-gradient(ellipse 60% 55% at 30% 25%, rgb(255 255 255 / 0.25), transparent 70%),
+    linear-gradient(160deg, #e2cfa5, #d4bd8c);
+}
+.journey-still__folder .journey-still__face--front {
+  background: #c4a974;
+}
+.journey-still__folder .journey-still__face--right {
+  background: #b0945f;
+}
+.journey-still__tab {
+  position: absolute;
+  left: calc(100% - 0.4em);
+  width: 1.5em;
+  height: 2.1em;
+  border-radius: 0 0.3em 0.3em 0;
+  transform: translateZ(-0.2em);
+}
+.journey-still__tab--1 {
+  top: 1.2em;
+  background: #b4532f;
+}
+.journey-still__tab--2 {
+  top: 3.7em;
+  background: #6f7d5c;
+}
+.journey-still__tab--3 {
+  top: 6.2em;
+  background: #3b4757;
+}
+
+/* application sheet and paperclip */
+.journey-still__paper .journey-still__sheet-face {
+  border-radius: 0.12em;
+  background: linear-gradient(160deg, #fffdf8, #f4efe4);
+  box-shadow: inset 0 0 0 0.06em rgb(120 100 70 / 0.12);
+}
+.journey-still__paper .journey-still__lines {
+  inset: 1.2em 1.4em auto 1.4em;
+}
+.journey-still__paper .journey-still__lines b:nth-child(2),
+.journey-still__paper .journey-still__lines b:nth-child(6) {
+  height: 0.2em;
+  background: transparent;
+}
+.journey-still__clip {
+  position: absolute;
+  left: 1.4em;
+  top: -0.9em;
+  width: 1.1em;
+  height: 3.1em;
+  overflow: visible;
+}
+.journey-still__clip path {
+  fill: none;
+  stroke: #9aa1a6;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* passport-inspired booklet: blank cover, gold frame and rule only */
+.journey-still__booklet .journey-still__face--top {
+  border-radius: 0.25em;
+  background:
+    radial-gradient(ellipse 70% 60% at 30% 25%, rgb(255 255 255 / 0.12), transparent 70%),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 3px),
+    #24414a;
+}
+.journey-still__booklet .journey-still__face--front {
+  background: repeating-linear-gradient(180deg, #f3ead6 0 0.06em, #dacdb0 0.06em 0.09em);
+}
+.journey-still__booklet .journey-still__face--right {
+  background: repeating-linear-gradient(90deg, #ece1c8 0 0.06em, #d3c5a6 0.06em 0.09em);
+}
+.journey-still__booklet-frame {
+  position: absolute;
+  inset: 0.6em;
+  display: block;
+  border: 0.06em solid rgb(214 182 112 / 0.7);
+  border-radius: 0.15em;
+}
+.journey-still__booklet-rule {
+  position: absolute;
+  left: 1.8em;
+  right: 1.8em;
+  top: 2.4em;
+  display: block;
+  height: 0.12em;
+  background: rgb(214 182 112 / 0.75);
+}
+
+/* boarding-pass-inspired card: band, route line and stub only; no names, numbers or codes */
+.journey-still__pass .journey-still__sheet-face {
+  overflow: hidden;
+  border-radius: 0.35em;
+  background: linear-gradient(160deg, #fffcf5, #f3ecdf);
+  box-shadow: inset 0 0 0 0.06em rgb(120 100 70 / 0.14);
+}
+.journey-still__pass-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: block;
+  height: 0.9em;
+  background: #b4532f;
+}
+.journey-still__route {
+  position: absolute;
+  left: 1em;
+  top: 1.5em;
+  width: 7.4em;
+  height: 1.5em;
+}
+.journey-still__route circle {
+  fill: none;
+  stroke: #3b4757;
+  stroke-width: 1.4;
+}
+.journey-still__route path {
+  fill: none;
+  stroke: #3b4757;
+  stroke-width: 1.2;
+  stroke-dasharray: 2.4 2.4;
+}
+.journey-still__route .journey-still__plane {
+  fill: #b4532f;
+  stroke: none;
+}
+.journey-still__pass-lines {
+  left: 1em;
+  top: 3.3em;
+  width: 7em;
+}
+.journey-still__perforation {
+  position: absolute;
+  top: 0.9em;
+  bottom: 0;
+  left: 72%;
+  display: block;
+  border-left: 0.09em dashed rgb(120 100 70 / 0.45);
+}
+.journey-still__stub-lines {
+  left: calc(72% + 0.8em);
+  top: 1.6em;
+  width: 2.4em;
+}
+
+/* luggage tag on a cord */
+.journey-still__tag .journey-still__sheet-face {
+  clip-path: polygon(22% 0, 78% 0, 100% 14%, 100% 100%, 0 100%, 0 14%);
+  background:
+    radial-gradient(ellipse 70% 50% at 35% 30%, rgb(255 255 255 / 0.18), transparent 70%),
+    linear-gradient(170deg, #cfa874, #b88e57);
+}
+.journey-still__tag .journey-still__shadow {
+  border-radius: 0.3em;
+}
+.journey-still__tag-hole {
+  position: absolute;
+  left: calc(50% - 0.5em);
+  top: 0.8em;
+  display: block;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f8f4ec 0 34%, #e7d8bd 36% 60%, transparent 62%);
+}
+.journey-still__tag-window {
+  position: absolute;
+  left: 0.6em;
+  right: 0.6em;
+  top: 2.6em;
+  bottom: 0.8em;
+  display: block;
+  border-radius: 0.15em;
+  background: #fbf7ef;
+}
+.journey-still__tag-window .journey-still__lines {
+  inset: 0.7em 0.6em auto 0.6em;
+}
+.journey-still__cord {
+  position: absolute;
+  left: 0.3em;
+  top: -2.6em;
+  width: 4em;
+  height: 4em;
+  transform: translateZ(0.02em);
+  overflow: visible;
+}
+.journey-still__cord path {
+  fill: none;
+  stroke: #a9482f;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.journey-still__caption {
+  margin-top: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--muted-foreground, #4b5563);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-still__tilt {
+    transition: none;
+  }
+}
+
+/* T21 /deadlines closing visual: CSS 3D desk calendar, desk clock and pencil (CalendarStill3D.tsx).
+   Decorative only: blank date grid, no numerals; the clock has ticks only. Scene sizes are em, scaled to
+   the frame width; light comes from the back left. */
+.calendar-still__frame {
+  container-type: inline-size;
+  aspect-ratio: 2 / 1;
+  display: grid;
+  place-items: center;
+  perspective: 1300px;
+  perspective-origin: 50% 20%;
+}
+.calendar-still__tilt {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-editorial, ease-out);
+}
+.calendar-still__scene {
+  position: relative;
+  width: 30em;
+  height: 12em;
+  font-size: 2.7cqi;
+  transform-style: preserve-3d;
+  transform: translateY(2.2em) rotateX(64deg) rotateZ(-8deg);
+}
+.calendar-still__tent,
+.calendar-still__pages,
+.calendar-still__clock {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.calendar-still__shadow,
+.calendar-still__stand,
+.calendar-still__pencil,
+.calendar-still__clock-rim {
+  position: absolute;
+  display: block;
+}
+
+/* tent calendar: pages lean back 18deg from the front edge, the stand leans forward to meet them */
+.calendar-still__tent {
+  left: 4em;
+  top: 0;
+  width: 13em;
+  height: 9em;
+  transform: rotateZ(-20deg);
+}
+.calendar-still__pages {
+  left: 0;
+  bottom: 0;
+  width: 13em;
+  height: 9.5em;
+  transform-origin: 50% 100%;
+  transform: rotateX(-72deg);
+}
+.calendar-still__stand {
+  left: 0;
+  top: -6.37em;
+  width: 13em;
+  height: 9.5em;
+  border-radius: 0.3em;
+  transform-origin: 50% 100%;
+  transform: rotateX(-108deg);
+  background: linear-gradient(180deg, #cdb894, #bba37b);
+}
+.calendar-still__page {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.3em;
+  background: #efe7d8;
+  box-shadow: inset 0 0 0 0.05em rgb(120 100 70 / 0.18);
+}
+.calendar-still__page--front {
+  background:
+    radial-gradient(ellipse 70% 55% at 30% 30%, rgb(255 255 255 / 0.6), transparent 70%),
+    linear-gradient(170deg, #fffdf8, #f5efe3);
+}
+.calendar-still__header {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: block;
+  height: 22%;
+  border-radius: 0.3em 0.3em 0 0;
+  background:
+    linear-gradient(180deg, transparent 0 72%, rgb(255 255 255 / 0.22) 72% 78%, transparent 78%),
+    linear-gradient(170deg, #bf5d36, #a9482f);
+}
+.calendar-still__grid {
+  position: absolute;
+  inset: 31% 8% 9% 8%;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.32em;
+}
+.calendar-still__grid b {
+  display: block;
+  border-radius: 0.16em;
+  background: rgb(80 70 60 / 0.1);
+}
+.calendar-still__grid b:nth-child(7n),
+.calendar-still__grid b:nth-child(7n + 6) {
+  background: rgb(80 70 60 / 0.06);
+}
+.calendar-still__rings {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: -0.75em;
+  transform: translateZ(0.12em);
+  display: flex;
+  justify-content: space-between;
+}
+.calendar-still__rings b {
+  display: block;
+  width: 0.55em;
+  height: 1.45em;
+  border-radius: 0.25em;
+  background: linear-gradient(90deg, #6d7378, #c9ced2 45%, #7b8186);
+  box-shadow: 0 0.08em 0.12em rgb(30 20 10 / 0.3);
+}
+
+/* desk clock: a short brass cylinder standing upright, ivory face with ticks only */
+.calendar-still__clock {
+  left: 19.6em;
+  top: 3.6em;
+  width: 6em;
+  height: 6em;
+  transform-origin: 50% 100%;
+  transform: rotateX(-82deg);
+}
+.calendar-still__clock-rim {
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d9b979, #a98443 60%, #8a6a33);
+}
+.calendar-still__clock-face {
+  position: absolute;
+  inset: 0.38em;
+  width: calc(100% - 0.76em);
+  height: calc(100% - 0.76em);
+  transform: translateZ(0.06em);
+}
+.calendar-still__clock-face circle:first-child {
+  fill: #fbf7ef;
+  stroke: rgb(120 90 45 / 0.35);
+  stroke-width: 1.2;
+}
+.calendar-still__clock-face line {
+  stroke: #5b4c3c;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.calendar-still__hand {
+  stroke: #33404f;
+  stroke-width: 3.4;
+}
+.calendar-still__hand--long {
+  stroke-width: 2.4;
+}
+.calendar-still__pin {
+  fill: #a98443;
+}
+
+/* pencil: graphite tip, sharpened wood, ochre body, eraser */
+.calendar-still__pencil {
+  left: 6em;
+  top: 10.4em;
+  width: 9.4em;
+  height: 0.6em;
+  clip-path: polygon(0 50%, 8% 0, 100% 0, 100% 100%, 8% 100%);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 45%, rgb(0 0 0 / 0.16)),
+    linear-gradient(90deg, #3a3430 0 2.6%, #e6c79c 2.6% 8.5%, #d7a446 8.5% 90%, #b9b2a6 90% 93%, #c97a68 93%);
+  transform: rotateZ(-5deg) translateZ(0.3em);
+}
+
+/* soft contact shadows, cast towards the front right */
+.calendar-still__shadow {
+  border-radius: 50%;
+  background: rgb(70 45 20 / 0.22);
+  filter: blur(0.5em);
+  transform: translateZ(0.01em);
+}
+.calendar-still__shadow--calendar {
+  left: 4.8em;
+  top: 3.6em;
+  width: 13.4em;
+  height: 6.4em;
+  border-radius: 0.8em;
+  transform: rotateZ(-20deg) translateZ(0.01em);
+}
+.calendar-still__shadow--clock {
+  left: 20em;
+  top: 9em;
+  width: 6.2em;
+  height: 1.6em;
+}
+.calendar-still__shadow--pencil {
+  left: 6.4em;
+  top: 10.9em;
+  width: 9.2em;
+  height: 0.7em;
+  filter: blur(0.25em);
+  transform: rotateZ(-5deg) translateZ(0.01em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-still__tilt {
+    transition: none;
+  }
+}
+
+/* T23 dimensional deadline cards: /deadlines only (CallCard `dimensional`, pointer depth in
+   src/components/deadline-card-tilt.ts). Elevation is declared once, as one layered shadow stack with
+   a faint full-edge ring (no heavy border). Status reads from the badge plus a soft tint washed down
+   from the top of the card, in the existing status tokens. The lifted shadow lives on its own layer
+   and only its opacity changes; movement is transform only, on fine pointers without reduced motion. */
+.deadline-card--3d {
+  --card-tint: var(--surface-subtle);
+  --card-ring: rgb(17 24 39 / 0.075);
+  --card-rest:
+    0 0 0 1px var(--card-ring),
+    0 1px 1px rgb(17 24 39 / 0.035),
+    0 3px 6px -2px rgb(17 24 39 / 0.05),
+    0 16px 28px -20px rgb(17 24 39 / 0.18);
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, var(--card-tint) 0, rgb(255 255 255 / 0) 9.5rem),
+    var(--surface);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.7),
+    var(--card-rest);
+  transition: transform var(--duration-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+/* the raised shadow, faded in on hover or keyboard focus; outer shadow only, so it never covers the card */
+.deadline-card--3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 26px 44px -26px rgb(17 24 39 / 0.3),
+    0 10px 18px -12px rgb(17 24 39 / 0.12);
+  opacity: 0;
+  transition: opacity var(--duration-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+/* soft directional light, under the content; the glow is moved by the pointer hook */
+.deadline-card__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.deadline-card__glow {
+  position: absolute;
+  left: -10rem;
+  top: -10rem;
+  width: 20rem;
+  height: 20rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 253 247 / 0.9), rgb(255 253 247 / 0) 65%);
+  transform: translate3d(5rem, 2rem, 0);
+}
+.deadline-card--3d:focus-within::before {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .deadline-card--3d:hover::before,
+  .deadline-card--3d:hover .deadline-card__sheen {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* resting lift before the pointer hook takes over (it composes lift and tilt in one transform).
+     Only the hovered card is promoted: without the layer hint, hidden back face and transparent
+     outline, the tilted card rasterised with small seams along its rounded buttons. */
+  .deadline-card--3d:hover {
+    transform: translate3d(0, -2px, 0);
+    will-change: transform;
+    backface-visibility: hidden;
+    outline: 1px solid transparent;
+  }
+}
+
+/* status family: same card, different light */
+.deadline-card--3d[data-status="closing_soon"] {
+  --card-tint: var(--status-soon-soft);
+  --card-ring: rgb(217 119 6 / 0.34);
+  --card-rest:
+    0 0 0 1px var(--card-ring),
+    0 1px 1px rgb(120 53 15 / 0.05),
+    0 4px 8px -3px rgb(120 53 15 / 0.08),
+    0 20px 32px -20px rgb(120 53 15 / 0.24);
+}
+.deadline-card--3d[data-status="open"] {
+  --card-tint: var(--status-open-soft);
+}
+.deadline-card--3d[data-status="opening_soon"] {
+  --card-tint: var(--info-soft);
+}
+.deadline-card--3d[data-status="tba"] {
+  --card-tint: var(--surface-subtle);
+}
+/* ended rounds recede: a quieter surface and a flatter rest */
+.deadline-card--3d[data-status="closed"] {
+  --card-tint: var(--status-closed-soft);
+  --card-rest:
+    0 0 0 1px var(--card-ring),
+    0 1px 2px rgb(17 24 39 / 0.04),
+    0 8px 18px -16px rgb(17 24 39 / 0.12);
+  background:
+    linear-gradient(180deg, var(--card-tint) 0, rgb(252 251 249 / 0) 9.5rem),
+    #fcfbf9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deadline-card--3d {
+    transition: none;
+  }
+}
+
+/* T24 /map: interactive 3D Italy map (src/components/map3d/*). The plate is a decorative material
+   (stone and paper tones scoped here, no UI meaning); markers, panels and controls use the project tokens.
+   Movement is transform-only and written by useMapCamera; hover is fine-pointer only; nothing animates on
+   its own. */
+.map3d {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(ellipse 75% 60% at 45% 35%, rgb(255 255 255 / 0.65), transparent 70%),
+    linear-gradient(180deg, #edf1ef, #e2e9e7);
+  box-shadow:
+    0 0 0 1px var(--border-subtle),
+    0 18px 40px -24px rgb(17 24 39 / 0.22);
+  isolation: isolate;
+}
+.map3d-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.map3d-stage[data-dragging] {
+  cursor: grabbing;
+}
+.map3d-stage:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+.map3d-camera,
+.map3d-plate {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+.map3d-plate {
+  transform-style: preserve-3d;
+}
+.map3d-plate__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.map3d-plate__box {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.map3d-plate__box {
+  --res: 1;
+}
+/* Each layer is drawn at --res times its size and scaled back down, so a zoomed-in plate is rasterised
+   sharp instead of magnified from a small bitmap. useMapCamera raises --res only once a zoom settles. */
+.map3d-plate__layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% * var(--res));
+  height: calc(100% * var(--res));
+  overflow: visible;
+  transform-origin: 0 0;
+  transform: translateZ(calc(var(--lz, 0) * 1px)) scale(calc(1 / var(--res)));
+}
+.map3d-plate__shadow {
+  fill: rgb(40 50 48 / 0.22);
+  filter: blur(10px);
+}
+.map3d-plate__edge use {
+  /* each slice is stroked in its own colour, wide enough (in outline units) to close the gap to the next
+     slice at any zoom, so the side reads as one solid edge */
+  --edge-fill: color-mix(in srgb, #d8c6a4 calc((1 - var(--edge-shade, 0)) * 100%), #9f8458);
+  fill: var(--edge-fill);
+  stroke: var(--edge-fill);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.map3d-plate__grid {
+  fill: none;
+  stroke: rgb(150 120 80 / 0.16);
+  stroke-width: 0.7;
+}
+.map3d-plate__coast {
+  fill: none;
+  stroke: rgb(120 88 52 / 0.55);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+/* markers: buttons on a flat overlay, placed by the camera at each university's projected coordinates */
+.map3d-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.map3d-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.map3d-marker:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  z-index: 3;
+}
+.map3d-marker[data-selected] {
+  z-index: 2;
+}
+.map3d-marker__pin {
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow:
+    0 0 0 2px #fffaf2,
+    0 2px 5px rgb(60 25 5 / 0.38);
+  transition: transform var(--duration-fast, 150ms) var(--ease-out, ease-out);
+}
+.map3d-marker[data-selected] .map3d-marker__pin {
+  width: 16px;
+  height: 16px;
+  background: var(--foreground);
+  box-shadow:
+    0 0 0 3px #fffaf2,
+    0 0 0 5px var(--primary),
+    0 4px 10px rgb(17 24 39 / 0.35);
+}
+.map3d-marker--group {
+  z-index: 1; /* a cluster stands for several universities: keep it above a neighbouring single pin */
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+}
+.map3d-marker__count {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 3px 8px rgb(60 25 5 / 0.3);
+  transition: transform var(--duration-fast, 150ms) var(--ease-out, ease-out);
+}
+.map3d-marker--group[data-selected] .map3d-marker__count {
+  background: var(--foreground);
+  color: #fff;
+  box-shadow:
+    0 0 0 2px #fffaf2,
+    0 0 0 4px var(--primary),
+    0 4px 10px rgb(17 24 39 / 0.35);
+}
+.map3d-marker__label {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 50%;
+  max-width: 220px;
+  overflow: hidden;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-shadow:
+    0 0 0 1px var(--border-subtle),
+    0 4px 12px -4px rgb(17 24 39 / 0.25);
+  opacity: 0;
+  transform: translate(-50%, 2px);
+  transition:
+    opacity var(--duration-fast, 150ms) var(--ease-out, ease-out),
+    transform var(--duration-fast, 150ms) var(--ease-out, ease-out);
+  pointer-events: none;
+}
+.map3d-marker[data-selected] .map3d-marker__label,
+.map3d-marker:focus-visible .map3d-marker__label {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (hover: hover) and (pointer: fine) {
+  .map3d-marker:hover .map3d-marker__label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .map3d-marker:hover .map3d-marker__pin,
+  .map3d-marker:hover .map3d-marker__count {
+    transform: translateY(-2px);
+  }
+}
+
+/* controls */
+.map3d-controls {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow:
+    0 0 0 1px var(--border-subtle),
+    0 8px 20px -10px rgb(17 24 39 / 0.3);
+}
+.map3d-controls__rule {
+  height: 1px;
+  margin: 2px 6px;
+  background: var(--border-subtle);
+}
+.map3d-iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color var(--duration-fast, 150ms) var(--ease-out, ease-out);
+}
+.map3d-iconbtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .map3d-iconbtn:hover {
+    background: var(--surface-subtle);
+  }
+}
+.map3d-iconbtn:active {
+  transform: scale(0.96);
+}
+@media (pointer: coarse) {
+  .map3d-iconbtn {
+    width: 44px;
+    height: 44px;
+  }
+}
+.map3d-compass {
+  display: inline-grid;
+  place-items: center;
+}
+@media (max-width: 639px) {
+  .map3d-controls__wide {
+    display: none;
+  }
+}
+
+/* information panel: a card on larger screens, a bottom sheet inside the map on phones */
+.map3d-panel-slot {
+  position: absolute;
+  z-index: 5;
+  left: 12px;
+  bottom: 12px;
+  width: min(340px, calc(100% - 24px));
+}
+.map3d-panel {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--border-subtle),
+    0 18px 40px -18px rgb(17 24 39 / 0.35);
+}
+.map3d-panel__photo {
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  background: var(--surface-subtle);
+}
+.map3d-panel__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.map3d-panel__body {
+  padding: 14px 16px 16px;
+}
+.map3d-choice {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.map3d-choice:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .map3d-choice:hover {
+    background: var(--primary-soft);
+  }
+}
+@media (max-width: 639px) {
+  .map3d-panel-slot {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 66%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .map3d-panel {
+    border-radius: 18px 18px 0 0;
+  }
+  .map3d-panel__photo {
+    aspect-ratio: 16 / 5;
+  }
+  .map3d-controls {
+    right: 8px;
+    top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map3d-marker__pin,
+  .map3d-marker__count,
+  .map3d-marker__label {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-header__rise {
+    animation: page-header-rise 520ms var(--ease-editorial) both;
+  }
+  .page-header__plate {
+    animation: page-header-plate 700ms var(--ease-editorial) 120ms both;
+  }
+}
+
+@keyframes page-header-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes page-header-plate {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import unis from "@/data/universities.json";
 import { uniFacts, cityLife, NATIONAL } from "@/data/student-life";
 import { guides } from "@/data/guides";
+import { EMBASSY_LANGUAGE_SUMMARY } from "@/data/embassy-language-policy";
 import { callAgentRouter } from "@/lib/agentrouter";
 import { checkRateLimit, SECURITY_TIERS, getClientIpFromContext, validatePayloadSize } from "@/lib/rate-limiter";
 
@@ -36,7 +37,7 @@ function buildSources(u: Uni) {
   add("Universitaly – pre-enrolment & visa", "https://www.universitaly.it/");
   add("Study in Italy (Ministry of Foreign Affairs)", "https://studyinitaly.esteri.it/");
   add("Italian visa requirements (Visto per l'Italia)", "https://vistoperitalia.esteri.it/");
-  add("CIMEA – qualification recognition", "https://www.cimea.it/");
+  add("CIMEA Diplome – comparability and verification", "https://cimea-diplome.it/");
   for (const g of guides) add(`Our guide: ${g.title}`, `/guides/${g.slug}`);
   add(`Our ${u.name} student-life guide`, `/blog/${u.slug}`);
   return s;
@@ -83,13 +84,13 @@ function generateLocalChecklist(u: Uni, level: string, status: Status, sources: 
     add(
       "2. Qualification Recognition & Universitaly",
       "Obtain DOV (Declaration of Value) or CIMEA Statements",
-      "Apply for your Declaration of Value (DOV) via Education Board + MOFA attestation and VFS Dhaka, OR order digital Statement of Comparability + Verification on CIMEA Diplome (accepted by all 47 Italian public universities).",
+      "Get either a Declaration of Value (DOV) — after Education Board and Ministry of Foreign Affairs attestation, through VFS Dhaka — or a CIMEA statement of comparability and verification. The Embassy of Italy in Dhaka asks for one of the two with the visa application; your university may also ask for one.",
       ["CIMEA", "Universitaly", "Our guide"]
     );
     add(
       "2. Qualification Recognition & Universitaly",
       "Submit Universitaly pre-enrolment application",
-      `Create an account on the Universitaly portal (universitaly.it), upload your ${u.name} admission letter, and request embassy pre-enrolment validation.`,
+      `Create an account on the Universitaly portal (universitaly.it) and submit the pre-enrolment application for your ${u.name} programme. ${u.name} checks it and validates it online for the embassy; validation is not a visa decision.`,
       ["Universitaly", "Study in Italy"]
     );
   }
@@ -114,20 +115,20 @@ function generateLocalChecklist(u: Uni, level: string, status: Status, sources: 
   if (status === "applied" || status === "offer" || status === "visa") {
     add(
       "4. Italian Student Visa (National Type D)",
-      "Verify mandatory IELTS 6.0 score (Embassy requirement)",
-      "Important: Even if the university offered admission based on English Medium of Instruction (MOI), the Embassy of Italy in Dhaka and VFS Global strictly enforce an IELTS Academic score of at least 6.0 (or TOEFL iBT equivalent) for Type D Study Visa applications.",
+      "Prepare the visa language certificate: IELTS 6.0, not older than two years",
+      EMBASSY_LANGUAGE_SUMMARY,
       ["Visto per l'Italia", "Our guide"]
     );
     add(
       "4. Italian Student Visa (National Type D)",
-      "Download official VFS Study Checklist & D-Type Form on A4 paper",
-      "Download the official Embassy/VFS study checklist and Long-Term Type D Visa Form. Print on standard A4 paper, prepare one complete photocopy set on A4 paper, and verify your passport is valid for at least 6 months.",
+      "Download the current VFS study checklist and type D visa form",
+      "Download the current Embassy/VFS study checklist and the long-term type D visa form, and prepare every document in the format the checklist asks for, including the passport rules it sets.",
       ["Visto per l'Italia", "Universitaly"]
     );
     add(
       "4. Italian Student Visa (National Type D)",
-      "Book embassy/consulate visa appointment at VFS Global",
-      "Book your National Visa (Type D - Study) appointment at the Italian Embassy or official VFS Global Italy center in Dhaka.",
+      "Watch for the VFS Global appointment email",
+      "VFS Global emails students registered on Universitaly to set up the appointment, using the email address you gave Universitaly. Watch that inbox.",
       ["Visto per l'Italia", "Universitaly"]
     );
     add(
@@ -164,8 +165,8 @@ function generateLocalChecklist(u: Uni, level: string, status: Status, sources: 
     );
     add(
       "6. First Week in Italy",
-      "Apply for Permesso di Soggiorno within 8 days",
-      `Pick up the 'kit giallo' at any Poste Italiane post office, complete the residence permit form, pay the postal bollettino, and attend your fingerprinting appointment at Questura.`,
+      "Apply for Permesso di Soggiorno within 8 working days",
+      `Within 8 working days of arriving on a study visa, start your permit of stay: pick up the 'kit giallo' at a Poste Italiane office, complete the form, pay the postal fee, and attend your Questura appointment in ${u.city}.`,
       ["Permesso di soggiorno", "Questura"]
     );
     add(
@@ -247,8 +248,8 @@ Please provide any specific additional advice for this student in 1-2 practical 
 
           if (aiAdvice) {
             localItems.unshift({
-              phase: "⭐ AI Personalized Advisor Guidance",
-              task: "Profile-Specific Action Plan",
+              phase: "Assistant suggestion (not official guidance)",
+              task: "Suggestion based on your note",
               detail: aiAdvice,
               sources: [sources[0]!, sources[1] || sources[0]!],
             });

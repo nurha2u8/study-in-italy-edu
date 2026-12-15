@@ -164,12 +164,12 @@ export function SubjectDetailModal({
             {/* Level-Specific Alert Banner */}
             {info.level === "Bachelor" && (
               <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
-                <span className="font-bold">⚠️ Bachelor's Admission Invariants:</span> Requires strict 12 years of formal schooling (HSC / A-Levels). Official IELTS Academic score (minimum 6.0 overall) is strictly required by the Embassy of Italy in Dhaka (English Medium of Instruction / MOI is <em>never</em> accepted for undergraduate admissions). Entrance tests (CISIA English TOLC-I / TOLC-E / TOLC-F, SAT, or IMAT) are mandatory for Italian public universities.
+                <span className="font-bold">⚠️ Bachelor's Admission Invariants:</span> Requires strict 12 years of formal schooling (HSC / A-Levels). The programme's call sets the language proof for admission. For the visa, the Embassy of Italy in Dhaka needs IELTS 6.0 (not older than two years) unless the university records language verification on Universitaly. Entrance tests (CISIA English TOLC-I / TOLC-E / TOLC-F, SAT, or IMAT) are mandatory for Italian public universities.
               </div>
             )}
             {info.level === "Master" && (
               <div className="mt-3 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-900 dark:text-blue-200">
-                <span className="font-bold">🎓 Master's Admission Invariants:</span> Requires a recognized 3-4 year Bachelor's degree (minimum 180 ECTS). While universities may issue an offer letter with an English Medium of Instruction (MOI) certificate, <strong>IELTS Academic 6.0 overall is mandatory at the Italian Embassy in Dhaka</strong> to obtain the National Type D Student Visa.
+                <span className="font-bold">🎓 Master's Admission Invariants:</span> Requires a recognized 3-4 year Bachelor's degree (minimum 180 ECTS). Some universities issue an offer letter on an English Medium of Instruction (MOI) certificate, but admission and visa are separate: <strong>the Embassy of Italy in Dhaka needs IELTS 6.0, not older than two years</strong>, unless the university records language verification on Universitaly. Applying with MOI only is high-risk.
               </div>
             )}
             {info.level === "PhD" && (
@@ -382,7 +382,7 @@ export function SubjectDetailModal({
         {/* Modal Footer CTAs */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border bg-card p-4 sm:px-6">
           <p className="text-xs text-muted-foreground text-center sm:text-left">
-            Unsure if your academic profile meets the prerequisites? Get a free evaluation from Euro-Bangla advisors.
+            Unsure if your academic profile meets the prerequisites? Ask a Euro-Bangla adviser to look at your profile.
           </p>
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto">

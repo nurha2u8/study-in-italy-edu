@@ -1,0 +1,788 @@
+{
+  "task": "12F.3.6",
+  "date": "2026-12-12",
+  "scope": "local acceptance plus read-only discovery; remote WACRM acceptance blocked",
+  "source": {
+    "study": {
+      "branch": "codex/task-12f36-remote-staging-acceptance",
+      "implementation": "a05096c7257f5ac57e8e7568e2dbf95760d0a357",
+      "acceptedStagingBaseline": "c960a2caefd431377a9000fe20e60b7bde744e00",
+      "remote": "https://github.com/nurha2u8/study-in-italy-edu.git",
+      "evidenceCommit": "commit containing this file"
+    },
+    "wacrm": {
+      "branch": "codex/task-12f36-remote-staging-acceptance",
+      "implementation": "493518620620be30336c35fdd946a1b8a88a0452",
+      "remoteMain": "3181c7a0482fa36fc2e651fe9a540a4e20f36c9a",
+      "remote": "https://github.com/nurha2u8/euro-bangla-wacrm.git",
+      "evidenceCommit": "b4baea89b1a98a98cce38c89e0a577f0a95a8ff1"
+    }
+  },
+  "discovery": {
+    "render": {
+      "productionServiceName": "euro-bangla-wacrm",
+      "productionUrl": "https://wp.alii.uk",
+      "classificationAuthority": "owner instruction",
+      "serviceId": null,
+      "currentRevision": null,
+      "isolatedStagingService": null,
+      "stagingApiUrl": null,
+      "status": "NOT VERIFIED",
+      "controlPlane": "no connector or CLI; existing browser window not accessible; no live endpoint request"
+    },
+    "wacrmDatabase": {
+      "localRef": "gwazbigafcwvulorfgnm",
+      "inventoryName": "wp-auto",
+      "databaseHost": "db.gwazbigafcwvulorfgnm.supabase.co",
+      "region": "ap-southeast-2",
+      "inventoryStatus": "ACTIVE_HEALTHY",
+      "classification": "protected existing WACRM database, not approved staging",
+      "sqlConnections": 0
+    },
+    "accessibleProjectInventory": {
+      "total": 5,
+      "active": 2,
+      "inactive": 3,
+      "dedicatedWacrmStagingIdentified": false,
+      "limitation": "only organizations visible to the authenticated CLI; absence elsewhere is not established"
+    },
+    "isolatedStaging": {
+      "renderServiceId": null,
+      "databaseRef": null,
+      "gitRevision": null,
+      "apiUrl": null,
+      "secretIsolation": "NOT VERIFIED",
+      "status": "BLOCKED"
+    }
+  },
+  "studyStaging": {
+    "projectRef": "ajzjvsdeqhzbrjmlzexm",
+    "projectName": "study-in-italy-staging",
+    "databaseHost": "db.ajzjvsdeqhzbrjmlzexm.supabase.co",
+    "region": "ap-northeast-2",
+    "inventoryStatus": "ACTIVE_HEALTHY",
+    "session": {
+      "database": "postgres",
+      "read_only": "on",
+      "username": "supabase_read_only_user",
+      "version": "17.12"
+    },
+    "history": [
+      {
+        "version": "20261211000001",
+        "name": "existing_supabase_tables",
+        "statement_count": 87,
+        "statements_sha256": "5a6da682ad023d16f70be6710684e472eaa1c55b48f8015dcef611fbf9d3c49a"
+      },
+      {
+        "version": "20261211000002",
+        "name": "unified_d1_foundation",
+        "statement_count": 75,
+        "statements_sha256": "547b46d25598b22e781e0fb2fe9fb17b97963b8f2ecd16fb7bf06270a3800ea4"
+      },
+      {
+        "version": "20261211000003",
+        "name": "student_documents_and_outbox",
+        "statement_count": 21,
+        "statements_sha256": "42501691242730394652a22a80c5086a689016b589652dc6b576e90bbd61316e"
+      },
+      {
+        "version": "20261211000004",
+        "name": "student_drive_folders",
+        "statement_count": 7,
+        "statements_sha256": "e23e9d9aa525d2dbfb1bc37a4ae7c89d0935317a10571e4de612b242e5b81404"
+      },
+      {
+        "version": "20261211000005",
+        "name": "outbox_lease_and_requeue",
+        "statement_count": 7,
+        "statements_sha256": "4b95eac765821cba93632b8b360ab21b6ab9c7e6474e400894378fb96c10adcf"
+      },
+      {
+        "version": "20261212000001",
+        "name": "outbox_reliability_v2",
+        "statement_count": 55,
+        "statements_sha256": "38675aac223161bafa2e2dfcecf770781ea1feb2e533420099bf7a0ad9e635aa"
+      },
+      {
+        "version": "20261212000002",
+        "name": "outbox_registry_readiness",
+        "statement_count": 8,
+        "statements_sha256": "d1730136e4fe251a5763291b102e71d99c0d16dc1c252cc318acc72d70c2be8a"
+      }
+    ],
+    "function_count": 18,
+    "function_hashes": [
+      {
+        "signature": "authorize_notification_quarantine_retry_v2(text,text,text,integer,integer,uuid)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "26f10c7b66a0d1ee0391a869c05798484dd87740118f4bae11309f7915bf95a8",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "authorize_notification_recipient_v2(text,uuid,uuid)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "8907078825b7a259c476546200d52c8958e875e36dd9754d3f8bca9723076522",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "cancel_notification_history_v2(text,text,timestamp with time zone)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "c92061b74cc6bd7420a0068fbe6572adba56be1556d61b24032ea85186f6098f",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        }
+      },
+      {
+        "signature": "claim_notification_outbox_v2(integer)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "f3f52c8b01b9f0e05b67aba024cbc2e4588eea7307e04800f0b1ead4229cab85",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "notification_active_recipient_registry_v2()",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "710621885c6b4b1e212e29ca5e0a992768a57704efd002881ef18df5fd57d1c1",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "notification_assert_admin_v2(text)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "65bc26b3641113e3d803d2a6e5f5cc301f4f0ab2dc18f11032ffaa939497a944",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        }
+      },
+      {
+        "signature": "notification_assert_lease_v2(text,uuid)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "53681da037fff37c0d2338c379cfca05c68548e3a0da0e75e4398db4632c34dd",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        }
+      },
+      {
+        "signature": "notification_history_immutable_v2()",
+        "owner": "postgres",
+        "security_definer": false,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "c57312e637973f5bf33b30bba15956eac8c4b1d54e6ab4c325825f12414c577d",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        }
+      },
+      {
+        "signature": "notification_outbox_status_v2(integer)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "ec6fda6a17c7759511c0694f78e0a8fb1347c3a584880c2fa4db7969a1353763",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "notification_parent_deletion_v2()",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "e4d51fe4ebe788876db6eac04d22621ca2cbfbcfe71aa31af67adedca4d9fe05",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        }
+      },
+      {
+        "signature": "notification_recipient_identity_v2()",
+        "owner": "postgres",
+        "security_definer": false,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "3fa93ee980858e4435551229f0ebda2028b64bce324024a4d157c101f40c58dd",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        }
+      },
+      {
+        "signature": "purge_expired_notification_history_v2(integer)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "3962b329752898d7d346a972d5cb933bc42fe3d2b5f062a918a9361796d9f9ec",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "read_notification_recipients_v2(text,uuid)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "c0a1a4027e9c59d4a5d1f425f7e5b5af447dfbaff2a7f6add227e398d5a08532",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "record_notification_recipient_outcome_v2(text,uuid,uuid,text,text)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "76738a9f98e8dcbece819c85b3b5017248dd0cab664ed1bc42ef2dfb74f0620f",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "register_student_document_with_outbox(text,text,text,text,text,bigint,text,text)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "4f6af82159ea6ce05b8dfccad953983137ab4d07f67cd10b157fd4e073e05625",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "requeue_notification_outbox_v2(text,text,text,integer,uuid)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "63e428bebb2134d00697f6623538b60f6790d2add0706f0bab8ab2a6dd79da9f",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "review_notification_quarantine_v2(text,text,integer,uuid[],uuid[],uuid)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "2e957f78bf047c0109067dfbf3ceae8e565e8fad98845f7fd2939d217cf78e75",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      },
+      {
+        "signature": "settle_notification_outbox_v2(text,uuid)",
+        "owner": "postgres",
+        "security_definer": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "definition_sha256": "48bd64d3405084e40dd9729ba14935c990d58ceaadde9b7b58b1a22827cf9a97",
+        "effective_execute": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        }
+      }
+    ],
+    "private_table_count": 4,
+    "private_table_permission_leaks": 0,
+    "studyEvidenceEvidenceSource": "read-only CLI catalog against ajzjvsdeqhzbrjmlzexm; no application rows",
+    "historyComparison": [
+      {
+        "version": "20261211000001",
+        "baselineCompared": true,
+        "unchanged": true
+      },
+      {
+        "version": "20261211000002",
+        "baselineCompared": true,
+        "unchanged": true
+      },
+      {
+        "version": "20261211000003",
+        "baselineCompared": true,
+        "unchanged": true
+      },
+      {
+        "version": "20261211000004",
+        "baselineCompared": true,
+        "unchanged": true
+      },
+      {
+        "version": "20261211000005",
+        "baselineCompared": true,
+        "unchanged": true
+      },
+      {
+        "version": "20261212000001",
+        "baselineCompared": true,
+        "unchanged": true
+      },
+      {
+        "version": "20261212000002",
+        "baselineCompared": false,
+        "unchanged": null
+      }
+    ],
+    "private_tables": [
+      {
+        "client_privileges": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        },
+        "name": "notification_attempt_history",
+        "owner": "postgres",
+        "policies": 0,
+        "rls": true
+      },
+      {
+        "client_privileges": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        },
+        "name": "notification_outbox",
+        "owner": "postgres",
+        "policies": 0,
+        "rls": true
+      },
+      {
+        "client_privileges": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        },
+        "name": "notification_recipient_registry",
+        "owner": "postgres",
+        "policies": 0,
+        "rls": true
+      },
+      {
+        "client_privileges": {
+          "anon": false,
+          "authenticated": false,
+          "service_role": false
+        },
+        "name": "notification_recipients",
+        "owner": "postgres",
+        "policies": 0,
+        "rls": true
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "file": "063_staff_notification_reservations.sql",
+      "sha256": "1015c185c7615e7f04215e5fbb20e1644fc551c655c4563752190dcb77a03501",
+      "bytes": 8729,
+      "modified": false,
+      "appliedByThisTask": false,
+      "remoteApplied": "NOT VERIFIED"
+    },
+    {
+      "file": "064_staff_notification_account_guard.sql",
+      "sha256": "5f6610bc320a0f62a17bd45bac2b2f8011ed53100996563882f7380592bb603c",
+      "bytes": 4769,
+      "modified": false,
+      "appliedByThisTask": false,
+      "remoteApplied": "NOT VERIFIED"
+    }
+  ],
+  "remoteAcceptance": {
+    "migrationApplication": "BLOCKED",
+    "history": "NOT VERIFIED",
+    "schemaAndPermissions": "NOT VERIFIED",
+    "concurrency": "BLOCKED",
+    "providerMockIntegration": "BLOCKED",
+    "accountLifecycle": "NOT VERIFIED",
+    "reason": "isolated WACRM database and Render service not positively identified; no remote writes"
+  },
+  "boundaries": {
+    "wacrmRemoteSqlConnections": 0,
+    "remoteDatabaseWrites": 0,
+    "resourceCreations": 0,
+    "deployments": 0,
+    "liveWacrmRequests": 0,
+    "whatsappSends": 0,
+    "driveUploads": 0,
+    "secretChanges": 0,
+    "cronChanges": 0,
+    "pushes": 0
+  },
+  "review": {
+    "tool": "CodeRabbit",
+    "scope": "committed migration063/064 against3181c7a",
+    "completed": true,
+    "confirmedFindings": 0,
+    "unverifiedFindings": 1,
+    "disposition": "Late acceptance after stale processing becomes unknown is an intentional conservative hold; 6.5s handler/5s provider deadlines are not a guarantee of external cancellation or timely settlement. Never change unknown to retryable or claim exactly-once.",
+    "additionalHarnessReview": {
+      "completed": true,
+      "confirmedFindings": 0,
+      "unverifiedFindings": 1,
+      "disposition": "Refuted: migrations047/064 directly compare token_hash=p_token_hash without hashing. The fixture supplies that same synthetic opaque hash value. Native execution passed all lifecycle assertions."
+    }
+  },
+  "specKit": {
+    "functionalRequirements": 15,
+    "successCriteria": 5,
+    "userStories": 4,
+    "constitutionPrinciples": 7,
+    "totalTasks": 48,
+    "requirementsCovered": 20,
+    "requirementCoveragePercent": 100,
+    "canonicalFieldImplementingTask": "T039",
+    "completedLocalTask": "T044",
+    "openReleaseTasks": [
+      "T036",
+      "T037",
+      "T041",
+      "T042",
+      "T045",
+      "T046",
+      "T047",
+      "T048"
+    ],
+    "newConvergenceTasks": [
+      "T045",
+      "T046",
+      "T047",
+      "T048"
+    ],
+    "findings": {
+      "partial": 4,
+      "missing": 0,
+      "contradicts": 0,
+      "unrequested": 0,
+      "high": 2,
+      "medium": 2
+    },
+    "globalConverged": false,
+    "extensionsFilePresent": false
+  },
+  "verification": {
+    "wacrmFull": {
+      "exit": 0,
+      "files": 167,
+      "tests": 1834,
+      "skipped": 0
+    },
+    "studyFull": {
+      "exit": 0,
+      "files": 47,
+      "tests": 482,
+      "skipped": 0
+    },
+    "wacrmTypecheck": {
+      "exit": 0
+    },
+    "wacrmSql": {
+      "exit": 0,
+      "independentConnections": 2,
+      "engine": "native disposable PostgreSQL",
+      "remote": false
+    },
+    "wacrmLifecycle": {
+      "exit": 0,
+      "cases": 7,
+      "engine": "native disposable PostgreSQL",
+      "actualMigrationFiles": true,
+      "fullSupabaseBaselineReplayed": false
+    },
+    "wacrmNewScriptLint": {
+      "exit": 0
+    },
+    "checks": [
+      {
+        "name": "study-typecheck",
+        "exit": 0,
+        "started": "2026-12-12T07:42:55.4352503Z",
+        "finished": "2026-12-12T07:44:11.7208769Z"
+      },
+      {
+        "name": "study-lint",
+        "exit": 0,
+        "started": "2026-12-12T07:44:12.0293733Z",
+        "finished": "2026-12-12T07:45:19.5172501Z"
+      },
+      {
+        "name": "study-focused",
+        "exit": 0,
+        "started": "2026-12-12T07:45:19.6973672Z",
+        "finished": "2026-12-12T07:45:45.5810922Z"
+      },
+      {
+        "name": "wacrm-lint-source",
+        "exit": 1,
+        "started": "2026-12-12T07:45:45.6365212Z",
+        "finished": "2026-12-12T07:47:27.0944359Z"
+      },
+      {
+        "name": "wacrm-lint-capability",
+        "exit": 0,
+        "started": "2026-12-12T07:47:27.1911235Z",
+        "finished": "2026-12-12T07:47:44.3788402Z"
+      },
+      {
+        "name": "wacrm-focused",
+        "exit": 0,
+        "started": "2026-12-12T07:47:44.4550526Z",
+        "finished": "2026-12-12T07:47:55.9525069Z"
+      },
+      {
+        "name": "wacrm-build",
+        "exit": 0,
+        "started": "2026-12-12T07:47:55.9824799Z",
+        "finished": "2026-12-12T07:49:03.9119262Z"
+      },
+      {
+        "name": "study-build",
+        "exit": 0,
+        "started": "2026-12-12T07:49:04.1525599Z",
+        "finished": "2026-12-12T07:50:00.9693175Z"
+      }
+    ],
+    "browserScans": [
+      {
+        "repo": "study-in-italy-edu",
+        "files": 81,
+        "matches": []
+      },
+      {
+        "repo": "wacrm",
+        "files": 65,
+        "matches": []
+      }
+    ],
+    "generatedStudyConfiguration": {
+      "worker": "study-in-italy-edu",
+      "d1": [
+        {
+          "binding": "DB",
+          "database_name": "whatsapp-bot-db",
+          "database_id": "ccc0016a-b04b-4de5-a5b5-6866d690454b"
+        }
+      ],
+      "wacrmBinding": false,
+      "dedicatedStaging": false
+    },
+    "logs": [
+      {
+        "name": "wacrm-full",
+        "bytes": 885,
+        "sha256": "b32dbd835423beea770f95eea27d481dae9897cfcfd9054006a3237a631e5a68"
+      },
+      {
+        "name": "study-full",
+        "bytes": 1295,
+        "sha256": "1d096cf099a7759be2c58da83ba38449cf16821899b4826d4822cc23b9109a47"
+      },
+      {
+        "name": "wacrm-typecheck",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "wacrm-sql",
+        "bytes": 175,
+        "sha256": "f85e82a511c9802c2473f0438047b523716224c15b329a6edca289f796b33911"
+      },
+      {
+        "name": "wacrm-lifecycle-verified",
+        "bytes": 765,
+        "sha256": "8dc929acc38ea2951d0bd53bc6882a8efb8b5891ab1ed2359c326c6a7ed8103a"
+      },
+      {
+        "name": "study-typecheck",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "study-lint",
+        "bytes": 1700,
+        "sha256": "40c230588c5deaf52fe2a168bc3e629d45660096d4f7a7da1f4f30513f582c49"
+      },
+      {
+        "name": "study-focused",
+        "bytes": 547,
+        "sha256": "1fea79040e3e78ce2e75ce8b649f6bc7a4c4aa1c5cc1dc7273813a2636210a57"
+      },
+      {
+        "name": "wacrm-lint-source",
+        "bytes": 9292,
+        "sha256": "ae75d7adbbfebeeeba6dfaafddd8b089e5d0c3a87772a900ca8d9913d9895b42"
+      },
+      {
+        "name": "wacrm-lint-capability",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "wacrm-focused",
+        "bytes": 781,
+        "sha256": "5e2eb6e83aaf4ecd49865de494128ebfc6058d0a9c9e10ffcf3b8b475abf5364"
+      },
+      {
+        "name": "wacrm-build",
+        "bytes": 4413,
+        "sha256": "4079222a8c94eec402e4c561702b75be8f5ab926cb4cc3de2e8ebacaa77363a5"
+      },
+      {
+        "name": "study-build",
+        "bytes": 31873,
+        "sha256": "5248de5f8199394c14e24575ba257b53fe35d161c4ac1f2060c7f4669171549b"
+      }
+    ],
+    "focused": {
+      "study": {
+        "files": 3,
+        "tests": 65,
+        "exit": 0
+      },
+      "wacrm": {
+        "files": 10,
+        "tests": 116,
+        "exit": 0
+      }
+    },
+    "baselineLint": {
+      "exit": 1,
+      "errors": 1,
+      "warnings": 40,
+      "file": "src/app/api/inbox/templates/route.ts",
+      "line": 216,
+      "rule": "prefer-const",
+      "unchangedFrom": "3181c7a0482fa36fc2e651fe9a540a4e20f36c9a",
+      "newTaskErrors": 0
+    },
+    "studyLint": {
+      "exit": 0,
+      "errors": 0,
+      "existingWarnings": 7
+    },
+    "secretScan": {
+      "newAuditFileMatches": 0,
+      "liveCredentialsNotPrinted": true,
+      "scannedFileCount": 3,
+      "limitation": "pattern-based scan; public publishable/anon keys are not server secrets; environment secret files were not published"
+    }
+  },
+  "preservation": {
+    "protectedFiles": 5439,
+    "mismatches": [],
+    "allExistingTempAndSkillsPreserved": true
+  },
+  "artifacts": {
+    "wacrm": [
+      {
+        "path": "docs/STAGING-NOTIFICATION-ACCEPTANCE.md",
+        "sha256": "bdb5de66d9eef19d65a104118307d31d5e1c7e536e41137d01b732efefd5945d"
+      },
+      {
+        "path": "docs/staff-notification-staging-catalog.sql",
+        "sha256": "a6129aab9c0ac286147f450f66aa7bf8509f349ce3e3a6a94bff8c47a2e2bff7"
+      },
+      {
+        "path": "docs/notification-staging-verification.json",
+        "sha256": "67c6294c68bf36dc90b518fdb362ea734ef814a7f081185c3d86132797a34c85"
+      },
+      {
+        "path": "scripts/test-staff-notification-lifecycle.mjs",
+        "sha256": "ec5dd62b8819e5251502f095787a515319c83b4127c20f29377c2b25b0c5a24d"
+      }
+    ],
+    "study": [
+      "design-redesign/TASK-12F.3.6-REMOTE-STAGING-ACCEPTANCE.md",
+      "specs/001-wacrm-outbox-remediation/remote-staging-readiness.json",
+      "specs/001-wacrm-outbox-remediation/tasks.md",
+      "specs/001-wacrm-outbox-remediation/plan.md",
+      "specs/001-wacrm-outbox-remediation/analysis.md"
+    ]
+  },
+  "report": {
+    "status": "BLOCKED remote WACRM acceptance; local evidence PASS"
+  }
+}

@@ -12,6 +12,7 @@ import { PageVideoHero } from "@/components/PageVideoHero";
 import { resolveMatchedRoutePath } from "@/lib/page-hero-defaults";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
+import { GlobalRouteLoader } from "@/components/ui/route-loader";
 import { buildCanonicalUrl } from "@/lib/seo";
 
 interface RouterContext {
@@ -55,7 +56,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       // Webmaster & Search Engine Verification
       { name: "google-site-verification", content: "47d144e14700aff9" },
       { name: "msvalidate.01", content: "4A0060D7969FDE541A8778566566F9D5" },
-      { name: "theme-color", content: "#111827" },
+      { name: "theme-color", content: "#FAF9F6" },
     ],
     links: [
       { rel: "canonical", href: canonicalUrl },
@@ -149,22 +150,17 @@ function RootComponent() {
   if (isPortalRoute) {
     return (
       <QueryClientProvider client={queryClient}>
-        {/* Top Loading Progress Bar */}
-        {isPageLoading && (
-          <div className="fixed top-0 left-0 right-0 z-[100] h-1 bg-muted/40 overflow-hidden pointer-events-none">
-            <div className="h-full w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-blue-500 animate-loading-indeterminate" />
-          </div>
-        )}
-        <div className="min-h-screen bg-[#FAF9F6] text-slate-900 antialiased">
+        <GlobalRouteLoader isLoading={isPageLoading} targetPath={currentPath} label="Opening portal…" />
+        <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] antialiased">
           <Navigation config={{ showAnnouncementBar: false }} />
-          <main>
+          <main id="main-content" tabIndex={-1} className="outline-none">
             {currentPath !== "/student" &&
               !currentPath.startsWith("/student/") &&
               currentPath !== "/admin" &&
               !currentPath.startsWith("/admin/") && (
                 <PageVideoHero
                   routePath={resolveMatchedRoutePath(currentPath)}
-                  headingAs="h2"
+                  headingAs="h1"
                   compact
                 />
               )}
@@ -178,12 +174,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Top Global Loading Bar Animation */}
-      {isPageLoading && (
-        <div className="fixed top-0 left-0 right-0 z-[100] h-1 bg-muted/40 overflow-hidden pointer-events-none">
-          <div className="h-full w-full bg-gradient-to-r from-primary via-amber-500 via-rose-500 to-emerald-500 animate-loading-indeterminate shadow-[0_0_14px_rgba(202,68,43,0.9)]" />
-        </div>
-      )}
+      <GlobalRouteLoader isLoading={isPageLoading} targetPath={currentPath} />
 
       {/* Navigation with Announcement Bar */}
       <Navigation
@@ -196,11 +187,13 @@ function RootComponent() {
       />
 
       {/* Main Content Area */}
-      <main className="min-h-[calc(100vh-280px)] overflow-x-clip pb-36 sm:pb-32 lg:pb-0">
+      <main id="main-content" tabIndex={-1} className="min-h-[calc(100vh-280px)] overflow-x-clip pb-36 sm:pb-32 lg:pb-0 outline-none">
         {(() => {
           const matched = resolveMatchedRoutePath(currentPath);
           if (
             matched === "/" ||
+            matched === "/universities" ||
+            matched === "/universities/$slug" ||
             matched === "/deadlines" ||
             matched === "/scholarships" ||
             matched === "/cents-seat-tracker" ||
@@ -214,8 +207,8 @@ function RootComponent() {
           ) {
             return null;
           }
-          const headingAs = matched === "/consultation" || matched === "/visitors" ? "h1" : "h2";
-          return <PageVideoHero routePath={matched} headingAs={headingAs} />;
+          // The global header carries each secondary page's only H1; page bodies start at H2.
+          return <PageVideoHero key={matched} routePath={matched} headingAs="h1" />;
         })()}
         <Outlet />
       </main>

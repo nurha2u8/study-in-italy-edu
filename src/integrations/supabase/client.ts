@@ -49,6 +49,13 @@ const DEFAULT_SUPABASE_URL = "https://khmmjhnwqgnvaqzngriy.supabase.co";
 const DEFAULT_SUPABASE_KEY = "sb_publishable_O2aftWEcZlE1eERl3_Pn6w_HRmpMv1M";
 
 export function getSupabaseCredentials(): { url: string | undefined; key: string | undefined } {
+  // Separate staging builds must never fall back to a historical public backend.
+  if (import.meta.env?.['VITE_STAGING_ISOLATION'] === 'true') {
+    return {
+      url: import.meta.env?.['VITE_SUPABASE_URL'],
+      key: import.meta.env?.['VITE_SUPABASE_PUBLISHABLE_KEY'] || undefined,
+    };
+  }
   const url =
     (typeof import.meta !== 'undefined' && import.meta.env?.['VITE_SUPABASE_URL']) ||
     (typeof process !== 'undefined' ? process.env['SUPABASE_URL'] || process.env['VITE_SUPABASE_URL'] : undefined) ||

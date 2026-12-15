@@ -10,6 +10,7 @@ import {
   MAECI_VISA_FINANCIAL_REFERENCE,
   MUR_DSU_REFERENCE_MINIMUMS,
   parseKnownApplicationFee,
+  projectProgrammeTotal,
   sanitizeNonNegativeAmount,
 } from "@/lib/cost-calculator";
 import { buildCanonicalUrl, PRODUCTION_ORIGIN } from "@/lib/seo";
@@ -137,5 +138,42 @@ describe("Task 11B.2C Cost Calculator Financial Logic & Integrity", () => {
     expect(routeSrc).not.toContain("https://alii.uk");
     expect(routeSrc).not.toContain('rel: "canonical"');
     expect(routeSrc).not.toMatch(/to=["']\/blog\/\$slug["']/);
+  });
+
+  it("projects a whole-programme total from the breakdown without changing it", () => {
+    const recurring = {
+      annualTuitionEur: 1200,
+      annualRegionalAndAdminFeesEur: 156,
+      annualHealthInsuranceEur: 700,
+      monthlyRentAndUtilitiesEur: 400,
+      monthlyFoodEur: 200,
+      monthlyLocalTransitEur: 25,
+      monthlyCommunicationAndMiscEur: 75,
+    };
+    const initial = {
+      ...createInitialInputsForUniversity(null),
+      applicationFeeEur: 30,
+      visaAndVfsFeesEur: 95,
+      residencePermitCostsEur: 118,
+      initialTravelEur: 550,
+      otherInitialSetupEur: 100,
+      refundableHousingDepositEur: 800,
+    };
+    const breakdown = calculateBudgetBreakdown(recurring, initial, "fuori_sede", 4000);
+    const before = { ...breakdown };
+
+    // 10,456 × 2 + 893 one-time; the 800 deposit, visa proof, MUR reference and award are excluded.
+    expect(projectProgrammeTotal(breakdown, 2)).toEqual({
+      years: 2,
+      recurringForProgrammeEur: 20912,
+      programmeTotalEur: 21805,
+    });
+    expect(projectProgrammeTotal(breakdown, 3).programmeTotalEur).toBe(32261);
+    expect(breakdown).toEqual(before);
+
+    // Unusable year counts fall back safely.
+    expect(projectProgrammeTotal(breakdown, 0).years).toBe(1);
+    expect(projectProgrammeTotal(breakdown, Number.NaN).years).toBe(1);
+    expect(projectProgrammeTotal(breakdown, 2.7).years).toBe(2);
   });
 });

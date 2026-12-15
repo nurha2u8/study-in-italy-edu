@@ -6,9 +6,13 @@ import { handleBotApiRequest } from "./lib/bot-api";
 import { handleDeadlinesApiRequest } from "./lib/deadlines-api";
 import { handleSeatAlertsApiRequest, syncCisiaSeatsAndNotify, type SeatAlertsEnv } from "./lib/seat-alerts-api";
 import { handlePortalApiRequest, parseSessionCookie, verifySessionToken } from "./lib/portal-api";
+import { handleStudentDocumentsApiRequest } from "./lib/student-documents-api";
+import { dispatchNotificationOutbox, handleNotificationOutboxAdminRequest, purgeNotificationHistory } from "./lib/wacrm-notifications";
+import { runOutboxScheduledJobs } from "./lib/outbox-schedule";
 import { handleAnalyticsApiRequest } from "./lib/analytics-api";
 import { handleReadinessLeadRequest } from "./lib/readiness-api";
 import { handleAdminCmsApiRequest } from "./lib/admin-api";
+import { handleReviewModerationRequest } from "./lib/review-moderation-api";
 import { getRuntimeDb, setRuntimeDb } from "./lib/d1-runtime";
 import { syncDeadlinesFromSource } from "./lib/deadlines-sync";
 import { getLiveCallData } from "./lib/aws-sync";
@@ -136,24 +140,26 @@ export default {
       if (!isAllowedRequestOrigin(request)) {
         return applySecurityHeaders(new Response("Forbidden", { status: 403 }));
       }
-      try {
-        const maxBytes = new URL(request.url).pathname === "/api/bot" ? 16384 : 100 * 1024;
-        const body = await readLimitedBody(request.clone(), maxBytes);
-        const headers = new Headers(request.headers);
-        headers.delete("content-length");
-        request = new Request(request.url, {
-          method: request.method,
-          headers,
-          body,
-          signal: request.signal,
-          redirect: request.redirect,
-        });
-      } catch (error) {
-        console.error("Request boundary failure", error instanceof Error ? error.name + ": " + error.message : "Unknown error");
-        return applySecurityHeaders(new Response(error instanceof RequestBodyError ? error.message : "Invalid request body", {
-          status: error instanceof RequestBodyError ? error.status : 400,
-          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
-        }));
+      if (url.pathname !== "/api/portal/documents/upload") {
+        try {
+          const maxBytes = url.pathname === "/api/bot" ? 16384 : 100 * 1024;
+          const body = await readLimitedBody(request.clone(), maxBytes);
+          const headers = new Headers(request.headers);
+          headers.delete("content-length");
+          request = new Request(request.url, {
+            method: request.method,
+            headers,
+            body,
+            signal: request.signal,
+            redirect: request.redirect,
+          });
+        } catch (error) {
+          console.error("Request boundary failure", error instanceof Error ? error.name + ": " + error.message : "Unknown error");
+          return applySecurityHeaders(new Response(error instanceof RequestBodyError ? error.message : "Invalid request body", {
+            status: error instanceof RequestBodyError ? error.status : 400,
+            headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+          }));
+        }
       }
     }
 
@@ -263,6 +269,29 @@ export default {
       return applySecurityHeaders(analyticsResponse);
     }
 
+    // Student Document Upload & Admin Proxy Stream (Google Drive + Supabase Metadata)
+    if (
+      url.pathname === "/api/portal/documents/upload" ||
+      url.pathname === "/api/portal/documents" ||
+      /^\/api\/portal\/admin\/students\/[^/]+\/documents(\/[^/]+\/content)?$/.test(url.pathname) ||
+      url.pathname.startsWith("/api/portal/admin/google-drive/oauth/")
+    ) {
+      const docResponse = await handleStudentDocumentsApiRequest(request, resolvedEnv);
+      if (docResponse) return applySecurityHeaders(docResponse);
+    }
+
+    // Staff-Only Notification Outbox Operational Status & Dispatch
+    if (url.pathname.startsWith("/api/portal/admin/notifications/outbox")) {
+      const outboxResponse = await handleNotificationOutboxAdminRequest(request, resolvedEnv);
+      if (outboxResponse) return applySecurityHeaders(outboxResponse);
+    }
+
+    // Staff-only review moderation (admin/consultant session; Supabase service role server-side)
+    if (url.pathname === "/api/admin/reviews" || url.pathname.startsWith("/api/admin/reviews/")) {
+      const moderationResponse = await handleReviewModerationRequest(request, resolvedEnv);
+      if (moderationResponse) return applySecurityHeaders(moderationResponse);
+    }
+
     // Direct High-Speed API Route: /api/portal/*, /api/auth/login, /api/admin/users, /api/admin/students/* & /api/cms/config
     if (
       url.pathname.startsWith("/api/portal") ||
@@ -350,17 +379,22 @@ async scheduled(controller: unknown, env: unknown, ctx: any) {
       return;
     }
 
-    // Fifteen-minute cron: CISIA seat synchronization and notification processing
+    // Fifteen-minute cron: CISIA seat synchronization and gated outbox notification dispatch
     if ((controller as { cron?: string })?.cron === DEADLINES_SYNC_CRON_15MIN) {
-      const syncCisia = syncCisiaSeatsAndNotify(resolvedEnv as SeatAlertsEnv);
-      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(syncCisia);
-      else await syncCisia;
+      // Retention must run even if seat synchronization or notification delivery is unavailable.
+      const jobs = runOutboxScheduledJobs({
+        retention: () => purgeNotificationHistory(resolvedEnv),
+        seatSync: () => syncCisiaSeatsAndNotify(resolvedEnv as SeatAlertsEnv),
+        dispatch: () => dispatchNotificationOutbox(resolvedEnv),
+        dispatchEnabled: resolvedEnv["OUTBOX_DISPATCH_ENABLED"] === "true",
+      });
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(jobs);
+      else await jobs;
       return;
     }
 
     // Unknown cron: log an unsupported-trigger event and exit without executing either job
     console.log("[Cron Trigger] Unsupported cron expression. No job executed.");
-    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil();
     return;
 }
 }

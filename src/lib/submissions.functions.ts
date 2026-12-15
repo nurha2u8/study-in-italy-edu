@@ -3,14 +3,18 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { reviewSubmissionSchema, reportSubmissionSchema, consultationSubmissionSchema } from "./submission-schemas";
 import { checkRateLimit, SECURITY_TIERS, getClientIpFromContext, validatePayloadSize } from "./rate-limiter";
+import { processConsultationRequest, type ConsultationIntakeResult } from "./consultation-intake";
+import { publicReviewsTable } from "./reviews-public";
 
-const DEFAULT_SUPABASE_URL = "https://khmmjhnwqgnvaqzngriy.supabase.co";
-const DEFAULT_SUPABASE_KEY = "sb_publishable_O2aftWEcZlE1eERl3_Pn6w_HRmpMv1M";
-
-function getSubmissionSupabaseClient() {
-  const url = process.env["SUPABASE_URL"] || DEFAULT_SUPABASE_URL;
+/**
+ * Server-side Supabase client for public form submissions.
+ * It uses only the configured environment: with no SUPABASE_URL and key it returns null, so a form
+ * reports an honest failure instead of writing to a hard-coded project.
+ */
+export function getSubmissionSupabaseClient() {
+  const url = process.env["SUPABASE_URL"];
   // Prioritize service role key if configured; otherwise use publishable key
-  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"] || process.env["SUPABASE_PUBLISHABLE_KEY"] || DEFAULT_SUPABASE_KEY;
+  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"] || process.env["SUPABASE_PUBLISHABLE_KEY"];
 
   if (!url || !key) return null;
 
@@ -82,23 +86,21 @@ export const submitReview = createServerFn({ method: "POST" })
     }
 
     try {
-      const client = getSubmissionSupabaseClient();
-      if (!client) {
+      // Stored as "pending": it is not public until a staff member approves it.
+      const table = publicReviewsTable();
+      if (!table) {
         return { success: false, error: "Review service is temporarily unavailable. Please try again later." };
       }
-
-      const { error } = await client.from("reviews").insert({
+      const { error } = await table.insertPending({
         name: data.name,
         country: data.country || null,
         rating: data.rating,
         comment: data.comment,
       });
-
       if (error) {
-        console.warn("submitReview insert error:", error.message);
+        console.warn("submitReview insert failed:", error.code ?? "unknown");
         return { success: false, error: "Could not save your review. Please try again later." };
       }
-
       return { success: true };
     } catch {
       return { success: false, error: "Failed to submit review." };
@@ -167,7 +169,7 @@ export const submitProgramReport = createServerFn({ method: "POST" })
       });
 
       if (error) {
-        console.warn("submitProgramReport insert error:", error.message);
+        console.warn("submitProgramReport insert failed:", error.code ?? "unknown");
         return { success: false, error: "Could not submit report. Please try again." };
       }
 
@@ -224,7 +226,7 @@ export function validateAndFilterConsultation(
 
 export const submitConsultationRequest = createServerFn({ method: "POST" })
   .validator((input: unknown) => consultationSubmissionSchema.parse(input))
-  .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
+  .handler(async ({ data }): Promise<ConsultationIntakeResult | { success: boolean; error?: string }> => {
     const clientIp = await getClientIpFromContext();
     const check = validateAndFilterConsultation(data, clientIp);
     if (!check.allowed) {
@@ -232,33 +234,28 @@ export const submitConsultationRequest = createServerFn({ method: "POST" })
       return { success: false, error: check.error ?? "Submission rejected." };
     }
 
-    try {
-      const client = getSubmissionSupabaseClient();
-      if (client) {
+    return processConsultationRequest(data, {
+      store: async (row) => {
+        const client = getSubmissionSupabaseClient();
+        if (!client) return "unconfigured";
         const { error } = await client.from("consultation_requests").insert({
-          name: data.name,
-          phone: data.phone,
+          name: row.name,
+          phone: row.phone,
           status: "new",
-          email: data.email || null,
-          city: data.city || null,
-          level: data.level,
-          intake: data.intake || null,
-          last_degree: data.last_degree || null,
-          cgpa: data.cgpa || null,
-          english_test: data.english_test || null,
-          message: data.message || null,
+          email: row.email || null,
+          city: row.city || null,
+          level: row.level,
+          intake: row.intake || null,
+          last_degree: row.last_degree || null,
+          cgpa: row.cgpa || null,
+          english_test: row.english_test || null,
+          message: row.message || null,
         });
-
         if (error) {
-          console.warn("submitConsultationRequest db insert warning:", error.message);
-          // Never block student from opening WhatsApp consultation even if DB insert fails
+          console.warn("submitConsultationRequest insert failed:", error.code ?? "unknown");
+          return "failed";
         }
-      }
-
-      return { success: true };
-    } catch (err) {
-      console.warn("submitConsultationRequest exception:", err);
-      // Still succeed so student is forwarded to WhatsApp
-      return { success: true };
-    }
+        return "saved";
+      },
+    });
   });

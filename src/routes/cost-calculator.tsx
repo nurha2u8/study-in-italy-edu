@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import {
   buildCalculatorUniversities,
   calculateBudgetBreakdown,
@@ -10,22 +9,17 @@ import {
   formatEur,
   MAECI_VISA_FINANCIAL_REFERENCE,
   MUR_DSU_REFERENCE_MINIMUMS,
+  PROGRAMME_LENGTH_OPTIONS,
+  projectProgrammeTotal,
+  roundEur,
   sanitizeNonNegativeAmount,
   type DsuScenarioMode,
   type InitialCostInputs,
   type RecurringCostInputs,
 } from "@/lib/cost-calculator";
 import { PRODUCTION_ORIGIN } from "@/lib/seo";
-import {
-  ArrowRight,
-  Building2,
-  Calculator,
-  Coins,
-  ExternalLink,
-  Info,
-  RotateCcw,
-  ShieldCheck,
-} from "lucide-react";
+import { PageVideoHero } from "@/components/PageVideoHero";
+import { ArrowRight, ExternalLink, RotateCcw, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/cost-calculator")({
   head: () => ({
@@ -50,31 +44,56 @@ export const Route = createFileRoute("/cost-calculator")({
   component: CostCalculatorPage,
 });
 
-function NumericField({
+/* ------------------------------------------------------------------ */
+/* Shared styles                                                        */
+/* ------------------------------------------------------------------ */
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
+/** 16px on phones so iOS does not zoom on focus; 44px tall touch target. */
+const controlClass = `min-h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-base text-[var(--foreground)] sm:text-sm ${focusRing}`;
+
+const linkClass = `inline-flex items-center gap-1 font-semibold text-[var(--primary-text)] underline-offset-4 hover:underline ${focusRing}`;
+
+const DEFAULT_YEARS = 2;
+
+/* ------------------------------------------------------------------ */
+/* Building blocks                                                      */
+/* ------------------------------------------------------------------ */
+
+function MoneyField({
   id,
   label,
-  periodLabel,
+  period,
   value,
   onChange,
   hint,
+  monthly = false,
 }: {
   id: string;
   label: string;
-  periodLabel: string;
+  period: string;
   value: number;
   onChange: (next: number) => void;
   hint?: string;
+  monthly?: boolean;
 }) {
+  const yearly = monthly && value > 0 ? roundEur(value * 12) : null;
+  const hintId = hint || yearly !== null ? `${id}-hint` : undefined;
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-semibold text-[#18181B]">
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between gap-2">
+        <label htmlFor={id} className="text-sm font-semibold text-[var(--foreground)]">
           {label}
         </label>
-        <span className="text-[11px] font-medium text-[#78716C]">{periodLabel}</span>
+        <span className="shrink-0 text-xs text-[var(--muted-foreground)]">{period}</span>
       </div>
       <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#78716C]">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--muted-foreground)]"
+        >
           €
         </span>
         <input
@@ -85,20 +104,91 @@ function NumericField({
           inputMode="decimal"
           value={value === 0 ? "" : value}
           placeholder="0"
+          aria-describedby={hintId}
           onChange={(e) => onChange(sanitizeNonNegativeAmount(e.target.value))}
-          className="w-full rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] py-2 pl-7 pr-3 text-sm font-medium text-[#18181B] placeholder:text-[#A8A29E] focus:border-[#B4532A] focus:outline-none"
+          className={`${controlClass} pl-8 pr-3 tabular-nums placeholder:text-[var(--muted-foreground)]`}
         />
       </div>
-      {hint && <p className="text-[11px] text-[#57534E]">{hint}</p>}
+      {(hint || yearly !== null) && (
+        <p id={hintId} className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
+          {yearly !== null && (
+            <span className="font-semibold text-[var(--foreground)]">= {formatEur(yearly)} a year. </span>
+          )}
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
 
+function Step({
+  index,
+  title,
+  description,
+  children,
+}: {
+  index: string;
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
+  const headingId = useId();
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6"
+    >
+      <div className="flex items-baseline gap-3">
+        <span className="font-display text-sm font-extrabold tabular-nums text-[var(--primary-text)]">{index}</span>
+        <h2 id={headingId} className="font-display text-lg font-bold text-[var(--foreground)] sm:text-xl">
+          {title}
+        </h2>
+      </div>
+      {description && (
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted-foreground)]">{description}</p>
+      )}
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+function ResultRow({
+  label,
+  value,
+  note,
+  dot,
+  testId,
+}: {
+  label: string;
+  value: string;
+  note?: ReactNode;
+  dot?: string;
+  testId?: string;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-t border-[var(--border-subtle)] py-3">
+      <div className="min-w-0">
+        <dt className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
+          {dot && <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />}
+          {label}
+        </dt>
+        {note && <p className="mt-0.5 text-xs leading-relaxed text-[var(--muted-foreground)]">{note}</p>}
+      </div>
+      <dd data-testid={testId} className="shrink-0 font-display text-base font-extrabold tabular-nums text-[var(--foreground)]">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Page                                                                 */
+/* ------------------------------------------------------------------ */
+
 function CostCalculatorPage() {
   const universities = useMemo(() => buildCalculatorUniversities(), []);
-  const [selectedSlug, setSelectedSlug] = useState<string>(
-    () => universities.find((u) => u.slug === "polimi")?.slug ?? universities[0]?.slug ?? "polimi",
-  );
+  const defaultUniversity = universities.find((u) => u.slug === "polimi") ?? universities[0];
+  const [selectedSlug, setSelectedSlug] = useState<string>(() => defaultUniversity?.slug ?? "polimi");
 
   const selectedUniversity = useMemo(
     () => universities.find((u) => u.slug === selectedSlug) ?? universities[0]!,
@@ -106,21 +196,15 @@ function CostCalculatorPage() {
   );
 
   const [recurring, setRecurring] = useState<RecurringCostInputs>(createEmptyRecurringInputs);
-  const [initial, setInitial] = useState<InitialCostInputs>(() =>
-    createInitialInputsForUniversity(
-      universities.find((u) => u.slug === "polimi") ?? universities[0],
-    ),
-  );
+  const [initial, setInitial] = useState<InitialCostInputs>(() => createInitialInputsForUniversity(defaultUniversity));
   const [dsuScenario, setDsuScenario] = useState<DsuScenarioMode>("none");
   const [confirmedMonetaryAwardEur, setConfirmedMonetaryAwardEur] = useState<number>(0);
+  const [years, setYears] = useState<number>(DEFAULT_YEARS);
 
   const handleUniversityChange = (nextSlug: string) => {
     setSelectedSlug(nextSlug);
     const nextUni = universities.find((u) => u.slug === nextSlug);
-    setInitial((prev) => ({
-      ...prev,
-      applicationFeeEur: nextUni?.parsedApplicationFeeEur ?? 0,
-    }));
+    setInitial((prev) => ({ ...prev, applicationFeeEur: nextUni?.parsedApplicationFeeEur ?? 0 }));
   };
 
   const resetAll = () => {
@@ -128,536 +212,488 @@ function CostCalculatorPage() {
     setInitial(createInitialInputsForUniversity(selectedUniversity));
     setDsuScenario("none");
     setConfirmedMonetaryAwardEur(0);
+    setYears(DEFAULT_YEARS);
   };
 
   const breakdown = useMemo(
-    () =>
-      calculateBudgetBreakdown(
-        recurring,
-        initial,
-        dsuScenario,
-        confirmedMonetaryAwardEur,
-      ),
+    () => calculateBudgetBreakdown(recurring, initial, dsuScenario, confirmedMonetaryAwardEur),
     [recurring, initial, dsuScenario, confirmedMonetaryAwardEur],
   );
+  const programme = useMemo(() => projectProgrammeTotal(breakdown, years), [breakdown, years]);
+
+  const annual = breakdown.estimatedRecurringAnnualExpenditureEur;
+  const hasRecurring = annual > 0;
+  const hasAnything = hasRecurring || breakdown.estimatedInitialCashRequirementEur > 0;
+  const feesShare = hasRecurring ? (breakdown.recurringAnnualFeesEur / annual) * 100 : 0;
+
+  const setRec = (key: keyof RecurringCostInputs) => (v: number) => setRecurring((p) => ({ ...p, [key]: v }));
+  const setIni = (key: keyof InitialCostInputs) => (v: number) => setInitial((p) => ({ ...p, [key]: v }));
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#18181B] pb-24">
-      {/* 1. Introduction */}
-      <section className="border-b border-[#E6DFD3] bg-[#F4EFE6]/70">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B4532A]">
-                Planning Budget Workspace · EUR
-              </p>
-              <h1 className="mt-3 font-serif text-3xl font-bold tracking-tight text-[#18181B] sm:text-5xl">
-                Study in Italy Budget &amp; Cost Calculator
-              </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#57534E]">
-                Estimate your own recurring annual costs and one-time initial expenses using transparent, user-entered assumptions. This tool separates actual spending from refundable deposits, optional hypothetical DSU scholarship scenarios, and the official MAECI visa financial-means proof requirement.
-              </p>
-              <p className="mt-2 text-xs text-[#57534E]">
-                Calculations run entirely in your browser and are planning estimates—not official tuition assessments, city cost guarantees, or visa approvals.
-              </p>
-            </div>
+    <div className="pb-16">
+      <PageVideoHero routePath="/cost-calculator" headingAs="h1" compact />
 
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-2xl border border-[#E6DFD3] bg-white shadow-sm">
-                <img
-                  src={EDITORIAL_IMAGES.applicationDeadlines.src}
-                  srcSet={EDITORIAL_IMAGES.applicationDeadlines.srcSet}
-                  sizes="(min-width: 1024px) 440px, 100vw"
-                  width={EDITORIAL_IMAGES.applicationDeadlines.width}
-                  height={EDITORIAL_IMAGES.applicationDeadlines.height}
-                  alt={EDITORIAL_IMAGES.applicationDeadlines.alt}
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-          {/* LEFT COLUMN: Inputs */}
-          <div className="space-y-6 lg:col-span-7">
-            {/* 2. Study Destination */}
-            <section className="rounded-2xl border border-[#E6DFD3] bg-white p-5 sm:p-6 shadow-sm space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0EAE0] pb-3">
-                <h2 className="font-serif text-xl font-bold text-[#18181B] flex items-center gap-2">
-                  <Building2 className="h-5 w-5 text-[#B4532A]" />
-                  1. Study Destination
-                </h2>
-                <button
-                  type="button"
-                  onClick={resetAll}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6DFD3] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#18181B] hover:border-[#B4532A]/40 transition-colors motion-reduce:transition-none"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reset inputs
-                </button>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="university-select"
-                  className="block text-xs font-semibold text-[#18181B] mb-1.5"
-                >
-                  Italian public university ({universities.length} in directory)
-                </label>
-                <select
-                  id="university-select"
-                  value={selectedSlug}
-                  onChange={(e) => handleUniversityChange(e.target.value)}
-                  className="w-full rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] px-3.5 py-2.5 text-sm font-medium text-[#18181B] focus:border-[#B4532A] focus:outline-none"
-                >
-                  {universities.map((u) => (
-                    <option key={u.slug} value={u.slug}>
-                      {u.name} — {u.city}, {u.region}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] p-3.5 text-xs space-y-1.5 text-[#57534E]">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    <strong className="text-[#18181B]">Location:</strong> {selectedUniversity.city},{" "}
-                    {selectedUniversity.region}
-                  </span>
-                  <Link
-                    to="/universities/$slug"
-                    params={{ slug: selectedUniversity.slug }}
-                    className="inline-flex items-center gap-1 font-semibold text-[#B4532A] hover:underline"
+      <div className="mx-auto w-full max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-10">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+          {/* Inputs */}
+          <div className="space-y-5 lg:col-span-7">
+            <Step index="01" title="University and programme length">
+              <div className="space-y-5">
+                <div>
+                  <label htmlFor="university-select" className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
+                    Italian public university
+                  </label>
+                  <select
+                    id="university-select"
+                    value={selectedSlug}
+                    onChange={(e) => handleUniversityChange(e.target.value)}
+                    className={`${controlClass} px-3.5`}
                   >
-                    University dossier <ArrowRight className="h-3 w-3" />
-                  </Link>
+                    {universities.map((u) => (
+                      <option key={u.slug} value={u.slug}>
+                        {u.name} — {u.city}
+                      </option>
+                    ))}
+                  </select>
+                  <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs text-[var(--muted-foreground)]">Location</dt>
+                      <dd className="font-medium text-[var(--foreground)]">
+                        {selectedUniversity.city}, {selectedUniversity.region}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[var(--muted-foreground)]">Application fee in our directory</dt>
+                      <dd className="font-medium text-[var(--foreground)]">
+                        {selectedUniversity.parsedApplicationFeeEur !== null
+                          ? formatEur(selectedUniversity.parsedApplicationFeeEur)
+                          : selectedUniversity.rawFeeText}
+                      </dd>
+                    </div>
+                    {selectedUniversity.dsuAgencies.length > 0 && (
+                      <div>
+                        <dt className="text-xs text-[var(--muted-foreground)]">Regional DSU agency</dt>
+                        <dd className="font-medium text-[var(--foreground)]">{selectedUniversity.dsuAgencies.join(", ")}</dd>
+                      </div>
+                    )}
+                    <div className="flex items-end">
+                      <Link
+                        to="/universities/$slug"
+                        params={{ slug: selectedUniversity.slug }}
+                        className={`${linkClass} min-h-11 text-sm`}
+                      >
+                        University page <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </dl>
                 </div>
-                <p>
-                  <strong className="text-[#18181B]">Directory application fee text:</strong>{" "}
-                  {selectedUniversity.rawFeeText}
-                  {selectedUniversity.parsedApplicationFeeEur === null &&
-                    " (not auto-filled—enter your programme's fee below after checking the official call)"}
-                </p>
-                {selectedUniversity.dsuAgencies.length > 0 && (
-                  <p>
-                    <strong className="text-[#18181B]">Regional DSU agency:</strong>{" "}
-                    {selectedUniversity.dsuAgencies.join(", ")}
+
+                <fieldset>
+                  <legend className="mb-1.5 text-sm font-semibold text-[var(--foreground)]">Programme length</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {PROGRAMME_LENGTH_OPTIONS.map((n) => {
+                      const active = years === n;
+                      return (
+                        <label
+                          key={n}
+                          className={`relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--focus-ring)] ${
+                            active
+                              ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
+                              : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--primary-text)]"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="programme-length"
+                            value={n}
+                            checked={active}
+                            onChange={() => setYears(n)}
+                            className="sr-only"
+                          />
+                          {n} {n === 1 ? "year" : "years"}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1.5 text-xs text-[var(--muted-foreground)]">
+                    Bachelor&apos;s usually 3 years, Master&apos;s 2, single-cycle degrees 5–6.
                   </p>
-                )}
+                </fieldset>
               </div>
-            </section>
+            </Step>
 
-            {/* 3. Your Costs (Recurring Annual & Monthly) */}
-            <section className="rounded-2xl border border-[#E6DFD3] bg-white p-5 sm:p-6 shadow-sm space-y-4">
-              <div className="border-b border-[#F0EAE0] pb-3">
-                <h2 className="font-serif text-xl font-bold text-[#18181B]">
-                  2. Recurring Annual &amp; Monthly Costs
-                </h2>
-                <p className="mt-1 text-xs text-[#57534E]">
-                  Enter your own verified tuition, housing, and living assumptions. Tuition varies by university, programme, and ISEE bracket; city-life profiles do not publish verified rent benchmarks.
-                </p>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <NumericField
-                  id="annual-tuition"
-                  label="Tuition fees"
-                  periodLabel="Per year"
-                  value={recurring.annualTuitionEur}
-                  onChange={(v) => setRecurring((p) => ({ ...p, annualTuitionEur: v }))}
-                  hint="Check official university tuition & ISEE rules"
-                />
-                <NumericField
+            <Step
+              index="02"
+              title="Yearly fees"
+              description="Tuition depends on your university, programme and ISEE bracket; check the official fee rules."
+            >
+              <div className="grid gap-5 sm:grid-cols-2">
+                <MoneyField id="annual-tuition" label="Tuition" period="Per year" value={recurring.annualTuitionEur} onChange={setRec("annualTuitionEur")} />
+                <MoneyField
                   id="annual-regional-fees"
-                  label="Regional tax & stamp duty"
-                  periodLabel="Per year"
+                  label="Regional tax and stamp duty"
+                  period="Per year"
                   value={recurring.annualRegionalAndAdminFeesEur}
-                  onChange={(v) => setRecurring((p) => ({ ...p, annualRegionalAndAdminFeesEur: v }))}
-                  hint="University/regional administrative fees if applicable"
+                  onChange={setRec("annualRegionalAndAdminFeesEur")}
                 />
-                <NumericField
+                <MoneyField
                   id="annual-health-insurance"
                   label="Health insurance / SSN"
-                  periodLabel="Per year"
+                  period="Per year"
                   value={recurring.annualHealthInsuranceEur}
-                  onChange={(v) => setRecurring((p) => ({ ...p, annualHealthInsuranceEur: v }))}
+                  onChange={setRec("annualHealthInsuranceEur")}
                 />
-                <NumericField
+              </div>
+            </Step>
+
+            <Step
+              index="03"
+              title="Monthly living costs"
+              description="Use quotes or listings for your city. We multiply these by 12; there are no built-in city averages."
+            >
+              <div className="grid gap-5 sm:grid-cols-2">
+                <MoneyField
                   id="monthly-rent"
-                  label="Accommodation & utilities"
-                  periodLabel="Per month × 12"
+                  label="Rent and utilities"
+                  period="Per month"
+                  monthly
                   value={recurring.monthlyRentAndUtilitiesEur}
-                  onChange={(v) => setRecurring((p) => ({ ...p, monthlyRentAndUtilitiesEur: v }))}
-                  hint="Do not include refundable deposit here"
+                  onChange={setRec("monthlyRentAndUtilitiesEur")}
+                  hint="Leave the deposit for step 04."
                 />
-                <NumericField
-                  id="monthly-food"
-                  label="Food & groceries"
-                  periodLabel="Per month × 12"
-                  value={recurring.monthlyFoodEur}
-                  onChange={(v) => setRecurring((p) => ({ ...p, monthlyFoodEur: v }))}
-                />
-                <NumericField
+                <MoneyField id="monthly-food" label="Food and groceries" period="Per month" monthly value={recurring.monthlyFoodEur} onChange={setRec("monthlyFoodEur")} />
+                <MoneyField
                   id="monthly-transit"
-                  label="Local public transport"
-                  periodLabel="Per month × 12"
+                  label="Local transport"
+                  period="Per month"
+                  monthly
                   value={recurring.monthlyLocalTransitEur}
-                  onChange={(v) => setRecurring((p) => ({ ...p, monthlyLocalTransitEur: v }))}
+                  onChange={setRec("monthlyLocalTransitEur")}
                 />
-                <NumericField
+                <MoneyField
                   id="monthly-misc"
-                  label="SIM, internet & essentials"
-                  periodLabel="Per month × 12"
+                  label="Phone, internet and essentials"
+                  period="Per month"
+                  monthly
                   value={recurring.monthlyCommunicationAndMiscEur}
-                  onChange={(v) => setRecurring((p) => ({ ...p, monthlyCommunicationAndMiscEur: v }))}
+                  onChange={setRec("monthlyCommunicationAndMiscEur")}
                 />
               </div>
-            </section>
+            </Step>
 
-            {/* 4. Initial Expenses (One-Time & Refundable Deposit) */}
-            <section className="rounded-2xl border border-[#E6DFD3] bg-white p-5 sm:p-6 shadow-sm space-y-4">
-              <div className="border-b border-[#F0EAE0] pb-3">
-                <h2 className="font-serif text-xl font-bold text-[#18181B]">
-                  3. One-Time &amp; Initial Cash Expenses
-                </h2>
-                <p className="mt-1 text-xs text-[#57534E]">
-                  Pre-departure and arrival expenses occur once and are never multiplied by 12. Refundable housing deposits are tracked separately from permanent costs.
-                </p>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <NumericField
+            <Step index="04" title="Before you arrive" description="Paid once. The refundable deposit is shown apart because you should get it back.">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <MoneyField
                   id="initial-app-fee"
-                  label="University application fee"
-                  periodLabel="One-time"
+                  label="Application fee"
+                  period="Once"
                   value={initial.applicationFeeEur}
-                  onChange={(v) => setInitial((p) => ({ ...p, applicationFeeEur: v }))}
+                  onChange={setIni("applicationFeeEur")}
                   hint={
                     selectedUniversity.parsedApplicationFeeEur !== null
-                      ? `Pre-filled from directory (${selectedUniversity.rawFeeText})`
-                      : "Enter fee from official university call"
+                      ? "Pre-filled from our directory; check the official call."
+                      : "Not in our directory: enter the fee from the official call."
                   }
                 />
-                <NumericField
-                  id="initial-visa-vfs"
-                  label="Visa & VFS service fees"
-                  periodLabel="One-time"
-                  value={initial.visaAndVfsFeesEur}
-                  onChange={(v) => setInitial((p) => ({ ...p, visaAndVfsFeesEur: v }))}
-                />
-                <NumericField
+                <MoneyField id="initial-visa-vfs" label="Visa and VFS fees" period="Once" value={initial.visaAndVfsFeesEur} onChange={setIni("visaAndVfsFeesEur")} />
+                <MoneyField
                   id="initial-permit"
-                  label="Residence permit (Permesso)"
-                  periodLabel="One-time"
+                  label="Residence permit (permesso)"
+                  period="Once"
                   value={initial.residencePermitCostsEur}
-                  onChange={(v) => setInitial((p) => ({ ...p, residencePermitCostsEur: v }))}
+                  onChange={setIni("residencePermitCostsEur")}
                 />
-                <NumericField
-                  id="initial-travel"
-                  label="Initial travel / flight"
-                  periodLabel="One-time"
-                  value={initial.initialTravelEur}
-                  onChange={(v) => setInitial((p) => ({ ...p, initialTravelEur: v }))}
-                />
-                <NumericField
+                <MoneyField id="initial-travel" label="Flight to Italy" period="Once" value={initial.initialTravelEur} onChange={setIni("initialTravelEur")} />
+                <MoneyField
                   id="initial-other"
-                  label="Translations, attestations & setup"
-                  periodLabel="One-time"
+                  label="Translations, attestations, setup"
+                  period="Once"
                   value={initial.otherInitialSetupEur}
-                  onChange={(v) => setInitial((p) => ({ ...p, otherInitialSetupEur: v }))}
+                  onChange={setIni("otherInitialSetupEur")}
                 />
-                <NumericField
+                <MoneyField
                   id="initial-deposit"
-                  label="Refundable housing deposit"
-                  periodLabel="Refundable"
+                  label="Housing deposit"
+                  period="Refundable"
                   value={initial.refundableHousingDepositEur}
-                  onChange={(v) => setInitial((p) => ({ ...p, refundableHousingDepositEur: v }))}
-                  hint="Tracked separately from annual rent & permanent expenses"
+                  onChange={setIni("refundableHousingDepositEur")}
                 />
               </div>
 
-              <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] p-3.5 space-y-3">
-                <label className="flex items-start gap-2.5 text-xs font-semibold text-[#18181B] cursor-pointer">
+              <div className="mt-5 rounded-xl bg-[var(--surface-subtle)] p-4">
+                <label className="flex cursor-pointer items-start gap-3 text-sm font-semibold text-[var(--foreground)]">
                   <input
                     type="checkbox"
                     checked={initial.requiresCimea}
-                    onChange={(e) =>
-                      setInitial((p) => ({ ...p, requiresCimea: e.target.checked }))
-                    }
-                    className="mt-0.5 h-4 w-4 rounded border-[#B4532A] text-[#B4532A] focus:ring-[#B4532A]"
+                    onChange={(e) => setInitial((p) => ({ ...p, requiresCimea: e.target.checked }))}
+                    className={`mt-0.5 h-5 w-5 shrink-0 accent-[var(--primary)] ${focusRing}`}
                   />
                   <span>
-                    My target university requires CIMEA DiploMe (not every applicant needs CIMEA—some accept DOV)
+                    My university asks for CIMEA DiploMe
+                    <span className="block text-xs font-normal text-[var(--muted-foreground)]">
+                      Not every applicant needs it; some universities accept a DOV instead.
+                    </span>
                   </span>
                 </label>
 
                 {initial.requiresCimea && (
-                  <div className="space-y-2.5">
-                    <NumericField
+                  <div className="mt-4 space-y-3">
+                    <MoneyField
                       id="initial-cimea-fee"
                       label="CIMEA service fee"
-                      periodLabel="One-time"
+                      period="Once"
                       value={initial.cimeaFeeEur}
-                      onChange={(v) => setInitial((p) => ({ ...p, cimeaFeeEur: v }))}
-                      hint="ARDI Verification (€150) and Comparability & Verification (€300) are separate services, not cumulative."
+                      onChange={setIni("cimeaFeeEur")}
+                      hint="The two services are alternatives, not added together."
                     />
-                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setInitial((p) => ({
-                            ...p,
-                            cimeaFeeEur: CIMEA_DIPLOME_REFERENCE.ardiVerificationEur,
-                          }))
-                        }
-                        className="rounded-lg border border-[#E6DFD3] bg-white px-2.5 py-1 font-semibold text-[#18181B] hover:border-[#B4532A]/40"
-                      >
-                        ARDI Verification ({formatEur(CIMEA_DIPLOME_REFERENCE.ardiVerificationEur)})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setInitial((p) => ({
-                            ...p,
-                            cimeaFeeEur: CIMEA_DIPLOME_REFERENCE.comparabilityAndVerificationEur,
-                          }))
-                        }
-                        className="rounded-lg border border-[#E6DFD3] bg-white px-2.5 py-1 font-semibold text-[#18181B] hover:border-[#B4532A]/40"
-                      >
-                        Comparability &amp; Verification ({formatEur(CIMEA_DIPLOME_REFERENCE.comparabilityAndVerificationEur)})
-                      </button>
-                      <a
-                        href={CIMEA_DIPLOME_REFERENCE.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-[#B4532A] hover:underline"
-                      >
-                        CIMEA DiploMe services <ExternalLink className="h-3 w-3" />
+                    <div className="flex flex-wrap items-center gap-2">
+                      {[
+                        { label: "ARDI Verification", value: CIMEA_DIPLOME_REFERENCE.ardiVerificationEur },
+                        { label: "Comparability & Verification", value: CIMEA_DIPLOME_REFERENCE.comparabilityAndVerificationEur },
+                      ].map((opt) => (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          aria-pressed={initial.cimeaFeeEur === opt.value}
+                          onClick={() => setInitial((p) => ({ ...p, cimeaFeeEur: opt.value }))}
+                          className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors ${focusRing} ${
+                            initial.cimeaFeeEur === opt.value
+                              ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
+                              : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--primary-text)]"
+                          }`}
+                        >
+                          {opt.label} · {formatEur(opt.value)}
+                        </button>
+                      ))}
+                      <a href={CIMEA_DIPLOME_REFERENCE.sourceUrl} target="_blank" rel="noopener noreferrer" className={`${linkClass} min-h-11 text-sm`}>
+                        CIMEA prices <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                        <span className="sr-only">(opens in a new tab)</span>
                       </a>
                     </div>
                   </div>
                 )}
               </div>
-            </section>
+            </Step>
+
+            <Step
+              index="05"
+              title="Scholarship (optional)"
+              description="DSU grants are never subtracted automatically: they depend on your region's call, ranking and ISEE."
+            >
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="dsu-scenario-select" className="mb-1.5 block text-sm font-semibold text-[var(--foreground)]">
+                    DSU category, for reference
+                  </label>
+                  <select
+                    id="dsu-scenario-select"
+                    value={dsuScenario}
+                    onChange={(e) => setDsuScenario(e.target.value as DsuScenarioMode)}
+                    className={`${controlClass} px-3.5`}
+                  >
+                    <option value="none">None selected</option>
+                    <option value="fuori_sede">Out-of-town (fuori sede)</option>
+                    <option value="pendolare">Commuter (pendolare)</option>
+                    <option value="in_sede">In-town (in sede)</option>
+                  </select>
+                  <p className="mt-1.5 text-xs text-[var(--muted-foreground)]">Shows the national minimum; your estimate does not change.</p>
+                </div>
+                <MoneyField
+                  id="confirmed-monetary-award"
+                  label="Confirmed grant"
+                  period="Per year"
+                  value={confirmedMonetaryAwardEur}
+                  onChange={setConfirmedMonetaryAwardEur}
+                  hint="Only an amount an agency has confirmed to you."
+                />
+              </div>
+            </Step>
+
+            {/* Phones: live total while filling in the form. Sits above the bottom nav and chat button. */}
+            <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mr-14 lg:hidden">
+              <a
+                href="#estimate"
+                className={`flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 shadow-soft ${focusRing}`}
+              >
+                <span className="min-w-0">
+                  <span className="block text-xs text-[var(--muted-foreground)]">Estimated per year</span>
+                  <span className="block font-display text-lg font-extrabold tabular-nums text-[var(--foreground)]" data-testid="sticky-annual-total">
+                    {formatEur(annual)}
+                  </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-[var(--primary-text)]">
+                  Breakdown <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </span>
+              </a>
+            </div>
           </div>
 
-          {/* RIGHT COLUMN: Separated Outputs */}
-          <div className="space-y-6 lg:col-span-5 lg:sticky lg:top-24">
-            {/* 5. Estimated Budget */}
-            <section className="rounded-2xl border border-[#E6DFD3] bg-white p-5 sm:p-6 shadow-sm space-y-5">
-              <div className="border-b border-[#F0EAE0] pb-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#B4532A] flex items-center gap-1.5">
-                  <Calculator className="h-3.5 w-3.5" />
-                  Estimated Budget (User Assumptions)
-                </p>
-                <h2 className="mt-1 font-serif text-2xl font-bold text-[#18181B]">
-                  Separated Cost Summary
+          {/* Results */}
+          <aside aria-labelledby="estimate-title" className="space-y-5 lg:sticky lg:top-24 lg:col-span-5">
+            <section id="estimate" className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-soft sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <h2 id="estimate-title" className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary-text)]">
+                  Your estimate
                 </h2>
-              </div>
-
-              <div className="space-y-3 text-sm">
-                <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] p-4">
-                  <p className="text-xs font-semibold text-[#57534E]">
-                    1. Estimated recurring annual expenditure
-                  </p>
-                  <p
-                    data-testid="recurring-annual-total"
-                    className="mt-1 font-serif text-3xl font-bold text-[#18181B]"
-                  >
-                    {formatEur(breakdown.estimatedRecurringAnnualExpenditureEur)}
-                  </p>
-                  <p className="mt-1 text-xs text-[#57534E]">
-                    Monthly living × 12 ({formatEur(breakdown.recurringAnnualLivingEur)}) + annual fees &amp; insurance ({formatEur(breakdown.recurringAnnualFeesEur)})
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] p-4">
-                  <p className="text-xs font-semibold text-[#57534E]">
-                    2. Estimated monthly equivalent (recurring ÷ 12)
-                  </p>
-                  <p
-                    data-testid="monthly-equivalent-total"
-                    className="mt-1 font-serif text-2xl font-bold text-[#18181B]"
-                  >
-                    {formatEur(breakdown.estimatedMonthlyEquivalentEur)} / month
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] p-4">
-                  <p className="text-xs font-semibold text-[#57534E]">
-                    3. One-time setup expenses &amp; refundable housing deposit
-                  </p>
-                  <p
-                    data-testid="initial-cash-total"
-                    className="mt-1 font-serif text-2xl font-bold text-[#18181B]"
-                  >
-                    {formatEur(breakdown.estimatedInitialCashRequirementEur)}
-                  </p>
-                  <p className="mt-1 text-xs text-[#57534E]">
-                    One-time setup expenses: <strong>{formatEur(breakdown.oneTimeSetupExpensesEur)}</strong> · Refundable housing deposit: <strong>{formatEur(breakdown.refundableDepositEur)}</strong>
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#57534E]">
-                    Excludes your first month&apos;s recurring rent &amp; living costs ({formatEur(breakdown.recurringMonthlyLivingEur)}/mo), which are tracked in recurring expenditure above.
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            {/* 6. Scholarship Information (Optional Hypothetical Scenario) */}
-            <section className="rounded-2xl border border-[#E6DFD3] bg-white p-5 sm:p-6 shadow-sm space-y-4">
-              <div className="flex items-start gap-2.5">
-                <Coins className="mt-0.5 h-5 w-5 shrink-0 text-[#B4532A]" />
-                <div>
-                  <h2 className="font-serif text-lg font-bold text-[#18181B]">
-                    DSU Scholarship Reference (Not Guaranteed Income)
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
-                    {MUR_DSU_REFERENCE_MINIMUMS.decree} (AY {MUR_DSU_REFERENCE_MINIMUMS.academicYear}) national reference minimums: Fuori sede{" "}
-                    <strong>{formatEur(MUR_DSU_REFERENCE_MINIMUMS.fuori_sede)}</strong>, Pendolare{" "}
-                    <strong>{formatEur(MUR_DSU_REFERENCE_MINIMUMS.pendolare)}</strong>, In sede{" "}
-                    <strong>{formatEur(MUR_DSU_REFERENCE_MINIMUMS.in_sede)}</strong>. Actual awards depend on regional calls, ranking, ISEE, accommodation, and meal deductions—never subtracted automatically.
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="dsu-scenario-select"
-                  className="block text-xs font-semibold text-[#18181B] mb-1.5"
+                <button
+                  type="button"
+                  onClick={resetAll}
+                  className={`-mr-2 -mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-subtle)] ${focusRing}`}
                 >
-                  MUR DSU category reference (does not reduce expenditure)
-                </label>
-                <select
-                  id="dsu-scenario-select"
-                  value={dsuScenario}
-                  onChange={(e) => setDsuScenario(e.target.value as DsuScenarioMode)}
-                  className="w-full rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] px-3 py-2 text-xs font-semibold text-[#18181B] focus:border-[#B4532A] focus:outline-none"
-                >
-                  <option value="none">None selected</option>
-                  <option value="fuori_sede">Fuori sede reference ({formatEur(MUR_DSU_REFERENCE_MINIMUMS.fuori_sede)}/yr)</option>
-                  <option value="pendolare">Pendolare reference ({formatEur(MUR_DSU_REFERENCE_MINIMUMS.pendolare)}/yr)</option>
-                  <option value="in_sede">In sede reference ({formatEur(MUR_DSU_REFERENCE_MINIMUMS.in_sede)}/yr)</option>
-                </select>
+                  <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                  Start over
+                </button>
               </div>
+
+              <div aria-live="polite">
+                <p className="mt-2 font-display text-4xl font-extrabold tabular-nums leading-none tracking-[-0.02em] text-[var(--foreground)] sm:text-5xl" data-testid="recurring-annual-total">
+                  {formatEur(annual)}
+                </p>
+                <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+                  per year, about{" "}
+                  <span className="font-semibold text-[var(--foreground)]" data-testid="monthly-equivalent-total">
+                    {formatEur(breakdown.estimatedMonthlyEquivalentEur)}
+                  </span>{" "}
+                  a month
+                </p>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
+                An estimate from the amounts you enter, not a quote or a guaranteed cost.
+              </p>
+
+              {hasRecurring ? (
+                <>
+                  <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-[var(--surface-subtle)]" aria-hidden="true">
+                    <div className="bg-[var(--primary)]" style={{ width: `${feesShare}%` }} />
+                    <div className="bg-[var(--foreground)]" style={{ width: `${100 - feesShare}%` }} />
+                  </div>
+                  <dl className="mt-4">
+                    <ResultRow
+                      dot="bg-[var(--primary)]"
+                      label="Fees and insurance"
+                      value={formatEur(breakdown.recurringAnnualFeesEur)}
+                      note="Tuition, regional tax, health insurance"
+                    />
+                    <ResultRow
+                      dot="bg-[var(--foreground)]"
+                      label="Living costs"
+                      value={formatEur(breakdown.recurringAnnualLivingEur)}
+                      note={`${formatEur(breakdown.recurringMonthlyLivingEur)} a month × 12`}
+                    />
+                  </dl>
+                </>
+              ) : (
+                <p className="mt-5 rounded-xl bg-[var(--surface-subtle)] p-4 text-sm text-[var(--muted-foreground)]" data-testid="estimate-empty">
+                  {hasAnything ? "Add yearly fees or monthly costs to see your yearly estimate." : "Enter your fees and monthly costs to see your estimate."}
+                </p>
+              )}
+
+              <dl className="mt-2">
+                <ResultRow
+                  label="Before you arrive"
+                  value={formatEur(breakdown.estimatedInitialCashRequirementEur)}
+                  testId="initial-cash-total"
+                  note={
+                    <>
+                      {formatEur(breakdown.oneTimeSetupExpensesEur)} one-time costs + {formatEur(breakdown.refundableDepositEur)} refundable deposit.
+                      Your first month&apos;s rent is in the yearly figure.
+                    </>
+                  }
+                />
+                <ResultRow
+                  label={`Whole programme, ${programme.years} ${programme.years === 1 ? "year" : "years"}`}
+                  value={formatEur(programme.programmeTotalEur)}
+                  testId="programme-total"
+                  note={`Yearly estimate × ${programme.years} + one-time costs. Assumes costs stay the same each year; deposit not included.`}
+                />
+              </dl>
 
               {breakdown.selectedMurReferenceEur !== null && (
-                <div
-                  data-testid="mur-reference-card"
-                  className="rounded-xl border border-[#E6DFD3] bg-[#FAF7F2] p-3.5 text-xs space-y-1 text-[#18181B]"
-                >
-                  <p className="font-semibold text-[#B4532A]">
-                    {MUR_DSU_REFERENCE_MINIMUMS.decree} (AY {MUR_DSU_REFERENCE_MINIMUMS.academicYear}) reference minimum:{" "}
-                    <strong>{formatEur(breakdown.selectedMurReferenceEur)} / year</strong>
+                <div data-testid="mur-reference-card" className="mt-3 rounded-xl bg-[var(--surface-subtle)] p-4 text-sm">
+                  <p className="font-semibold text-[var(--foreground)]">
+                    DSU national minimum: {formatEur(breakdown.selectedMurReferenceEur)} a year
                   </p>
-                  <p className="text-[11px] text-[#57534E]">
-                    National reference minimum only—actual cash and in-kind accommodation/meal benefits depend on your regional DSU call and eligibility. Your expenditure estimate above is unchanged.
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">
+                    {MUR_DSU_REFERENCE_MINIMUMS.decree}, AY {MUR_DSU_REFERENCE_MINIMUMS.academicYear}. A reference only: your region&apos;s call decides the amount, and housing or meals can be deducted. Your estimate is unchanged.
                   </p>
                 </div>
               )}
-
-              <NumericField
-                id="confirmed-monetary-award"
-                label="Optional confirmed monetary award (illustrative cash flow)"
-                periodLabel="Per year"
-                value={confirmedMonetaryAwardEur}
-                onChange={setConfirmedMonetaryAwardEur}
-                hint="Defaults to €0. Only enter an officially confirmed monetary grant."
-              />
 
               {breakdown.illustrativeCashFlowAfterConfirmedAwardEur !== null && (
                 <div
                   data-testid="confirmed-award-cashflow-box"
-                  className="rounded-xl border border-[#065F46]/25 bg-[#065F46]/5 p-3.5 text-xs space-y-1 text-[#18181B]"
+                  className="mt-3 rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 text-sm"
                 >
-                  <p className="font-semibold text-[#065F46]">
-                    Illustrative recurring balance after confirmed award ({formatEur(breakdown.confirmedMonetaryAwardEur)}/yr):{" "}
-                    <strong>{formatEur(breakdown.illustrativeCashFlowAfterConfirmedAwardEur)} / year</strong>
+                  <p className="font-semibold text-[var(--status-success-fg)]">
+                    After your confirmed grant: {formatEur(breakdown.illustrativeCashFlowAfterConfirmedAwardEur)} a year
                   </p>
-                  <p className="text-[11px] text-[#57534E]">
-                    Illustrative cash-flow only; does not change your estimated recurring expenditure ({formatEur(breakdown.estimatedRecurringAnnualExpenditureEur)}).
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--foreground)]">
+                    {formatEur(annual)} estimate − {formatEur(breakdown.confirmedMonetaryAwardEur)} grant. Illustrative only; the estimate above does not change.
                   </p>
                 </div>
               )}
             </section>
 
-            {/* 7. Visa Financial Means Reference */}
-            <section className="rounded-2xl border border-[#B4532A]/30 bg-[#F4EFE6] p-5 sm:p-6 space-y-3">
-              <div className="flex items-start gap-2.5">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#B4532A]" />
+            <section aria-labelledby="visa-means-title" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <ShieldCheck aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--primary-text)]" />
                 <div>
-                  <h2 className="font-serif text-lg font-bold text-[#18181B]">
-                    Visa Financial Means Reference (Separate Proof)
+                  <h2 id="visa-means-title" className="text-sm font-bold text-[var(--foreground)]">
+                    Visa proof of funds, not a cost
                   </h2>
-                  <p className="mt-1 font-serif text-2xl font-bold text-[#B4532A]" data-testid="visa-proof-reference">
-                    {formatEur(breakdown.visaFinancialMeansReferenceEur)} / year
+                  <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-[var(--foreground)]" data-testid="visa-proof-reference">
+                    {formatEur(breakdown.visaFinancialMeansReferenceEur)} <span className="text-base font-bold text-[var(--muted-foreground)]">a year</span>
                   </p>
                 </div>
               </div>
-              <p className="text-xs leading-relaxed text-[#44403C]">
-                Official MAECI guidance for <strong>{MAECI_VISA_FINANCIAL_REFERENCE.academicYears}</strong> ({MAECI_VISA_FINANCIAL_REFERENCE.visaCategory}). {MAECI_VISA_FINANCIAL_REFERENCE.multiYearRule} This is a financial-means proof threshold—<strong>not</strong> an extra expense added to your budget and <strong>not</strong> a guarantee of visa approval.
+              <p className="mt-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
+                MAECI guidance for {MAECI_VISA_FINANCIAL_REFERENCE.academicYears} ({MAECI_VISA_FINANCIAL_REFERENCE.visaCategory}).{" "}
+                {MAECI_VISA_FINANCIAL_REFERENCE.multiYearRule} You show this money for the visa; it is not added to your budget and does not guarantee approval.
               </p>
-              <ul className="space-y-1 text-xs text-[#44403C] list-disc pl-4">
-                <li>Bangladesh VFS checklist requires applicant and sponsor bank statements covering the previous 12 months.</li>
-                <li>Provide justifiable source of funds and repatriation evidence (e.g., return ticket).</li>
-                <li>A scholarship assignment does not automatically exempt you from proving financial means.</li>
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--muted-foreground)]">
+                <li>VFS Bangladesh asks for applicant and sponsor bank statements for the previous 12 months.</li>
+                <li>Show where the funds come from, and repatriation means such as a return ticket.</li>
+                <li>A scholarship does not automatically exempt you from proving funds.</li>
               </ul>
             </section>
-          </div>
+          </aside>
         </div>
 
-        {/* 8. Sources and Assumptions */}
-        <section className="mt-10 rounded-2xl border border-[#E6DFD3] bg-white p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-2">
-            <Info className="h-4 w-4 text-[#B4532A]" />
-            <h2 className="font-serif text-xl font-bold text-[#18181B]">
-              Sources, Formula &amp; Related Guides
-            </h2>
-          </div>
-          <p className="text-xs leading-relaxed text-[#57534E]">
-            <strong>Formula:</strong> Recurring Annual = (Monthly Living × 12) + Annual Fees &amp; Insurance; Monthly Equivalent = Recurring Annual ÷ 12; Initial Cash = Non-Refundable One-Time Costs + Refundable Housing Deposit. Visa financial-means proof (€10,179.85/yr) and optional DSU reference minimums are never added to expenditure.
+        {/* Sources */}
+        <section aria-labelledby="calc-sources" className="mt-10 border-t border-[var(--border-subtle)] pt-8">
+          <h2 id="calc-sources" className="font-display text-lg font-bold text-[var(--foreground)]">
+            How this is calculated
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--muted-foreground)]">
+            Yearly estimate = monthly living × 12 + yearly fees and insurance. Per month = yearly ÷ 12. Before you arrive =
+            one-time costs + refundable deposit. Whole programme = yearly × years + one-time costs. The visa proof of funds
+            ({formatEur(MAECI_VISA_FINANCIAL_REFERENCE.annualAmountEur)} a year) and DSU references are never added or
+            subtracted. Everything runs in your browser; nothing is saved or sent.
           </p>
-          <div className="flex flex-wrap gap-3 text-xs font-semibold">
-            <a
-              href={MAECI_VISA_FINANCIAL_REFERENCE.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[#B4532A] hover:underline"
-            >
-              MAECI Study in Italy FAQ <ExternalLink className="h-3 w-3" />
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            <a href={MAECI_VISA_FINANCIAL_REFERENCE.sourceUrl} target="_blank" rel="noopener noreferrer" className={`${linkClass} min-h-11`}>
+              MAECI study in Italy FAQ <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
-            <a
-              href={MAECI_VISA_FINANCIAL_REFERENCE.vfsBangladeshUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[#B4532A] hover:underline"
-            >
-              VFS Bangladesh Pre-Enrolment PDF <ExternalLink className="h-3 w-3" />
+            <a href={MAECI_VISA_FINANCIAL_REFERENCE.vfsBangladeshUrl} target="_blank" rel="noopener noreferrer" className={`${linkClass} min-h-11`}>
+              VFS Bangladesh checklist <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
-            <a
-              href={MAECI_VISA_FINANCIAL_REFERENCE.embassyDhakaNoticeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[#B4532A] hover:underline"
-            >
-              Embassy of Italy in Dhaka Notice <ExternalLink className="h-3 w-3" />
+            <a href={MAECI_VISA_FINANCIAL_REFERENCE.embassyDhakaNoticeUrl} target="_blank" rel="noopener noreferrer" className={`${linkClass} min-h-11`}>
+              Embassy of Italy in Dhaka notice <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
-            <Link to="/guides/$slug" params={{ slug: "student-visa" }} className="text-[#18181B] underline hover:text-[#B4532A]">
-              Student Visa Guide
+            <Link to="/guides/$slug" params={{ slug: "student-visa" }} className={`${linkClass} min-h-11`}>
+              Student visa guide
             </Link>
-            <Link to="/guides/$slug" params={{ slug: "scholarship-dsu" }} className="text-[#18181B] underline hover:text-[#B4532A]">
-              DSU Scholarship Guide
+            <Link to="/guides/$slug" params={{ slug: "scholarship-dsu" }} className={`${linkClass} min-h-11`}>
+              DSU scholarship guide
             </Link>
-            <Link to="/guides/$slug" params={{ slug: "accommodation" }} className="text-[#18181B] underline hover:text-[#B4532A]">
-              Accommodation Guide
+            <Link to="/guides/$slug" params={{ slug: "accommodation" }} className={`${linkClass} min-h-11`}>
+              Accommodation guide
             </Link>
-            <Link to="/cities" className="text-[#18181B] underline hover:text-[#B4532A]">
-              Italian Cities
+            <Link to="/cities" className={`${linkClass} min-h-11`}>
+              Italian cities
             </Link>
-            <Link to="/regions" className="text-[#18181B] underline hover:text-[#B4532A]">
-              Italian Regions
+            <Link to="/regions" className={`${linkClass} min-h-11`}>
+              Italian regions
             </Link>
           </div>
         </section>

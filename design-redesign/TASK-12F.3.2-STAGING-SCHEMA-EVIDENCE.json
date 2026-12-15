@@ -1,0 +1,304 @@
+{
+  "target": "ajzjvsdeqhzbrjmlzexm",
+  "columns": [
+    {
+      "column_name": "id",
+      "data_type": "text",
+      "column_default": "(gen_random_uuid())::text",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "event_type",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "student_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "document_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "column_name": "idempotency_key",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "delivery_status",
+      "data_type": "text",
+      "column_default": "'pending'::text",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "attempt_count",
+      "data_type": "integer",
+      "column_default": "0",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "next_retry_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "last_attempt_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "column_name": "provider_message_id",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "column_name": "delivered_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null,
+      "is_nullable": "YES"
+    },
+    {
+      "column_name": "error_code",
+      "data_type": "text",
+      "column_default": null,
+      "is_nullable": "YES"
+    }
+  ],
+  "constraints": [
+    {
+      "conname": "notification_outbox_attempt_count_check",
+      "definition": "CHECK ((attempt_count >= 0))"
+    },
+    {
+      "conname": "notification_outbox_delivery_status_check",
+      "definition": "CHECK ((delivery_status = ANY (ARRAY['pending'::text, 'processing'::text, 'sent'::text, 'failed'::text, 'dead_letter'::text])))"
+    },
+    {
+      "conname": "notification_outbox_document_id_fkey",
+      "definition": "FOREIGN KEY (document_id) REFERENCES student_documents(id) ON DELETE CASCADE"
+    },
+    {
+      "conname": "notification_outbox_event_type_check",
+      "definition": "CHECK ((event_type = 'student_document_uploaded'::text))"
+    },
+    {
+      "conname": "notification_outbox_idempotency_key_key",
+      "definition": "UNIQUE (idempotency_key)"
+    },
+    {
+      "conname": "notification_outbox_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "conname": "notification_outbox_student_id_fkey",
+      "definition": "FOREIGN KEY (student_id) REFERENCES portal_students(id) ON DELETE CASCADE"
+    }
+  ],
+  "indexes": [
+    {
+      "indexname": "notification_outbox_pkey",
+      "indexdef": "CREATE UNIQUE INDEX notification_outbox_pkey ON public.notification_outbox USING btree (id)"
+    },
+    {
+      "indexname": "notification_outbox_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX notification_outbox_idempotency_key_key ON public.notification_outbox USING btree (idempotency_key)"
+    },
+    {
+      "indexname": "idx_notification_outbox_due",
+      "indexdef": "CREATE INDEX idx_notification_outbox_due ON public.notification_outbox USING btree (delivery_status, next_retry_at) WHERE (delivery_status = ANY (ARRAY['pending'::text, 'failed'::text]))"
+    },
+    {
+      "indexname": "idx_notification_outbox_student",
+      "indexdef": "CREATE INDEX idx_notification_outbox_student ON public.notification_outbox USING btree (student_id, created_at DESC)"
+    },
+    {
+      "indexname": "idx_notification_outbox_processing_lease",
+      "indexdef": "CREATE INDEX idx_notification_outbox_processing_lease ON public.notification_outbox USING btree (delivery_status, last_attempt_at) WHERE (delivery_status = 'processing'::text)"
+    }
+  ],
+  "table": [
+    {
+      "relrowsecurity": true,
+      "relforcerowsecurity": false,
+      "owner": "postgres",
+      "relacl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres"
+      ]
+    }
+  ],
+  "policies": [],
+  "functions": [
+    {
+      "proname": "claim_notification_outbox",
+      "definition": "CREATE OR REPLACE FUNCTION public.claim_notification_outbox(p_limit integer DEFAULT 10)\n RETURNS SETOF notification_outbox\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n  RETURN QUERY\n  WITH due AS (\n    SELECT id\n    FROM public.notification_outbox\n    WHERE (\n      delivery_status IN ('pending', 'failed')\n      AND next_retry_at <= pg_catalog.now()\n    )\n    OR (\n      delivery_status = 'processing'\n      AND last_attempt_at <= pg_catalog.now() - interval '5 minutes'\n    )\n    ORDER BY created_at ASC\n    LIMIT GREATEST(1, LEAST(COALESCE(p_limit, 10), 50))\n    FOR UPDATE SKIP LOCKED\n  )\n  UPDATE public.notification_outbox o\n  SET delivery_status = 'processing',\n      attempt_count = o.attempt_count + 1,\n      last_attempt_at = pg_catalog.now()\n  FROM due\n  WHERE o.id = due.id\n  RETURNING o.*;\nEND;\n$function$\n",
+      "owner": "postgres",
+      "proacl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ]
+    },
+    {
+      "proname": "register_student_document_with_outbox",
+      "definition": "CREATE OR REPLACE FUNCTION public.register_student_document_with_outbox(p_student_id text, p_document_category text, p_drive_file_id text, p_original_filename text, p_mime_type text, p_file_size_bytes bigint, p_sha256_checksum text DEFAULT NULL::text, p_idempotency_key text DEFAULT NULL::text)\n RETURNS TABLE(document_id text, outbox_id text, deduplicated boolean)\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_existing_doc_id TEXT;\n  v_existing_outbox_id TEXT;\n  v_doc_id TEXT;\n  v_outbox_id TEXT;\n  v_idem_key TEXT;\nBEGIN\n  IF p_student_id IS NULL OR pg_catalog.btrim(p_student_id) = '' THEN\n    RAISE EXCEPTION 'p_student_id is required';\n  END IF;\n  IF p_document_category NOT IN ('academic', 'identity', 'language', 'visa', 'financial', 'other') THEN\n    RAISE EXCEPTION 'Invalid document_category: %', p_document_category;\n  END IF;\n  IF p_drive_file_id IS NULL OR pg_catalog.btrim(p_drive_file_id) = '' THEN\n    RAISE EXCEPTION 'p_drive_file_id is required';\n  END IF;\n  IF p_original_filename IS NULL OR pg_catalog.btrim(p_original_filename) = '' THEN\n    RAISE EXCEPTION 'p_original_filename is required';\n  END IF;\n  IF p_mime_type IS NULL OR pg_catalog.btrim(p_mime_type) = '' THEN\n    RAISE EXCEPTION 'p_mime_type is required';\n  END IF;\n  IF p_file_size_bytes IS NULL OR p_file_size_bytes <= 0 THEN\n    RAISE EXCEPTION 'p_file_size_bytes must be > 0';\n  END IF;\n  IF NOT EXISTS (SELECT 1 FROM public.portal_students WHERE id = p_student_id AND active = true) THEN\n    RAISE EXCEPTION 'Active student not found for %', p_student_id;\n  END IF;\n\n  v_idem_key := COALESCE(\n    NULLIF(pg_catalog.btrim(p_idempotency_key), ''),\n    'doc-upload:' || p_student_id || ':' || p_drive_file_id\n  );\n\n  SELECT d.id INTO v_existing_doc_id\n  FROM public.student_documents d\n  WHERE d.drive_file_id = p_drive_file_id\n     OR (\n       p_sha256_checksum IS NOT NULL\n       AND d.student_id = p_student_id\n       AND d.document_category = p_document_category\n       AND d.sha256_checksum = p_sha256_checksum\n       AND d.deleted_at IS NULL\n     )\n  LIMIT 1;\n\n  IF v_existing_doc_id IS NOT NULL THEN\n    SELECT o.id INTO v_existing_outbox_id\n    FROM public.notification_outbox o\n    WHERE o.document_id = v_existing_doc_id OR o.idempotency_key = v_idem_key\n    LIMIT 1;\n    RETURN QUERY SELECT v_existing_doc_id, v_existing_outbox_id, true;\n    RETURN;\n  END IF;\n\n  INSERT INTO public.student_documents (\n    student_id, document_category, drive_file_id, original_filename,\n    mime_type, file_size_bytes, sha256_checksum, upload_status, review_status\n  )\n  VALUES (\n    p_student_id, p_document_category, p_drive_file_id, p_original_filename,\n    p_mime_type, p_file_size_bytes, p_sha256_checksum, 'uploaded', 'pending_review'\n  )\n  RETURNING id INTO v_doc_id;\n\n  INSERT INTO public.notification_outbox (\n    event_type, student_id, document_id, idempotency_key, delivery_status\n  )\n  VALUES (\n    'student_document_uploaded', p_student_id, v_doc_id, v_idem_key, 'pending'\n  )\n  ON CONFLICT (idempotency_key) DO NOTHING\n  RETURNING id INTO v_outbox_id;\n\n  IF v_outbox_id IS NULL THEN\n    SELECT o.id INTO v_outbox_id FROM public.notification_outbox o WHERE o.idempotency_key = v_idem_key LIMIT 1;\n  END IF;\n\n  RETURN QUERY SELECT v_doc_id, v_outbox_id, false;\nEND;\n$function$\n",
+      "owner": "postgres",
+      "proacl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ]
+    },
+    {
+      "proname": "requeue_notification_outbox",
+      "definition": "CREATE OR REPLACE FUNCTION public.requeue_notification_outbox(p_outbox_id text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_rows INTEGER := 0;\nBEGIN\n  IF p_outbox_id IS NULL OR pg_catalog.btrim(p_outbox_id) = '' THEN\n    RAISE EXCEPTION 'p_outbox_id is required';\n  END IF;\n\n  UPDATE public.notification_outbox\n  SET delivery_status = 'pending',\n      attempt_count = 0,\n      error_code = NULL,\n      next_retry_at = pg_catalog.now()\n  WHERE id = p_outbox_id\n    AND delivery_status IN ('failed', 'dead_letter');\n\n  GET DIAGNOSTICS v_rows = ROW_COUNT;\n  RETURN v_rows = 1;\nEND;\n$function$\n",
+      "owner": "postgres",
+      "proacl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ]
+    },
+    {
+      "proname": "settle_notification_outbox",
+      "definition": "CREATE OR REPLACE FUNCTION public.settle_notification_outbox(p_outbox_id text, p_status text, p_provider_message_id text DEFAULT NULL::text, p_error_code text DEFAULT NULL::text, p_next_retry_at timestamp with time zone DEFAULT NULL::timestamp with time zone)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_rows INTEGER := 0;\nBEGIN\n  IF p_outbox_id IS NULL OR pg_catalog.btrim(p_outbox_id) = '' THEN\n    RAISE EXCEPTION 'p_outbox_id is required';\n  END IF;\n  IF p_status NOT IN ('sent', 'failed', 'dead_letter') THEN\n    RAISE EXCEPTION 'Invalid outbox settlement status: %', p_status;\n  END IF;\n\n  UPDATE public.notification_outbox\n  SET delivery_status = p_status,\n      provider_message_id = COALESCE(p_provider_message_id, provider_message_id),\n      delivered_at = CASE WHEN p_status = 'sent' THEN pg_catalog.now() ELSE delivered_at END,\n      error_code = p_error_code,\n      next_retry_at = COALESCE(p_next_retry_at, next_retry_at)\n  WHERE id = p_outbox_id\n    AND delivery_status = 'processing';\n\n  GET DIAGNOSTICS v_rows = ROW_COUNT;\n  RETURN v_rows = 1;\nEND;\n$function$\n",
+      "owner": "postgres",
+      "proacl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ]
+    }
+  ],
+  "privileges": [
+    {
+      "r": "anon",
+      "sel": false,
+      "ins": false,
+      "upd": false,
+      "del": false
+    },
+    {
+      "r": "authenticated",
+      "sel": false,
+      "ins": false,
+      "upd": false,
+      "del": false
+    },
+    {
+      "r": "service_role",
+      "sel": true,
+      "ins": true,
+      "upd": true,
+      "del": true
+    }
+  ],
+  "rpcPrivileges": [
+    {
+      "proname": "claim_notification_outbox",
+      "r": "anon",
+      "execute": false
+    },
+    {
+      "proname": "claim_notification_outbox",
+      "r": "authenticated",
+      "execute": false
+    },
+    {
+      "proname": "claim_notification_outbox",
+      "r": "service_role",
+      "execute": true
+    },
+    {
+      "proname": "register_student_document_with_outbox",
+      "r": "anon",
+      "execute": false
+    },
+    {
+      "proname": "register_student_document_with_outbox",
+      "r": "authenticated",
+      "execute": false
+    },
+    {
+      "proname": "register_student_document_with_outbox",
+      "r": "service_role",
+      "execute": true
+    },
+    {
+      "proname": "requeue_notification_outbox",
+      "r": "anon",
+      "execute": false
+    },
+    {
+      "proname": "requeue_notification_outbox",
+      "r": "authenticated",
+      "execute": false
+    },
+    {
+      "proname": "requeue_notification_outbox",
+      "r": "service_role",
+      "execute": true
+    },
+    {
+      "proname": "settle_notification_outbox",
+      "r": "anon",
+      "execute": false
+    },
+    {
+      "proname": "settle_notification_outbox",
+      "r": "authenticated",
+      "execute": false
+    },
+    {
+      "proname": "settle_notification_outbox",
+      "r": "service_role",
+      "execute": true
+    }
+  ],
+  "roles": [
+    {
+      "rolname": "authenticated",
+      "rolbypassrls": false,
+      "rolsuper": false
+    },
+    {
+      "rolname": "anon",
+      "rolbypassrls": false,
+      "rolsuper": false
+    },
+    {
+      "rolname": "service_role",
+      "rolbypassrls": true,
+      "rolsuper": false
+    }
+  ],
+  "history": [
+    {
+      "version": "20261211000001"
+    },
+    {
+      "version": "20261211000002"
+    },
+    {
+      "version": "20261211000003"
+    },
+    {
+      "version": "20261211000004"
+    },
+    {
+      "version": "20261211000005"
+    }
+  ]
+}

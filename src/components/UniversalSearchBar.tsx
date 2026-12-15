@@ -16,6 +16,8 @@ import {
 
 interface UniversalSearchBarProps {
   calls: CallRow[];
+  submitLabel?: string;
+  emptyDestination?: string;
 }
 
 interface SearchHit {
@@ -32,10 +34,13 @@ const QUICK_CHIPS = [
   { label: "DSU Scholarship", query: "DSU" },
   { label: "Padova", query: "Padova" },
   { label: "Visa & IELTS 6.0", query: "Visa" },
-  { label: "Engineering", query: "Engineering" },
 ] as const;
 
-export function UniversalSearchBar({ calls }: UniversalSearchBarProps) {
+export function UniversalSearchBar({
+  calls,
+  submitLabel = "Search",
+  emptyDestination = "/finder",
+}: UniversalSearchBarProps) {
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const navigate = useNavigate();
@@ -50,6 +55,7 @@ export function UniversalSearchBar({ calls }: UniversalSearchBarProps) {
     for (const u of universities) {
       if (
         u.name.toLowerCase().includes(q) ||
+        u.slug.toLowerCase().includes(q) ||
         u.city.toLowerCase().includes(q) ||
         u.region.toLowerCase().includes(q)
       ) {
@@ -137,31 +143,43 @@ export function UniversalSearchBar({ calls }: UniversalSearchBarProps) {
       navigate({ to: first.to as any, params: first.params as any });
     } else if (query.trim()) {
       navigate({ to: "/finder" });
+    } else {
+      navigate({ to: emptyDestination as any });
     }
   };
 
   const kindMeta = {
-    University: { icon: Building2, badge: "bg-amber-50 text-amber-800 border-amber-200" },
-    Programme: { icon: GraduationCap, badge: "bg-orange-50 text-[#D96B27] border-orange-200" },
-    Deadline: { icon: Calendar, badge: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+    University: { icon: Building2, badge: "bg-amber-50 text-amber-900 border-amber-200" },
+    Programme: { icon: GraduationCap, badge: "bg-orange-50 text-orange-900 border-orange-200" },
+    Deadline: { icon: Calendar, badge: "bg-emerald-50 text-emerald-900 border-emerald-200" },
     Guide: { icon: BookOpen, badge: "bg-slate-100 text-slate-800 border-slate-200" },
   };
 
   return (
-    <div className="relative z-30 mx-auto -mt-8 max-w-4xl px-4">
-      <div className="luxury-glass-card rounded-3xl p-3 sm:p-4">
-        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#D96B27]" />
+    <div className="home-search relative z-30 w-full">
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3.5 shadow-soft sm:p-4">
+        <p id="home-search-label" className="mb-2 px-0.5 text-sm font-bold text-[var(--foreground)]">
+          Find a university or programme
+        </p>
+        <form
+          onSubmit={handleSubmit}
+          role="search"
+          aria-label="Search universities, programmes, deadlines, and guides"
+          className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center"
+        >
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--primary)]" />
+            <label htmlFor="universal-search" className="sr-only">University, course, city, deadline, or guide</label>
             <input
+              id="universal-search"
               type="text"
               value={query}
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 180)}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search 47 universities, 720+ English programmes, deadlines, or DSU/visa guides…"
+              placeholder="University, course, or city"
               aria-label="Universal search across universities, programmes, deadlines, and guides"
-              className="w-full rounded-2xl border border-black/10 bg-white/95 pl-11 pr-9 py-3 text-xs sm:text-sm font-medium text-[#111827] placeholder:text-[#4B5563]/75 focus:outline-none focus:ring-2 focus:ring-[#D96B27]/40 transition"
+              className="min-h-12 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-white pl-10 pr-9 py-2.5 text-sm font-medium text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] transition"
             />
             {query && (
               <button
@@ -177,16 +195,16 @@ export function UniversalSearchBar({ calls }: UniversalSearchBarProps) {
 
           <button
             type="submit"
-            className="luxury-primary-cta inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+            className="luxury-primary-cta inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold whitespace-nowrap cursor-pointer"
           >
-            <span>Search Portal</span>
+            <span>{submitLabel}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
 
         {/* Quick discovery chips */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-1">
-          <span className="text-[11px] font-bold text-[#4B5563] mr-1">Popular:</span>
+        <div className="mt-2.5 hidden flex-wrap items-center gap-1.5 px-0.5 sm:flex">
+          <span className="text-[11px] font-semibold text-[var(--muted-foreground)] mr-0.5">Popular:</span>
           {QUICK_CHIPS.map((chip) => (
             <button
               key={chip.label}
@@ -195,7 +213,7 @@ export function UniversalSearchBar({ calls }: UniversalSearchBarProps) {
                 setQuery(chip.query);
                 setFocused(true);
               }}
-              className="rounded-full border border-black/8 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-[#111827] hover:border-[#D96B27]/40 hover:text-[#D96B27] transition cursor-pointer"
+              className="min-h-8 rounded-full border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-[11px] font-semibold text-[var(--foreground)] transition hover:border-[var(--primary)]/50 hover:text-[var(--primary-hover)] cursor-pointer"
             >
               {chip.label}
             </button>
@@ -204,11 +222,11 @@ export function UniversalSearchBar({ calls }: UniversalSearchBarProps) {
 
         {/* Instant Results Dropdown */}
         {focused && query.trim().length >= 2 && (
-          <div className="mt-3 rounded-2xl border border-black/10 bg-white shadow-xl overflow-hidden divide-y divide-black/5">
+          <div className="home-search__results mt-3 overflow-hidden rounded-xl border border-[var(--border)] bg-white shadow-elevated divide-y divide-[var(--border)]">
             {results.length === 0 ? (
-              <div className="p-4 text-center text-xs text-[#4B5563]">
+              <div className="p-4 text-center text-sm text-[var(--muted-foreground)]">
                 No direct match for "{query}".{" "}
-                <Link to="/finder" className="font-bold text-[#D96B27] hover:underline">
+                  <Link to="/finder" className="font-bold text-[var(--primary-hover)] hover:underline">
                   Open AI Course Finder →
                 </Link>
               </div>
@@ -221,15 +239,15 @@ export function UniversalSearchBar({ calls }: UniversalSearchBarProps) {
                     key={hit.id}
                     to={hit.to as any}
                     params={hit.params as any}
-                    className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#FAF9F6] transition-colors"
+                    className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--background)]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAF9F6] border border-black/5 text-[#D96B27]">
                         <Icon className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-bold text-[#111827] truncate">{hit.title}</p>
-                        <p className="text-[11px] text-[#4B5563] truncate">{hit.subtitle}</p>
+                          <p className="truncate text-sm font-bold text-[var(--foreground)]">{hit.title}</p>
+                          <p className="truncate text-xs text-[var(--muted-foreground)]">{hit.subtitle}</p>
                       </div>
                     </div>
                     <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${meta.badge}`}>

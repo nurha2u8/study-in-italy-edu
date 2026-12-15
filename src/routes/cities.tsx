@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { EDITORIAL_IMAGES } from "@/data/editorial-assets";
+import { HeroCard } from "@/components/HeroCard";
+import { routeHeroMedia } from "@/lib/hero-media";
 import { universities } from "@/data/universities";
 import {
   buildCityDirectory,
@@ -221,32 +222,30 @@ function CitiesPage() {
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#18181B] pb-24">
       {/* Editorial Hero */}
-      <section className="border-b border-[#E6DFD3] bg-[#F4EFE6]/70">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B4532A]">
+      <HeroCard tone="sand" media={routeHeroMedia("/cities")} labelledBy="cities-hero-title">
+            <div className="max-w-3xl">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#F7C9A3]">
                 Italian Study Destinations · {allCities.length} Cities
               </p>
-              <h1 className="mt-3 font-serif text-3xl font-bold tracking-tight text-[#18181B] sm:text-5xl">
+              <h1 id="cities-hero-title" className="mt-3 font-serif text-3xl font-bold tracking-tight text-white sm:text-5xl text-balance">
                 Italian University Cities
               </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#57534E]">
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/90">
                 Browse all {allCities.length} Italian cities represented across our {universities.length}-university directory. Official transit, Questura, and Agenzia delle Entrate profiles are currently published for {coveredCount} major cities; remaining cities list their public universities with clear coverage status.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3 text-xs font-semibold">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B] [text-shadow:none]">
                   <MapPin className="h-3.5 w-3.5 text-[#B4532A]" />
                   {allCities.length} university cities
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD3] bg-white px-3.5 py-1.5 text-[#18181B] [text-shadow:none]">
                   <Building2 className="h-3.5 w-3.5 text-[#B4532A]" />
                   {universities.length} public universities
                 </span>
                 <Link
                   to="/regions"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#B4532A]/30 bg-[#B4532A]/10 px-3.5 py-1.5 text-[#B4532A] hover:bg-[#B4532A]/15 transition-colors motion-reduce:transition-none"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-[#B4532A] px-3.5 py-1.5 text-white hover:bg-[#9A4319] transition-colors motion-reduce:transition-none"
                 >
                   Explore {allRegions.length} Italian regions
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -254,22 +253,7 @@ function CitiesPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-2xl border border-[#E6DFD3] bg-white shadow-sm">
-                <img
-                  src={EDITORIAL_IMAGES.studentCityExploration.src}
-                  srcSet={EDITORIAL_IMAGES.studentCityExploration.srcSet}
-                  sizes="(min-width: 1024px) 440px, 100vw"
-                  width={EDITORIAL_IMAGES.studentCityExploration.width}
-                  height={EDITORIAL_IMAGES.studentCityExploration.height}
-                  alt={EDITORIAL_IMAGES.studentCityExploration.alt}
-                  className="aspect-[16/10] w-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      </HeroCard>
 
       {/* Filter Workspace */}
       <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">

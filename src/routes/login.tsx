@@ -1,47 +1,44 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BRAND } from "@/data/brand";
-import {
-  ShieldCheck,
-  Lock,
-  User,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  AlertCircle,
-  CheckCircle2,
-  ExternalLink,
-} from "@/components/Icons";
-import { Ambient3DBackdrop } from "@/components/motion";
+import { AlertCircle, CheckCircle2 } from "@/components/Icons";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Universal Portal Login Gateway – Euro-Bangla Student Helpline" },
-      { name: "description", content: "Secure authenticated portal gateway for Euro-Bangla enrolled students and authorized administration." },
+      { title: "Sign in – Euro-Bangla Student Helpline" },
+      { name: "description", content: "Sign in to the Euro-Bangla student workspace or the staff dashboard." },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: LoginPage,
 });
 
+const PASSWORD_HELP_URL = `${BRAND.whatsappUrl}?text=${encodeURIComponent(
+  "Hi Euro-Bangla, I need help resetting my portal password.",
+)}`;
+const ACCOUNT_HELP_URL = `${BRAND.whatsappUrl}?text=${encodeURIComponent("Hello! I need help signing in to the Euro-Bangla portal.")}`;
+
+const inputCls =
+  "min-h-12 w-full rounded-xl border bg-[var(--background)] px-3.5 text-base text-[var(--foreground)] placeholder:text-[var(--subtle-foreground)]";
+
 function LoginPage() {
   const navigate = useNavigate();
 
-  // Unified Form states
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [honeyBot, setHoneyBot] = useState(""); // Anti-bot honeypot
-
-  // Feedback & security states
+  const [fieldErrors, setFieldErrors] = useState<{ identifier?: string; password?: string }>({});
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
+  const identifierRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
-  // Auto-detect existing active sessions and redirect accordingly
+  // Redirect an active session to its workspace.
   useEffect(() => {
     let active = true;
     fetch("/api/portal/me")
@@ -51,7 +48,7 @@ function LoginPage() {
           setCheckingSession(false);
           return;
         }
-        setSuccessMsg(`Active session found. Redirecting to portal...`);
+        setSuccessMsg("You are already signed in. Opening your workspace…");
         const dest = data.role === "student" ? "/student" : "/admin";
         setTimeout(() => {
           navigate({ to: dest });
@@ -69,42 +66,57 @@ function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 1. Anti-bot honeypot check: automated scrapers populate hidden fields
+    // Automated scrapers fill the hidden field.
     if (honeyBot) {
-      setErrorMsg("Security check failed. Automated bot traffic dropped.");
+      setErrorMsg("We could not process this sign-in. Please try again.");
       return;
     }
 
+    const cleanId = identifier.trim();
+    const nextErrors: { identifier?: string; password?: string } = {};
+    if (!cleanId) nextErrors.identifier = "Enter your portal ID, email or phone number.";
+    if (!password) nextErrors.password = "Enter your password.";
+    setFieldErrors(nextErrors);
     setErrorMsg("");
     setSuccessMsg("");
+    if (nextErrors.identifier || nextErrors.password) {
+      (nextErrors.identifier ? identifierRef : passwordRef).current?.focus();
+      return;
+    }
+
     setLoading(true);
-
     try {
-      const cleanId = identifier.trim();
-
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: cleanId, password }),
       });
 
-      const data = await res.json() as { ok: boolean; role?: string; redirectTo?: string; error?: string };
+      const data = (await res.json()) as { ok: boolean; role?: string; redirectTo?: string; error?: string };
 
       if (res.ok && data.ok) {
-        setSuccessMsg("Authentication verified. Redirecting...");
-        const target = data.redirectTo || (
-          data.role === "student" ? "/student" :
-          data.role === "consultant" ? "/admin" : // Consultants access the admin dashboard for now
-          "/admin"
-        );
+        const target =
+          data.redirectTo ||
+          (data.role === "student" ? "/student" : data.role === "consultant" ? "/admin" : "/admin");
+        setSuccessMsg(target === "/student" ? "Signed in. Opening your student workspace…" : "Signed in. Opening the staff dashboard…");
         setTimeout(() => {
           window.location.href = target;
         }, 400);
       } else {
-        setErrorMsg(data.error || "Access Denied: Invalid Portal ID/Email or password.");
+        // Never keep a password that did not work.
+        setPassword("");
+        setErrorMsg(
+          res.status === 429
+            ? "Too many failed attempts from this connection. Please wait 15 minutes and try again."
+            : res.status === 401
+              ? "The details you entered do not match an active account. Check them and try again."
+              : data.error || "We could not sign you in. Please try again.",
+        );
+        passwordRef.current?.focus();
       }
     } catch {
-      setErrorMsg("Network error. Please check your internet connection and try again.");
+      setPassword("");
+      setErrorMsg("We could not reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -112,180 +124,152 @@ function LoginPage() {
 
   if (checkingSession) {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center">
+      <div className="flex items-center justify-center px-4 py-16" role="status">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs font-semibold text-muted-foreground">Checking portal session...</p>
+          <div aria-hidden="true" className="h-8 w-8 rounded-full border-2 border-[var(--primary)] border-t-transparent motion-safe:animate-spin" />
+          <p className="text-sm font-semibold text-[var(--muted-foreground)]">Checking whether you are signed in…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-[100dvh] flex flex-col items-center justify-center px-4 py-8 sm:px-6 lg:px-8 pb-28 overflow-x-hidden">
-      <Ambient3DBackdrop variant="warm" className="-z-10" />
-      {/* Back to Euro-Bangla Website link */}
-      <div className="w-full max-w-md mb-4 text-left">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors group"
-        >
-          <span className="group-hover:-translate-x-0.5 transition-transform">←</span>
-          <span>Back to Euro-Bangla Website</span>
-        </Link>
-      </div>
+    <div className="mx-auto grid max-w-5xl gap-10 px-4 pb-24 pt-8 sm:px-6 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
+      <section aria-labelledby="signin-heading" className="w-full max-w-md lg:max-w-none">
+        <h2 id="signin-heading" className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)]">
+          Sign in to your account
+        </h2>
+        <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">For students with a portal account and for staff.</p>
 
-      <div className="w-full max-w-md animate-in fade-in-50 zoom-in-95 duration-200">
-        {/* Top Security Branding */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3.5 py-1 text-xs font-bold text-primary shadow-2xs mb-3">
-            <ShieldCheck className="h-4 w-4" />
-            <span>256-Bit SSL Encrypted Portal Gateway</span>
+        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5" aria-describedby={errorMsg ? "login-error" : undefined}>
+          <div className="hidden" aria-hidden="true">
+            <input type="text" tabIndex={-1} autoComplete="off" value={honeyBot} onChange={(e) => setHoneyBot(e.target.value)} placeholder="Leave blank" />
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Euro-Bangla Portal Login
-          </h1>
-          <p className="mt-1.5 text-xs text-muted-foreground max-w-sm mx-auto">
-            Authorized gateway for enrolled paid students and agency administration.
-          </p>
-        </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="login-identifier" className="text-sm font-semibold text-[var(--foreground)]">
+              Portal ID, email or phone number
+            </label>
+            <p id="login-identifier-hint" className="text-xs text-[var(--muted-foreground)]">Staff sign in with their email address.</p>
+            <input
+              ref={identifierRef}
+              id="login-identifier"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              aria-invalid={fieldErrors.identifier ? true : undefined}
+              aria-describedby={`login-identifier-hint${fieldErrors.identifier ? " login-identifier-error" : ""}`}
+              className={`${inputCls} ${fieldErrors.identifier ? "border-[var(--status-danger-border)]" : "border-[var(--border-strong)]"}`}
+            />
+            {fieldErrors.identifier && (
+              <p id="login-identifier-error" className="text-sm font-medium text-[var(--status-danger-fg)]">{fieldErrors.identifier}</p>
+            )}
+          </div>
 
-        {/* Card Container */}
-        <div className="rounded-3xl border border-border/80 bg-card/95 backdrop-blur-md p-6 sm:p-8 shadow-soft relative overflow-hidden">
-          {/* Subtle glowing rainbow top edge */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-amber-500 via-rose-500 to-emerald-500" />
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4 pt-1">
-            {/* Honeypot field (hidden from real users, catches bots) */}
-            <div className="hidden" aria-hidden="true">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="login-password" className="text-sm font-semibold text-[var(--foreground)]">Password</label>
+            <div className="relative">
               <input
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                value={honeyBot}
-                onChange={(e) => setHoneyBot(e.target.value)}
-                placeholder="Leave blank"
+                ref={passwordRef}
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={fieldErrors.password ? true : undefined}
+                aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
+                className={`${inputCls} pr-20 ${fieldErrors.password ? "border-[var(--status-danger-border)]" : "border-[var(--border-strong)]"}`}
               />
-            </div>
-
-            {/* Identifier input */}
-            <div>
-              <label className="block text-xs font-bold text-foreground mb-1.5">
-                Portal Login ID or Email
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground">
-                  <User className="h-4 w-4" />
-                </div>
-                <input
-                  type="text"
-                  required
-                  autoComplete="username"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Student ID, Portal Email or Username"
-                  className="w-full rounded-2xl border border-border bg-background pl-10 pr-4 py-2.5 text-[16px] sm:text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs transition"
-                />
-              </div>
-            </div>
-
-            {/* Password input */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-foreground">Password</label>
-                <a
-                  href={`${BRAND.whatsappUrl}?text=${encodeURIComponent("Hi Euro-Bangla, I need password reset assistance for my portal account.")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] font-bold text-primary hover:underline"
-                >
-                  Forgot password?
-                </a>
-              </div>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground">
-                  <Lock className="h-4 w-4" />
-                </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  minLength={4}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full rounded-2xl border border-border bg-background pl-10 pr-10 py-2.5 text-[16px] sm:text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs transition font-mono"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted-foreground hover:text-foreground cursor-pointer"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            {/* Feedback messages */}
-            {errorMsg && (
-              <div className="flex items-start gap-2.5 rounded-2xl bg-destructive/10 border border-destructive/20 p-3 text-xs font-semibold text-destructive animate-shake">
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            {successMsg && (
-              <div className="flex items-start gap-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-bold text-emerald-800">
-                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
-                <span>{successMsg}</span>
-              </div>
-            )}
-
-            {/* Submit button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground py-3 text-sm font-bold shadow-soft transition-all disabled:opacity-50 btn-interactive cursor-pointer"
-            >
-              {loading ? (
-                <div className="flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></span>
-                  <span>Verifying credentials...</span>
-                </div>
-              ) : (
-                <>
-                  <span>Sign In to Portal</span>
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* Security notice */}
-          <div className="mt-6 pt-4 border-t border-border/60 text-center space-y-2">
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Anti-DDoS, brute-force rate-limiting & session isolation active</span>
-            </div>
-
-            <p className="text-[11px] text-muted-foreground">
-              Need assistance or registration details?{" "}
-              <a
-                href={`${BRAND.whatsappUrl}?text=${encodeURIComponent("Hello! I need assistance with logging in to the Euro-Bangla portal.")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary font-bold hover:underline inline-flex items-center gap-1"
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-pressed={showPassword}
+                aria-controls="login-password"
+                className="absolute inset-y-1 right-1 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-semibold text-[var(--primary-text)] hover:bg-[var(--surface-subtle)]"
               >
-                <span>WhatsApp Admissions Desk</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </p>
+                {showPassword ? "Hide" : "Show"}
+                <span className="sr-only"> password</span>
+              </button>
+            </div>
+            {fieldErrors.password && (
+              <p id="login-password-error" className="text-sm font-medium text-[var(--status-danger-fg)]">{fieldErrors.password}</p>
+            )}
+            <a
+              href={PASSWORD_HELP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center self-start text-sm font-semibold text-[var(--primary-text)] underline underline-offset-4"
+            >
+              Forgotten your password? Ask the team on WhatsApp
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
           </div>
-        </div>
-      </div>
+
+          <div aria-live="polite">
+            {errorMsg && (
+              <p id="login-error" role="alert" className="flex items-start gap-2.5 rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-sm text-[var(--status-danger-fg)]">
+                <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </p>
+            )}
+            {successMsg && (
+              <p role="status" className="flex items-start gap-2.5 rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 text-sm font-semibold text-[var(--status-success-fg)]">
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{successMsg}</span>
+              </p>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading || Boolean(successMsg)}
+            aria-busy={loading || undefined}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-6 text-sm font-bold text-white hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading && <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white border-t-transparent motion-safe:animate-spin" />}
+            {loading ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+      </section>
+
+      <aside aria-labelledby="signin-help-heading" className="space-y-6 border-t border-[var(--border-subtle)] pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+        <h2 id="signin-help-heading" className="text-lg font-bold text-[var(--foreground)]">Who can sign in</h2>
+        <dl className="space-y-4 text-sm leading-relaxed">
+          <div>
+            <dt className="font-semibold text-[var(--foreground)]">Students</dt>
+            <dd className="mt-0.5 text-[var(--muted-foreground)]">
+              Your adviser creates your account. After signing in you go to your workspace: next steps, applications,
+              documents, deadlines and profile.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-[var(--foreground)]">Staff</dt>
+            <dd className="mt-0.5 text-[var(--muted-foreground)]">Sign in with your staff email to open the dashboard and staff-only reports.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-[var(--foreground)]">No account yet?</dt>
+            <dd className="mt-0.5 text-[var(--muted-foreground)]">
+              You do not need one to use the guides and tools.{" "}
+              <Link to="/consultation" className="font-semibold text-[var(--primary-text)] underline underline-offset-4">Talk to an adviser</Link>{" "}
+              or{" "}
+              <a href={ACCOUNT_HELP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--primary-text)] underline underline-offset-4">
+                ask on WhatsApp<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              .
+            </dd>
+          </div>
+        </dl>
+        <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
+          After 5 failed attempts from the same connection, sign-in pauses for 15 minutes. Sessions last up to 24 hours on this
+          device; sign out on shared computers.
+        </p>
+        <Link to="/" className="inline-flex min-h-10 items-center text-sm font-semibold text-[var(--foreground)] underline underline-offset-4">
+          Back to the website
+        </Link>
+      </aside>
     </div>
   );
 }

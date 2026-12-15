@@ -88,7 +88,7 @@ export function MobileMoreMenu({
   const waHref =
     whatsappUrl ||
     `${BRAND.whatsappUrl}?text=${encodeURIComponent(
-      "Hello! I need free consultation for studying in Italy."
+      "Hello! I would like a consultation about studying in Italy."
     )}`;
 
   return createPortal(
@@ -251,7 +251,7 @@ export function MobileMoreMenu({
                   onClick={onClose}
                   className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#D96B27] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-[#c25a1e] active:scale-[0.98] transition"
                 >
-                  <span>Book Free Consultation</span>
+                  <span>Talk to an adviser</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a

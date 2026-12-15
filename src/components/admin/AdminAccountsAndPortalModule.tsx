@@ -21,6 +21,7 @@ import {
   EyeOff,
   ExternalLink,
 } from "@/components/Icons";
+import { AdminOutboxStatusCard } from "./AdminOutboxStatusCard";
 
 interface Props {
   isConsultant: boolean;
@@ -2243,6 +2244,7 @@ export function AdminAccountsAndPortalModule({ isConsultant, onNotify }: Props) 
           </div>
         </div>
       )}
+      <AdminOutboxStatusCard isConsultant={isConsultant} onNotify={onNotify} />
     </div>
   );
 }

@@ -1,25 +1,46 @@
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState, useEffect, useMemo } from "react";
-import { allSubjects, bySlug, universitiesNormalized } from "@/data/universities";
-import { SubjectDetailModal } from "@/components/SubjectDetailModal";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { Ambient3DBackdrop, DepthSection, ScrollReveal } from "@/components/motion";
+import { ArrowLeft, ArrowRight, Map as MapIcon } from "lucide-react";
+import { allSubjects, bySlug } from "@/data/universities";
+import { SubjectDetailModal } from "@/components/SubjectDetailModal";
+import {
+  buildCourseCatalogue,
+  compactSearch,
+  countUniversities,
+  filterCourses,
+  groupProgrammeTitles,
+  isSubjectArea,
+  LEVELS,
+  levelLabel,
+  normaliseSearch,
+  parseLevel,
+  subjectAreaLabel,
+  summariseSubjectAreas,
+  type CourseLevel,
+} from "@/lib/discovery";
+import { ActiveFilters, ChoicePills, DiscoveryNav, SearchField, type ActiveFilter } from "@/components/discovery/DiscoveryShell";
 
 const searchSchema = z.object({
-  q: z.string().optional().catch(""),
-  lvl: z.string().optional().catch(""),
-  name: z.string().optional().catch(""),
-  subject: z.string().optional().catch(""),
+  area: z.string().optional().catch(undefined),
+  q: z.string().optional().catch(undefined),
+  lvl: z.string().optional().catch(undefined),
+  name: z.string().optional().catch(undefined),
+  subject: z.string().optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/subjects")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: "English-Taught Subjects in Italy – Curriculum, Scope & European Salaries" },
-      { name: "description", content: "Explore English-taught Bachelor's, Master's, and PhD degree courses across 47 Italian public universities. Full curriculum overview, admission criteria, DSU scholarship eligibility, and European salary benchmarks." },
-      { property: "og:title", content: "English-Taught Subjects in Italy – Curriculum, Scope & Salaries" },
-      { property: "og:description", content: "Explore English-taught Bachelor's, Master's, and PhD courses across 47 Italian public universities with curriculum details, DSU scholarship, and career scope." },
+      { title: "Subjects – English-Taught Programmes in Italy by Study Area" },
+      {
+        name: "description",
+        content:
+          "Browse the English-taught programmes listed by Italian public universities, grouped into study areas. See which universities list each programme and open matching courses.",
+      },
+      { property: "og:title", content: "English-taught programmes in Italy by study area" },
+      { property: "og:description", content: "Study areas, programme titles and the Italian public universities that list them." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -27,340 +48,269 @@ export const Route = createFileRoute("/subjects")({
   component: Page,
 });
 
-// Map quick tags to cluster IDs for direct linking
-const QUICK_TAGS: { label: string; clusterId: string }[] = [
-  { label: "Computer Science", clusterId: "computer-science" },
-  { label: "Economics", clusterId: "economics-finance" },
-  { label: "Artificial Intelligence", clusterId: "ai-robotics" },
-  { label: "Data Science", clusterId: "data-science" },
-  { label: "Mechanical Engineering", clusterId: "mechanical-aerospace" },
-  { label: "Management", clusterId: "business-management" },
-  { label: "Biotechnology", clusterId: "biomedical-biotech" },
-  { label: "Medicine", clusterId: "medicine-pharmacy" },
-  { label: "Architecture", clusterId: "architecture-design" },
-  { label: "Cybersecurity", clusterId: "cybersecurity" },
-  { label: "Civil Engineering", clusterId: "civil-environmental" },
-  { label: "International Relations", clusterId: "international-relations" },
-];
-
-const PAGE_SIZE = 24;
+const catalogue = buildCourseCatalogue();
+const AREAS = summariseSubjectAreas(catalogue);
+const PAGE_SIZE = 60;
 
 function Page() {
-  const search = useSearch({ from: "/subjects" });
-  const navigate = useNavigate();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/subjects" });
+  const area = isSubjectArea(search.area) ? search.area : "";
+  const level = parseLevel(search.lvl);
 
-  const all = useMemo(() => allSubjects(), []);
-
-  const normalizeLvl = (val?: string): "" | "Bachelor" | "Master" | "PhD" => {
-    if (!val) return "";
-    const lower = val.toLowerCase();
-    if (lower.startsWith("bach")) return "Bachelor";
-    if (lower.startsWith("mast")) return "Master";
-    if (lower.startsWith("phd")) return "PhD";
-    return "";
-  };
-
-  const [q, setQ] = useState(search.q || "");
-  const [lvl, setLvl] = useState<"" | "Bachelor" | "Master" | "PhD">(normalizeLvl(search.lvl));
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-
-  const [selectedSubject, setSelectedSubject] = useState<{
-    name: string;
-    level: "Bachelor" | "Master" | "PhD" | string;
-    unis: string[];
-  } | null>(null);
-
-  // Sync URL search parameters on navigation
+  const [q, setQ] = useState(search.q ?? "");
+  useEffect(() => setQ(search.q ?? ""), [search.q]);
   useEffect(() => {
-    if (search.q !== undefined) setQ(search.q);
-    if (search.lvl !== undefined) setLvl(normalizeLvl(search.lvl));
-  }, [search.q, search.lvl]);
+    if ((search.q ?? "") === q) return;
+    const t = setTimeout(() => update({ q }), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+  const deferredQ = useDeferredValue(q);
 
-  // Deep linking: auto-open subject detail modal if 'subject' or 'name' is in query
+  function update(patch: Partial<{ area: string; q: string; lvl: string }>) {
+    void navigate({
+      search: (prev) => compactSearch({ ...prev, name: undefined, subject: undefined, ...patch }) as z.infer<typeof searchSchema>,
+      replace: true,
+      resetScroll: false,
+    });
+  }
+  function clearAll() {
+    setQ("");
+    void navigate({ search: {}, replace: true, resetScroll: false });
+  }
+
+  // Deep links (?subject= or ?name=) keep opening the overview for that programme.
+  const [overview, setOverview] = useState<{ name: string; level: string; unis: string[] } | null>(null);
   useEffect(() => {
-    const targetName = search.subject || search.name;
-    if (targetName && targetName.trim()) {
-      const clean = targetName.trim().toLowerCase();
-      const match = all.find((s) => s.name.toLowerCase() === clean);
-      if (match) {
-        setSelectedSubject(match);
-      }
-    }
-  }, [all, search.subject, search.name]);
+    const target = (search.subject || search.name || "").trim().toLowerCase();
+    if (!target) return;
+    const match = allSubjects().find((s) => s.name.toLowerCase() === target);
+    if (match) setOverview(match);
+  }, [search.subject, search.name]);
 
-  // Reset pagination when search or level filter changes
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [q, lvl]);
+  const browsing = !area && !deferredQ.trim();
+  const entries = useMemo(
+    () => filterCourses(catalogue, { area, level }).filter((c) => !deferredQ.trim() || normaliseSearch(c.programme).includes(normaliseSearch(deferredQ))),
+    [area, level, deferredQ],
+  );
+  const titles = useMemo(() => groupProgrammeTitles(entries), [entries]);
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  useEffect(() => setVisible(PAGE_SIZE), [area, level, deferredQ]);
 
-  // Fast memoized filtered list
-  const list = useMemo(() => {
-    return all
-      .filter((s) => {
-        if (lvl && s.level !== lvl) return false;
-        if (!q.trim()) return true;
-        const cleanQ = q.trim().toLowerCase();
-        const target = s.name.toLowerCase();
-        if (target.includes(cleanQ)) return true;
-        const terms = cleanQ.split(/\s+/).filter((t) => t.length > 2);
-        return terms.length > 0 && terms.every((t) => target.includes(t));
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [all, lvl, q]);
+  const areaSummary = AREAS.find((a) => a.id === area);
+  const levelCounts = useMemo(() => {
+    const base = filterCourses(catalogue, { area }).filter((c) => !deferredQ.trim() || normaliseSearch(c.programme).includes(normaliseSearch(deferredQ)));
+    const m = new Map<string, number>();
+    for (const row of groupProgrammeTitles(base)) m.set(row.level, (m.get(row.level) ?? 0) + 1);
+    return m;
+  }, [area, deferredQ]);
 
-  const levelCounts = useMemo(() => ({
-    "": all.length,
-    Bachelor: all.filter((s) => s.level === "Bachelor").length,
-    Master: all.filter((s) => s.level === "Master").length,
-    PhD: all.filter((s) => s.level === "PhD").length,
-  }), [all]);
-
-  const visibleList = useMemo(() => {
-    return list.slice(0, visibleCount);
-  }, [list, visibleCount]);
-
-  const LEVEL_COLORS: Record<string, string> = {
-    Bachelor: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800",
-    Master: "bg-primary/10 text-primary border-primary/20",
-    PhD: "bg-olive/10 text-olive border-olive/20",
-  };
-
-  const handleUniClick = (e: React.MouseEvent, slug: string) => {
-    e.stopPropagation();
-    navigate({ to: "/blog/$slug", params: { slug } });
-  };
-
-  // Compute unique universities count
-  const uniCount = universitiesNormalized.length;
+  const active: ActiveFilter[] = [];
+  if (area) active.push({ id: "area", label: subjectAreaLabel(area), onRemove: () => update({ area: "" }) });
+  if (q.trim()) active.push({ id: "q", label: `“${q.trim()}”`, onRemove: () => { setQ(""); update({ q: "" }); } });
+  if (level) active.push({ id: "lvl", label: levelLabel(level), onRemove: () => update({ lvl: "" }) });
 
   return (
-    <div className="relative mx-auto max-w-6xl px-4 py-10 sm:py-12 pb-28 overflow-x-hidden">
-      <Ambient3DBackdrop variant="warm" className="-z-10" />
-      {/* Header Banner */}
-      <DepthSection className="max-w-3xl">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary border border-primary/20">
-          <span>📘</span>
-          <span>Subjects Scope & Overview</span>
-        </span>
-        <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl md:text-5xl text-foreground">
-          English-Taught Subjects & Career Scope
-        </h1>
-        <p className="mt-3 text-sm sm:text-base text-muted-foreground leading-relaxed">
-          Explore <strong>{all.length.toLocaleString()}</strong> English-taught Bachelor&apos;s, Master&apos;s, and PhD degree courses across all {uniCount} Italian public universities. Click any subject card to inspect full curriculum overviews, entry eligibility invariants, 100% DSU scholarship coverage, and European starting salaries.
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <DiscoveryNav current="subjects" />
+
+      <section aria-labelledby="subjects-heading" className="mt-6">
+        <h2 id="subjects-heading" className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[var(--foreground)] sm:text-3xl">
+          {areaSummary ? areaSummary.label : "Explore by study area"}
+        </h2>
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)]">
+          {areaSummary
+            ? `${areaSummary.titles} programme titles listed by ${areaSummary.universities} universities. Pick a programme to see every university that lists it.`
+            : `${AREAS.length} study areas grouping the ${new Set(catalogue.map((c) => `${c.level}|${c.programme}`)).size} distinct English-taught programme titles that ${countUniversities(catalogue)} public universities list.`}
         </p>
-      </DepthSection>
 
-      {/* Search Bar & Level Filters */}
-      <ScrollReveal>
-      <div className="luxury-glass-card mt-8 rounded-3xl p-4 sm:p-5 space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">🔍</span>
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search subjects – e.g. Computer Science, Economics, Mechanical Engineering…"
-              className="w-full rounded-2xl border bg-card pl-10 pr-9 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary shadow-xs transition"
-            />
-            {q && (
-              <button
-                type="button"
-                onClick={() => setQ("")}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs font-bold p-1 rounded-full"
-                aria-label="Clear search input"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {(["", "Bachelor", "Master", "PhD"] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setLvl(l)}
-                className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition-all shadow-2xs ${
-                  lvl === l
-                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                    : "bg-card text-muted-foreground hover:text-foreground border-border/80 hover:bg-muted"
-                }`}
-              >
-                {l || "All Degrees"} ({levelCounts[l]})
-              </button>
-            ))}
-          </div>
+        <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center">
+          <SearchField id="subject-search" label="Search programme titles" value={q} onChange={setQ} placeholder="Search programme titles — e.g. economics" />
+          <ChoicePills<CourseLevel | "">
+            label="Level"
+            value={level}
+            onChange={(v) => update({ lvl: v })}
+            options={[{ id: "", label: "All levels" }, ...LEVELS.map((l) => ({ id: l.id, label: l.short, count: browsing ? undefined : levelCounts.get(l.id) ?? 0 }))]}
+          />
         </div>
-
-        {/* Quick Tag Recommendations */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
-          <span className="font-semibold text-foreground/80 mr-1">Popular Fields:</span>
-          {QUICK_TAGS.map((tag) => (
-            <button
-              key={tag.clusterId}
-              type="button"
-              onClick={() => setQ(tag.label)}
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border transition ${
-                q.toLowerCase() === tag.label.toLowerCase()
-                  ? "bg-primary text-primary-foreground border-primary font-bold"
-                  : "bg-muted/70 text-muted-foreground hover:text-foreground border-border/60 hover:bg-muted"
-              }`}
-            >
-              {tag.label}
-            </button>
-          ))}
-          {q && (
-            <button
-              type="button"
-              onClick={() => { setQ(""); setLvl(""); }}
-              className="text-primary hover:underline font-bold text-[11px] ml-1"
-            >
-              Reset
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Results Count & Quick Stats */}
-      <div className="mt-5 flex items-center justify-between text-xs sm:text-sm text-muted-foreground border-b border-border/50 pb-3">
-        <span>
-          Showing <strong className="text-foreground">{visibleList.length}</strong> of{" "}
-          <strong className="text-foreground">{list.length}</strong> matching programmes
-          {q && <span> for &ldquo;{q}&rdquo;</span>}
-          {lvl && <span> ({lvl})</span>}
-        </span>
-        {list.length > 0 && (
-          <span className="hidden sm:inline font-semibold text-primary">
-            Click any card to open Scope & Intelligence Modal ↗
-          </span>
+        {area && (
+          <Link
+            to="/subjects"
+            search={compactSearch({ lvl: level || undefined })}
+            className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-[var(--primary-text)] underline-offset-4 hover:underline"
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" /> All study areas
+          </Link>
         )}
-      </div>
+      </section>
 
-      {/* High-Performance Programme Cards Grid */}
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {visibleList.map((s) => (
-          <div
-            key={`${s.level}-${s.name}`}
-            onClick={() => setSelectedSubject(s)}
-            className="luxury-glass-card group relative flex flex-col justify-between rounded-3xl p-4 sm:p-5 cursor-pointer text-left"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${LEVEL_COLORS[s.level] ?? "bg-muted text-muted-foreground"}`}>
-                  {s.level === "Bachelor" ? "🎓 Bachelor's" : s.level === "Master" ? "📚 Master's" : "🔬 PhD"}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedSubject(s);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all shadow-2xs"
+      {browsing ? (
+        <section aria-label="Study areas" className="mt-8">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="subject-areas">
+            {AREAS.map((a) => (
+              <li key={a.id}>
+                <Link
+                  to="/subjects"
+                  search={compactSearch({ area: a.id, lvl: level || undefined })}
+                  className="group flex h-full flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--primary)]/50"
                 >
-                  <span>Overview & Scope ↗</span>
-                </button>
-              </div>
-
-              <h2 className="mt-2.5 text-base sm:text-lg font-bold text-foreground leading-snug group-hover:text-primary transition-colors">
-                {s.name}
-              </h2>
-              <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                Click to explore curriculum, who can apply, Italian advantages & European career salaries.
-              </p>
+                  <div>
+                    <h3 className="text-base font-bold leading-snug text-[var(--foreground)] group-hover:text-[var(--primary-text)]">{a.label}</h3>
+                    <p className="mt-1 text-sm text-[var(--muted-foreground)] tabular-nums">
+                      {level
+                        ? `${a.byLevel[level]} ${levelLabel(level)} listings`
+                        : `${a.titles} programme titles · ${a.universities} universities`}
+                    </p>
+                  </div>
+                  <div className="mt-4 flex items-end justify-between gap-3">
+                    <LevelBar byLevel={a.byLevel} />
+                    <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary)] transition-transform motion-safe:group-hover:translate-x-0.5" />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-xs leading-relaxed text-[var(--muted-foreground)]">
+            Areas are assigned from each programme&apos;s title. “Other fields” holds titles that fit none of the named areas, such as
+            humanities, law, psychology and social sciences.
+          </p>
+        </section>
+      ) : (
+        <section aria-labelledby="titles-heading" className="mt-8">
+          <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-3">
+              <h3 id="titles-heading" className="text-base font-bold text-[var(--foreground)]" aria-live="polite">
+                {titles.length === 0 ? "No programme titles match" : `${titles.length} programme ${titles.length === 1 ? "title" : "titles"} · ${countUniversities(entries)} universities`}
+              </h3>
+              <ActiveFilters filters={active} onClearAll={clearAll} />
             </div>
-
-            <div className="mt-4 border-t border-border/60 pt-3">
-              <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
-                <span className="font-semibold text-foreground flex items-center gap-1">
-                  <span>🏛️</span>
-                  <span>Offered at {s.unis.length} public {s.unis.length === 1 ? "university" : "universities"}:</span>
-                </span>
-                <span className="text-[11px] font-bold text-primary group-hover:underline">
-                  View Scope ↗
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {s.unis.slice(0, 6).map((slug) => {
-                  const uni = bySlug(slug);
-                  if (!uni) return null;
-                  return (
-                    <span
-                      key={slug}
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => handleUniClick(e, slug)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") handleUniClick(e as unknown as React.MouseEvent, slug);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-full bg-muted/90 hover:bg-primary hover:text-primary-foreground px-2.5 py-1 text-[11px] font-semibold text-foreground transition shadow-2xs cursor-pointer"
-                      title={`Open full ${uni.name} guide`}
-                    >
-                      📍 {uni.name}
-                    </span>
-                  );
-                })}
-                {s.unis.length > 6 && (
-                  <span className="inline-flex items-center rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-bold">
-                    +{s.unis.length - 6} more unis
-                  </span>
-                )}
-              </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              <Link
+                to="/finder"
+                search={compactSearch({ area: area || undefined, level: level || undefined, q: deferredQ.trim() || undefined })}
+                className="inline-flex min-h-10 items-center gap-1 text-sm font-bold text-[var(--primary-text)] underline-offset-4 hover:underline"
+              >
+                Open in Course Finder <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+              {area && (
+                <Link
+                  to="/map"
+                  search={{ area }}
+                  className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-[var(--foreground)] underline-offset-4 hover:underline"
+                >
+                  <MapIcon aria-hidden="true" className="h-4 w-4 text-[var(--primary)]" /> See these universities on the map
+                </Link>
+              )}
             </div>
           </div>
-        ))}
-      </div>
 
-      {/* Pagination / Load More Controls */}
-      {visibleList.length < list.length && (
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, list.length))}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3 text-xs font-bold shadow-soft transition btn-interactive"
-          >
-            <span>Load More Programmes (+{Math.min(PAGE_SIZE, list.length - visibleList.length)})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setVisibleCount(list.length)}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl border border-border/80 bg-card hover:bg-muted text-foreground px-6 py-3 text-xs font-bold transition shadow-xs"
-          >
-            <span>Show All {list.length} Courses</span>
-          </button>
-        </div>
+          {titles.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6" data-testid="subjects-empty">
+              <p className="font-display text-lg font-extrabold text-[var(--foreground)]">No listed programme has that title</p>
+              <p className="mt-2 max-w-lg text-sm text-[var(--muted-foreground)]">Try a shorter word, another level, or browse all study areas.</p>
+              <button type="button" onClick={clearAll} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white hover:bg-[var(--primary-hover)]">
+                Show all study areas
+              </button>
+            </div>
+          ) : (
+            <>
+              <ul className="divide-y divide-[var(--border-subtle)]" data-testid="programme-titles">
+                {titles.slice(0, visible).map((t) => (
+                  <li key={`${t.level}|${t.programme}`} className="grid gap-2 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[var(--muted-foreground)]">
+                        {levelLabel(t.level)}
+                        {!area && <> · {subjectAreaLabel(catalogue.find((c) => c.programme === t.programme)?.area ?? "")}</>}
+                      </p>
+                      <h4 className="mt-0.5 text-base font-bold leading-snug text-[var(--foreground)]">{t.programme}</h4>
+                      <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+                        <span className="tabular-nums">Listed by {t.slugs.length} {t.slugs.length === 1 ? "university" : "universities"}: </span>
+                        {t.slugs.slice(0, 3).map((slug, i) => {
+                          const u = bySlug(slug);
+                          if (!u) return null;
+                          return (
+                            <span key={slug}>
+                              {i > 0 && ", "}
+                              <Link to="/universities/$slug" params={{ slug }} className="font-semibold text-[var(--foreground)] underline-offset-4 hover:underline">
+                                {u.name}
+                              </Link>
+                            </span>
+                          );
+                        })}
+                        {t.slugs.length > 3 && <> and {t.slugs.length - 3} more</>}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <Link
+                        to="/finder"
+                        search={{ q: t.programme, level: t.level }}
+                        className="inline-flex min-h-10 items-center gap-1 text-sm font-bold text-[var(--primary-text)] underline-offset-4 hover:underline"
+                      >
+                        Find matching courses
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setOverview({ name: t.programme, level: levelShortFor(t.level), unis: t.slugs })}
+                        className="inline-flex min-h-10 items-center text-sm font-semibold text-[var(--muted-foreground)] underline-offset-4 hover:text-[var(--foreground)] hover:underline"
+                      >
+                        Field overview
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {visible < titles.length && (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisible((v) => v + PAGE_SIZE)}
+                    className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--foreground)] hover:border-[var(--primary)]/60"
+                  >
+                    Show more titles ({titles.length - visible} left)
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
       )}
 
-      {/* No Results Empty State */}
-      {list.length === 0 && (
-        <div className="mt-16 rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-          <p className="text-3xl">🔍</p>
-          <h3 className="mt-2 text-lg font-bold text-foreground">No subjects found matching your criteria</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Try a broader search keyword (e.g. &ldquo;Engineering&rdquo;, &ldquo;Business&rdquo;) or select &ldquo;All Degrees&rdquo;.
-          </p>
-          <button
-            type="button"
-            onClick={() => { setQ(""); setLvl(""); }}
-            className="mt-4 rounded-2xl bg-primary text-primary-foreground px-6 py-2.5 text-xs font-bold shadow-soft hover:bg-primary/90 transition"
-          >
-            Clear Filters
-          </button>
-        </div>
-      )}
-
-      {/* Interactive Subject Detail Modal */}
-      {selectedSubject && (
+      {overview && (
         <SubjectDetailModal
-          isOpen={!!selectedSubject}
-          onClose={() => setSelectedSubject(null)}
-          subjectName={selectedSubject.name}
-          level={selectedSubject.level}
-          universitySlugs={selectedSubject.unis}
+          isOpen
+          onClose={() => setOverview(null)}
+          subjectName={overview.name}
+          level={overview.level}
+          universitySlugs={overview.unis}
         />
       )}
-      </ScrollReveal>
     </div>
+  );
+}
+
+function levelShortFor(level: CourseLevel): string {
+  return LEVELS.find((l) => l.id === level)?.short ?? "Master";
+}
+
+const LEVEL_TINT: Record<CourseLevel, string> = {
+  bachelor: "bg-[var(--primary)]",
+  master: "bg-[var(--primary)]/55",
+  phd: "bg-[var(--primary)]/25",
+};
+
+function LevelBar({ byLevel }: { byLevel: Record<CourseLevel, number> }) {
+  const total = byLevel.bachelor + byLevel.master + byLevel.phd;
+  const parts = LEVELS.map((l) => ({ ...l, n: byLevel[l.id] })).filter((p) => p.n > 0);
+  return (
+    <p className="text-xs text-[var(--muted-foreground)] tabular-nums" aria-label={`Listings: ${parts.map((p) => `${p.n} ${p.label}`).join(", ")}`}>
+      <span aria-hidden="true" className="mb-1.5 flex h-1.5 w-28 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+        {parts.map((p) => (
+          <span key={p.id} style={{ width: `${(p.n / total) * 100}%` }} className={LEVEL_TINT[p.id]} />
+        ))}
+      </span>
+      <span aria-hidden="true">Listings: {parts.map((p) => `${p.short} ${p.n}`).join(" · ")}</span>
+    </p>
   );
 }

@@ -172,21 +172,36 @@ describe("Bot API Endpoint Handler", () => {
     expect(resEng).toContain("historical deadline");
     expect(resEng).not.toContain("no fixed euro threshold");
     expect(resEng).toContain("Universitaly Summary");
-    expect(resEng).toContain("IELTS 6.0 Mandatory");
+    expect(resEng).not.toMatch(/IELTS 6\.0 Mandatory|strictly mandate/i);
+    expect(resEng).toContain("For English, the Embassy accepts only IELTS");
+    expect(resEng).toContain("at least 6.0");
+    expect(resEng).toContain("must not be older than two years");
+    expect(resEng).toContain("recorded a report on Universitaly");
+    expect(resEng).toContain("globally recognised institutes or universities");
+    expect(resEng).toContain("oral comprehension, written comprehension, speaking and writing");
+    expect(resEng).toContain("Admission and visa are separate checks");
+    expect(resEng).toContain("high-risk");
+    expect(resEng).toContain("No one can guarantee a visa");
 
     const resBen = generateSmartEducationalFallback("ইতালি স্টুডেন্ট ভিসার জন্য কত ব্যাংক ব্যালেন্স লাগে?");
     expect(resBen).toContain("€10,179.85");
     expect(resBen).toContain("১২ মাসের");
     expect(resBen).toContain("১০ জুন ২০২৬");
     expect(resBen).not.toContain("কোনো নির্দিষ্ট ইউরো সীমা উল্লেখ নেই");
-    expect(resBen).toContain("IELTS 6.0 বাধ্যতামূলক");
+    expect(resBen).not.toContain("IELTS 6.0 বাধ্যতামূলক");
+    expect(resBen).toContain("শুধুমাত্র IELTS");
+    expect(resBen).toContain("দুই বছরের বেশি পুরোনো");
+    expect(resBen).toContain("Universitaly");
+    expect(resBen).toContain("বিশ্বব্যাপী স্বীকৃত প্রতিষ্ঠান বা বিশ্ববিদ্যালয়");
+    expect(resBen).toContain("ভর্তির শর্ত আলাদা");
+    expect(resBen).toContain("উচ্চ ঝুঁকিপূর্ণ");
   });
 
   it("answers DOV vs CIMEA and how to apply for DOV questions accurately", () => {
     const resEng = generateSmartEducationalFallback("what is dov and how to apply for dov vs cimea?");
     expect(resEng).toContain("Dichiarazione di Valore");
     expect(resEng).toContain("Statement of Comparability");
-    expect(resEng).toContain("cimea.it");
+    expect(resEng).toContain("https://cimea-diplome.it/");
     expect(resEng).toContain("MOFA");
 
     const resBen = generateSmartEducationalFallback("ডিওভি কি এবং কিভাবে ডিওভি আবেদন করতে হয়?");
@@ -197,7 +212,7 @@ describe("Bot API Endpoint Handler", () => {
   it("answers CIMEA qualification recognition questions accurately", () => {
     const res = generateSmartEducationalFallback("what is CIMEA and how to get it?");
     expect(res).toContain("Statement of Comparability");
-    expect(res).toContain("cimea.it");
+    expect(res).toContain("https://cimea-diplome.it/");
   });
 
   it("answers Universitaly pre-enrolment questions clearly", () => {

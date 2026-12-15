@@ -1,0 +1,42 @@
+{
+  "project_ref": "ajzjvsdeqhzbrjmlzexm",
+  "date": "2026-12-12",
+  "migration": "20261212000002",
+  "migration_sha256": "875fcc57975e49157a558085ae8116eb7045b93ae2311f5c6620e87c857f05b8",
+  "source_equivalent_history": [
+    "20261211000001",
+    "20261211000002",
+    "20261211000003",
+    "20261211000004",
+    "20261211000005",
+    "20261212000001",
+    "20261212000002"
+  ],
+  "registry_ddl_acl_unchanged": true,
+  "projection": {
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "config": [
+      "search_path=\"\""
+    ],
+    "definition": "CREATE OR REPLACE FUNCTION public.notification_active_recipient_registry_v2()\n RETURNS TABLE(recipient_id uuid, active boolean)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n SELECT r.id,r.active FROM public.notification_recipient_registry r WHERE r.active ORDER BY r.id LIMIT 21\n$function$\n",
+    "grants": {
+      "anon": false,
+      "authenticated": false,
+      "service_role": true
+    },
+    "owner": "postgres"
+  },
+  "post_rollback_counts": {
+    "history": 0,
+    "outbox": 0,
+    "recipients": 0,
+    "registry": 0
+  },
+  "synthetic_projection_role_test": {
+    "bounded_active_projection_and_role_restrictions": "PASS"
+  },
+  "baseline_accepted_commit": "c960a2c",
+  "old_credentials_used": false,
+  "no_provider_requests": true,
+  "no_deployments": true
+}

@@ -1,0 +1,107 @@
+{
+  "commit": "3181c7a0482fa36fc2e651fe9a540a4e20f36c9a",
+  "remote": "https://github.com/nurha2u8/euro-bangla-wacrm.git",
+  "branch": "main",
+  "zip_sha256": "d20f46de2a676ca36a0f5d3c2e88c0772542dd556ed43b975ad8e1a14ca8b727",
+  "tracked_files": 674,
+  "zip_exact": 27,
+  "zip_lf_equivalent": 630,
+  "zip_different": [],
+  "zip_absent": [
+    ".dockerignore",
+    ".editorconfig",
+    ".github/CODEOWNERS",
+    ".github/CODE_OF_CONDUCT.md",
+    ".github/ISSUE_TEMPLATE/bug_report.yml",
+    ".github/ISSUE_TEMPLATE/config.yml",
+    ".github/ISSUE_TEMPLATE/feature_request.yml",
+    ".github/SECURITY.md",
+    ".github/assets/hostinger-deploy.png",
+    ".github/dependabot.yml",
+    ".github/pull_request_template.md",
+    ".github/workflows/ci.yml",
+    ".github/workflows/migrations.yml",
+    ".gitignore",
+    ".prettierignore",
+    ".prettierrc"
+  ],
+  "excluded_sensitive_paths_count": 1,
+  "critical": [
+    {
+      "path": "src/app/api/v1/messages/route.ts",
+      "match": "lf-equivalent",
+      "sha256": "02bb6c87512887b23fb3a0fe499fbf745086f0d05355da20dd84da91c7166052"
+    },
+    {
+      "path": "src/lib/auth/api-context.ts",
+      "match": "lf-equivalent",
+      "sha256": "4beb6939afcce20097a4ad3632d74faa90b6ec0d051ee74cc37a99876090c238"
+    },
+    {
+      "path": "src/lib/api-keys/scopes.ts",
+      "match": "lf-equivalent",
+      "sha256": "4b17f3471a288976161243cf383d58e32d0d434cbfc2121d84e8412540cb2531"
+    },
+    {
+      "path": "src/lib/api-keys/keys.ts",
+      "match": "lf-equivalent",
+      "sha256": "67dc7ce037009bf9a0ddd1130048815e4a3f429e6b336ffa015e8cc24750dc1a"
+    },
+    {
+      "path": "src/lib/api/v1/respond.ts",
+      "match": "lf-equivalent",
+      "sha256": "80e2e3ca2b52bcc257e4ddaff2969c463c88b8912ce17ced8d67d0242a695a22"
+    },
+    {
+      "path": "src/lib/whatsapp/send-message.ts",
+      "match": "lf-equivalent",
+      "sha256": "9c11a8c7146832ee680e529b6005c000f5aa83f803f8f8796a6d609e08bf3f3f"
+    },
+    {
+      "path": "src/lib/whatsapp/resolve-conversation.ts",
+      "match": "lf-equivalent",
+      "sha256": "67997bdd8db3762f792b7083b0a198f2ab973186d6e52daa3ea0275372ffffc0"
+    },
+    {
+      "path": "src/lib/whatsapp/template-send-builder.ts",
+      "match": "lf-equivalent",
+      "sha256": "920bfc660eaa7de551c1f3043730439fa57236190f60c370c3faa3d2837918e6"
+    },
+    {
+      "path": "src/lib/whatsapp/template-row-guard.ts",
+      "match": "lf-equivalent",
+      "sha256": "6281802da16e1816a1377f543491b86f7f1f01a437dc936bd9d63463101ac9bd"
+    },
+    {
+      "path": "docs/public-api.md",
+      "match": "lf-equivalent",
+      "sha256": "affd080a2eb4dc18789eb8f6589e723f687468bda3587f8bf5f0c585d52b9807"
+    },
+    {
+      "path": "Dockerfile",
+      "match": "lf-equivalent",
+      "sha256": "271e6febec415b676f3201aad22d58171c91162ada7f7f06752c510994859f43"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "match": "exact",
+      "sha256": "b504adc5d0704473e86f83b204f40e1b182e3d3dbbe3650ebca8599c718659e3"
+    }
+  ],
+  "deployment": {
+    "service": "euro-bangla-wacrm",
+    "hosting": "Render Docker Web Service",
+    "repository": "nurha2u8/euro-bangla-wacrm",
+    "branch": "main",
+    "domain": "https://wp.alii.uk",
+    "owner_reported_screenshot_commit": "3181c7a",
+    "source_revision_match": "PASS — full local HEAD and fetched origin/main match screenshot prefix; critical ZIP contents LF-equivalent",
+    "current_live_revision": "NOT VERIFIED — no Render control-plane or live API request made",
+    "screenshot_provenance": "Owner-provided deployment metadata in conversation; screenshot not independently retrieved"
+  },
+  "docker_source": {
+    "build": "npm run build",
+    "runtime": "Next.js standalone; node server.js; PORT=3000",
+    "scope": "Source packaging evidence, not a running-container observation"
+  }
+}

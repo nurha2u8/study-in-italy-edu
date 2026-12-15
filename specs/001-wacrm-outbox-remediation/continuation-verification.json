@@ -1,0 +1,435 @@
+{
+  "task": "12F.3.6 continuation T045–T048",
+  "date": "2026-12-12",
+  "timeZone": "Asia/Dhaka",
+  "source": {
+    "studyStart": "28f6811848ce3904845abfab1ca79a1c9f1ad4d1",
+    "wacrmStart": "b4baea89b1a98a98cce38c89e0a577f0a95a8ff1",
+    "branch": "codex/task-12f36-remote-staging-acceptance",
+    "wacrmLintFixCommit": "4ce19fb7e619bc9a47d98e23f262e812af971ada",
+    "wacrmEvidenceCommit": "921b7db76b07ee693ec3a85f2248f0928bab3da7",
+    "studyEvidenceCommit": "commit containing this file"
+  },
+  "authorization": {
+    "isolatedStagingMigration": true,
+    "isolatedRenderStagingDeployment": true,
+    "condition": "both dedicated targets independently verified; source branch and secure configuration reviewed",
+    "ownerProvisioning": "identifiers and secure configuration will be supplied separately",
+    "production": false,
+    "realProvider": false,
+    "productionSecrets": false
+  },
+  "infrastructure": {
+    "status": "BLOCKED",
+    "evidence": "Current owner message states the dedicated isolated WACRM Supabase project and Render staging service will be provided separately; no project ref, Render service ID, API origin or secure configuration supplied in this continuation.",
+    "dedicatedWacrmProjectRef": null,
+    "renderServiceId": null,
+    "renderEnvironment": null,
+    "renderSourceBranch": null,
+    "renderDeployedRevision": null,
+    "apiOrigin": null,
+    "secureConfigurationVerified": false,
+    "noDatabaseConnectionsThisContinuation": true,
+    "notUsed": [
+      "gwazbigafcwvulorfgnm",
+      "euro-bangla-wacrm",
+      "https://wp.alii.uk",
+      "Study staging as WACRM substitute"
+    ]
+  },
+  "narrowFix": {
+    "file": "src/app/api/inbox/templates/route.ts",
+    "line": 216,
+    "reason": "prefer-const: error is never reassigned; data is replaced after template refresh",
+    "before": "let { data, error } = await fetchApproved()",
+    "after": [
+      "const { data: initialData, error } = await fetchApproved()",
+      "let data = initialData"
+    ],
+    "behaviorChanged": false,
+    "newTestsAdded": 0,
+    "reasonNoNewTest": "Declaration-only change; existing full tests, typecheck, and complete authored-source lint verify it."
+  },
+  "review": {
+    "tool": "CodeRabbit",
+    "completed": true,
+    "scope": "uncommitted src/app/api/inbox/templates",
+    "confirmedFindings": 0
+  },
+  "priorSqlEvidence": {
+    "sourceCommit": "b4baea89b1a98a98cce38c89e0a577f0a95a8ff1",
+    "evidence": "docs/notification-staging-verification.json",
+    "reservationHarness": "PASS in previous accepted turn; not re-executed for declaration-only fix",
+    "lifecycleHarness": "PASS in previous accepted turn; not re-executed for declaration-only fix",
+    "remoteAcceptance": "BLOCKED, not performed",
+    "migrationsUnchanged": true,
+    "migrations": [
+      {
+        "file": "063_staff_notification_reservations.sql",
+        "worktreeSha256": "1015c185c7615e7f04215e5fbb20e1644fc551c655c4563752190dcb77a03501",
+        "matchesPreviousWorktreeHash": true,
+        "gitBlobsUnchanged": true
+      },
+      {
+        "file": "064_staff_notification_account_guard.sql",
+        "worktreeSha256": "5f6610bc320a0f62a17bd45bac2b2f8011ed53100996563882f7380592bb603c",
+        "matchesPreviousWorktreeHash": true,
+        "gitBlobsUnchanged": true
+      }
+    ]
+  },
+  "boundaries": {
+    "databaseConnections": 0,
+    "remoteWrites": 0,
+    "deployments": 0,
+    "resourcesCreated": 0,
+    "whatsAppSends": 0,
+    "liveWacrmCalls": 0,
+    "secretChanges": 0,
+    "cronChanges": 0,
+    "driveUploads": 0,
+    "pushes": 0,
+    "realMetaRequests": 1
+  },
+  "sourceSnapshots": {
+    "study-in-italy-edu": {
+      "trackedFiles": 249,
+      "sha256": "68d2506996d2eb3b7cb1a0e192a2500097686712eab00f2833b4d421076da0b4"
+    },
+    "wacrm": {
+      "trackedFiles": 613,
+      "sha256": "e75914b75592866166b4832750cf63fdab8fe03061c0f8293eedd6f35941fe45"
+    }
+  },
+  "specKit": {
+    "functionalRequirements": 15,
+    "successCriteria": 5,
+    "userStories": 4,
+    "constitutionPrinciples": 7,
+    "requirementCoverage": {
+      "count": 20,
+      "covered": 20,
+      "percent": 100
+    },
+    "constrainedFieldOwner": "T039",
+    "constraintVerification": "T046",
+    "checklists": {
+      "files": 7,
+      "checked": 28,
+      "unchecked": 0,
+      "modified": false
+    },
+    "extensionsPresent": false,
+    "remainingFindings": {
+      "partial": 3,
+      "high": 2,
+      "medium": 1,
+      "critical": 0
+    },
+    "convergence": "tasks_appended",
+    "newTasks": [
+      "T049",
+      "T050",
+      "T051"
+    ],
+    "globalConverged": false
+  },
+  "wacrmBrowserScan": {
+    "files": 65,
+    "matches": []
+  },
+  "wacrmVerification": {
+    "checks": [
+      {
+        "name": "wacrm-lint",
+        "exit": 0,
+        "started": "2026-12-12T08:13:40.5589882Z",
+        "finished": "2026-12-12T08:15:41.3273714Z",
+        "logBytes": 9146,
+        "logSha256": "dcae866612db4a43fcc0487eb94fb7d1fe4d4f385494d694cb7d42794efb8b54"
+      },
+      {
+        "name": "wacrm-typecheck",
+        "exit": 0,
+        "started": "2026-12-12T08:15:41.5603914Z",
+        "finished": "2026-12-12T08:16:06.7272136Z",
+        "logBytes": 0,
+        "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "wacrm-focused",
+        "exit": 0,
+        "started": "2026-12-12T08:16:06.8645411Z",
+        "finished": "2026-12-12T08:16:19.5944531Z",
+        "logBytes": 779,
+        "logSha256": "55886c7439d4d56bdabdd88e29f96246a0959e8101ec1cdc2b68e47736a977a1"
+      },
+      {
+        "name": "wacrm-full",
+        "exit": 0,
+        "started": "2026-12-12T08:16:19.6430076Z",
+        "finished": "2026-12-12T08:19:38.1569246Z",
+        "logBytes": 885,
+        "logSha256": "91e119b7724fff7c14849e55017359131c7b59f8dfab9f721e60b581383e1926"
+      },
+      {
+        "name": "wacrm-build",
+        "exit": 0,
+        "started": "2026-12-12T08:19:38.3242419Z",
+        "finished": "2026-12-12T08:20:39.1857029Z",
+        "logBytes": 4412,
+        "logSha256": "5380c2ac208b3c973944bbca4f388557a3c76c30d133e0e15eb5c0670a1aa967"
+      }
+    ],
+    "full": {
+      "files": 167,
+      "tests": 1834,
+      "skipped": 0,
+      "exit": 0
+    },
+    "focused": {
+      "files": 9,
+      "tests": 110,
+      "exit": 0
+    },
+    "lint": {
+      "errors": 0,
+      "existingWarnings": 40,
+      "exit": 0,
+      "exclusions": [
+        ".open-next/**",
+        ".wrangler/**"
+      ]
+    },
+    "browserScan": {
+      "files": 65,
+      "matches": []
+    }
+  },
+  "preservation": {
+    "files": 5542,
+    "mismatches": [],
+    "manifest": "private temporary manifest, no credentials",
+    "existingReportsAndSkillsTempPreserved": true
+  },
+  "verificationIncident": {
+    "description": "Synthetic WACRM build WHATSAPP_TOKEN/PHONE_NUMBER_ID were left set in the sequential check process. An existing Study seat-alert test spies without mocking fetch and attempted a real Meta request, returning HTTP401 invalid OAuth access token.",
+    "credentials": "invalid synthetic-only values; no production token supplied",
+    "knownRealMetaRequestCount": 1,
+    "whatsAppAcceptanceObserved": false,
+    "affectedRun": "initial Study full suite stopped; three seat-alert tests failed",
+    "response": "Verified owned runner PID11208 and its descendants stopped; provider configuration cleared; final Study rerun uses temporary offline preload blocking unmocked fetch/external sockets.",
+    "noProductionOrWacrmRequestObserved": true,
+    "preloadStartupCorrection": "First offline-preload launch refused before execution because Windows --import needs a file URL; corrected the temporary runner, no app/source/test changes.",
+    "interruptedLogSha256": "a224ea1fdb25ca96ac1c312e33b1ab05d472e5ebf354fb62c7a703a636623d95",
+    "finalIsolatedResult": {
+      "focused": {
+        "exit": 0,
+        "files": 4,
+        "tests": 101
+      },
+      "full": {
+        "exit": 0,
+        "files": 47,
+        "tests": 482
+      },
+      "build": {
+        "exit": 0
+      },
+      "externalSockets": "blocked by temporary Node preload",
+      "noSourceOrAssertionChanges": true
+    }
+  },
+  "studyBrowserScan": {
+    "files": 81,
+    "matches": []
+  },
+  "verification": {
+    "checks": [
+      {
+        "name": "wacrm-lint",
+        "exit": 0,
+        "started": "2026-12-12T08:13:40.5589882Z",
+        "finished": "2026-12-12T08:15:41.3273714Z",
+        "logBytes": 9146,
+        "logSha256": "dcae866612db4a43fcc0487eb94fb7d1fe4d4f385494d694cb7d42794efb8b54"
+      },
+      {
+        "name": "wacrm-typecheck",
+        "exit": 0,
+        "started": "2026-12-12T08:15:41.5603914Z",
+        "finished": "2026-12-12T08:16:06.7272136Z",
+        "logBytes": 0,
+        "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "wacrm-focused",
+        "exit": 0,
+        "started": "2026-12-12T08:16:06.8645411Z",
+        "finished": "2026-12-12T08:16:19.5944531Z",
+        "logBytes": 779,
+        "logSha256": "55886c7439d4d56bdabdd88e29f96246a0959e8101ec1cdc2b68e47736a977a1"
+      },
+      {
+        "name": "wacrm-full",
+        "exit": 0,
+        "started": "2026-12-12T08:16:19.6430076Z",
+        "finished": "2026-12-12T08:19:38.1569246Z",
+        "logBytes": 885,
+        "logSha256": "91e119b7724fff7c14849e55017359131c7b59f8dfab9f721e60b581383e1926"
+      },
+      {
+        "name": "wacrm-build",
+        "exit": 0,
+        "started": "2026-12-12T08:19:38.3242419Z",
+        "finished": "2026-12-12T08:20:39.1857029Z",
+        "logBytes": 4412,
+        "logSha256": "5380c2ac208b3c973944bbca4f388557a3c76c30d133e0e15eb5c0670a1aa967"
+      },
+      {
+        "name": "study-typecheck",
+        "exit": 0,
+        "started": "2026-12-12T08:20:39.3182988Z",
+        "finished": "2026-12-12T08:21:53.6685734Z",
+        "logBytes": 0,
+        "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "study-lint",
+        "exit": 0,
+        "started": "2026-12-12T08:21:53.8119618Z",
+        "finished": "2026-12-12T08:23:03.6333966Z",
+        "logBytes": 1700,
+        "logSha256": "40c230588c5deaf52fe2a168bc3e629d45660096d4f7a7da1f4f30513f582c49"
+      },
+      {
+        "name": "study-isolated-focused",
+        "exit": 0,
+        "started": "2026-12-12T08:29:43.4817412Z",
+        "finished": "2026-12-12T08:30:16.6318378Z",
+        "logBytes": 551,
+        "logSha256": "68bc2e1bc300ae174fd3b4307cac6beff9f6f8d47dd608da7f1d6b76c69681c3"
+      },
+      {
+        "name": "study-isolated-full",
+        "exit": 0,
+        "started": "2026-12-12T08:30:16.9322923Z",
+        "finished": "2026-12-12T08:34:34.2490901Z",
+        "logBytes": 1292,
+        "logSha256": "6a05dd4a1e3a43e6cb2f2a558eb1a420de489435a8ee163056054a9af0e3f838"
+      },
+      {
+        "name": "study-isolated-build",
+        "exit": 0,
+        "started": "2026-12-12T08:34:34.7027293Z",
+        "finished": "2026-12-12T08:35:30.0855234Z",
+        "logBytes": 31807,
+        "logSha256": "93f7772ce8e22dfffc86160e2c30c1498e2cec32a20a5e0efcf55a075d3dcaaa"
+      }
+    ],
+    "study": {
+      "typecheck": 0,
+      "lint": {
+        "exit": 0,
+        "errors": 0,
+        "existingWarnings": 7
+      },
+      "focused": {
+        "exit": 0,
+        "files": 4,
+        "tests": 101
+      },
+      "full": {
+        "exit": 0,
+        "files": 47,
+        "tests": 482,
+        "skipped": 0
+      },
+      "build": 0,
+      "browserScan": {
+        "files": 81,
+        "matches": []
+      },
+      "offlinePreload": true
+    },
+    "wacrm": {
+      "checks": [
+        {
+          "name": "wacrm-lint",
+          "exit": 0,
+          "started": "2026-12-12T08:13:40.5589882Z",
+          "finished": "2026-12-12T08:15:41.3273714Z",
+          "logBytes": 9146,
+          "logSha256": "dcae866612db4a43fcc0487eb94fb7d1fe4d4f385494d694cb7d42794efb8b54"
+        },
+        {
+          "name": "wacrm-typecheck",
+          "exit": 0,
+          "started": "2026-12-12T08:15:41.5603914Z",
+          "finished": "2026-12-12T08:16:06.7272136Z",
+          "logBytes": 0,
+          "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "wacrm-focused",
+          "exit": 0,
+          "started": "2026-12-12T08:16:06.8645411Z",
+          "finished": "2026-12-12T08:16:19.5944531Z",
+          "logBytes": 779,
+          "logSha256": "55886c7439d4d56bdabdd88e29f96246a0959e8101ec1cdc2b68e47736a977a1"
+        },
+        {
+          "name": "wacrm-full",
+          "exit": 0,
+          "started": "2026-12-12T08:16:19.6430076Z",
+          "finished": "2026-12-12T08:19:38.1569246Z",
+          "logBytes": 885,
+          "logSha256": "91e119b7724fff7c14849e55017359131c7b59f8dfab9f721e60b581383e1926"
+        },
+        {
+          "name": "wacrm-build",
+          "exit": 0,
+          "started": "2026-12-12T08:19:38.3242419Z",
+          "finished": "2026-12-12T08:20:39.1857029Z",
+          "logBytes": 4412,
+          "logSha256": "5380c2ac208b3c973944bbca4f388557a3c76c30d133e0e15eb5c0670a1aa967"
+        }
+      ],
+      "full": {
+        "files": 167,
+        "tests": 1834,
+        "skipped": 0,
+        "exit": 0
+      },
+      "focused": {
+        "files": 9,
+        "tests": 110,
+        "exit": 0
+      },
+      "lint": {
+        "errors": 0,
+        "existingWarnings": 40,
+        "exit": 0,
+        "exclusions": [
+          ".open-next/**",
+          ".wrangler/**"
+        ]
+      },
+      "browserScan": {
+        "files": 65,
+        "matches": []
+      }
+    }
+  },
+  "report": "design-redesign/TASK-12F.3.6-T045-T048-CONTINUATION.md",
+  "taskStatus": {
+    "T043": "PASS",
+    "T048": "PASS",
+    "T045": "BLOCKED",
+    "T046": "BLOCKED",
+    "T047": "BLOCKED",
+    "T049": "BLOCKED",
+    "T050": "BLOCKED",
+    "T051": "BLOCKED"
+  }
+}

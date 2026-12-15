@@ -1,18 +1,32 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useMemo, useState } from "react";
+import { Check, Copy, Printer } from "lucide-react";
 import rawUnis from "@/data/universities.json";
 import { generateChecklist, type ChecklistResult, type Status } from "@/lib/checklist.functions";
-import { Ambient3DBackdrop, DepthSection, ScrollReveal } from "@/components/motion";
-import { ReadinessRing } from "@/components/engagement";
+import { APPLICATION_STAGES, isDeadlinePassed, OFFICIAL_CHECKLISTS, VISA_DEADLINES } from "@/data/student-guidance";
+import {
+  CheckedNote,
+  DeciderTag,
+  GuidanceNav,
+  GuidanceSection,
+  SectionNav,
+  SourceLink,
+  SourceList,
+} from "@/components/guidance/GuidanceShell";
+import { JourneyStill3D } from "@/components/JourneyStill3D";
 
 export const Route = createFileRoute("/checklist")({
   head: () => ({
     meta: [
-      { title: "Personal Study, Visa & Arrival Checklist – All 47 Italian Universities" },
-      { name: "description", content: "Personalized step-by-step checklist for admission, CIMEA, Universitaly, student visa at VFS Dhaka, DSU scholarship, and arrival in Italy. Covers all 47 Italian public universities." },
-      { property: "og:title", content: "Your Personal Study-in-Italy Checklist" },
-      { property: "og:description", content: "Step-by-step application, visa and arrival checklist with official links." },
+      { title: "Application & Visa Document Checklist – Studying in Italy" },
+      {
+        name: "description",
+        content:
+          "Prepare your documents for an Italian public university: the five official stages from the programme call to the permit of stay, the embassy's requirements in Dhaka, and a personal checklist with official links.",
+      },
+      { property: "og:title", content: "Application & visa document checklist for Italy" },
+      { property: "og:description", content: "The official stages, the documents each one needs, and the official checklists to follow." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -21,565 +35,334 @@ export const Route = createFileRoute("/checklist")({
 });
 
 const ALL_UNIS = [...(rawUnis as { slug: string; name: string; city: string; region: string }[])].sort((a, b) =>
-  a.name.localeCompare(b.name)
+  a.name.localeCompare(b.name),
 );
+const REGIONS = [...new Set(ALL_UNIS.map((u) => u.region))].sort((a, b) => a.localeCompare(b));
 
 const STATUSES: [Status, string][] = [
-  ["researching", "1. Researching / not applied yet"],
-  ["applied", "2. Applied, waiting for admission result"],
-  ["offer", "3. Got offer/admission letter (preparing visa)"],
-  ["visa", "4. Visa applied or approved (preparing to travel)"],
-  ["arrived", "5. Already arrived in Italy (matriculation & residency)"],
+  ["researching", "Researching, not applied yet"],
+  ["applied", "Applied, waiting for the result"],
+  ["offer", "Admitted, preparing the visa"],
+  ["visa", "Visa applied for or issued"],
+  ["arrived", "Arrived in Italy"],
 ];
 
+const SECTIONS = [
+  { id: "stages", label: "The five stages" },
+  { id: "official", label: "Official checklists" },
+  { id: "personal", label: "Your personal checklist" },
+];
+
+const field =
+  "min-h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-3 text-base text-[var(--foreground)] sm:text-sm";
+
 function Checklist() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-center xl:gap-10">
+        <div className="min-w-0">
+          <GuidanceNav current="checklist" />
+
+          <div className="mt-6 max-w-3xl">
+            <p className="text-base leading-relaxed text-[var(--foreground)]">
+              Prepare your documents in the order the official process runs. Each stage says who decides and which documents an
+              official source asks for. <strong>Ticking an item records your own preparation only</strong> — it does not mean a
+              university or the embassy has accepted anything.
+            </p>
+          </div>
+        </div>
+        {/* T20: decorative student-journey still life beside the introduction (blank objects, no real documents) */}
+        <JourneyStill3D className="mx-auto mt-6 w-full max-w-[26rem] xl:mt-0 xl:max-w-none" />
+      </div>
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+        <SectionNav sections={SECTIONS} />
+        <div className="min-w-0 space-y-12">
+          <GuidanceSection
+            id="stages"
+            title="The five stages"
+            lead={
+              <>
+                From choosing a programme to your permit of stay, in the order Universitaly gives. Visa applications for degree
+                programmes close on{" "}
+                {VISA_DEADLINES.map((d, i) => (
+                  <span key={d.year}>
+                    {i > 0 && " and "}
+                    <strong className="text-[var(--foreground)]">{d.date}</strong> ({d.year}
+                    {isDeadlinePassed(d.iso) ? ", now closed" : ""})
+                  </span>
+                ))}
+                ; your university may set an earlier date.
+              </>
+            }
+          >
+            <ol className="space-y-4" data-testid="stages">
+              {APPLICATION_STAGES.map((stage, i) => {
+                const required = stage.documents.filter((d) => d.need === "required");
+                const conditional = stage.documents.filter((d) => d.need === "conditional");
+                return (
+                  <li key={stage.id} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--foreground)] text-sm font-bold text-white tabular-nums">
+                        {i + 1}
+                      </span>
+                      <h3 className="text-lg font-bold text-[var(--foreground)]">{stage.title}</h3>
+                      <DeciderTag decider={stage.decider} />
+                    </div>
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--foreground)]">{stage.summary}</p>
+                    <div className="mt-4 grid gap-4 md:grid-cols-2">
+                      <DocList title="You need" items={required} />
+                      {conditional.length > 0 && <DocList title="Only in some cases" items={conditional} />}
+                    </div>
+                    <p className="mt-4 text-xs text-[var(--muted-foreground)]">
+                      Source:{" "}
+                      {stage.sources.map((id, j) => (
+                        <span key={id}>
+                          {j > 0 && " · "}
+                          <SourceLink id={id} />
+                        </span>
+                      ))}
+                    </p>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="mt-4 text-sm text-[var(--muted-foreground)]">
+              Applying for a regional DSU scholarship as well? It has its own documents (ISEE).{" "}
+              <Link to="/scholarships" className="font-semibold text-[var(--primary-text)] underline underline-offset-4">
+                How DSU scholarships work
+              </Link>
+            </p>
+          </GuidanceSection>
+
+          <GuidanceSection
+            id="official"
+            title="Official checklists and forms"
+            lead="These are the documents the embassy and its service provider publish. Always use the current version from the official site."
+          >
+            <SourceList ids={OFFICIAL_CHECKLISTS} testId="official-checklists" />
+            <div className="mt-3">
+              <CheckedNote />
+            </div>
+          </GuidanceSection>
+
+          <GuidanceSection
+            id="personal"
+            title="Your personal checklist"
+            lead="Pick your university and where you are now. We list the next tasks with links to that university's pages and the official portals."
+          >
+            <PersonalChecklist />
+          </GuidanceSection>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DocList({ title, items }: { title: string; items: { label: string; detail: string }[] }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted-foreground)]">{title}</p>
+      <ul className="mt-2 space-y-2">
+        {items.map((d) => (
+          <li key={d.label} className="flex gap-2.5 text-sm">
+            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
+            <span>
+              <span className="font-semibold text-[var(--foreground)]">{d.label}</span>
+              <span className="block leading-relaxed text-[var(--muted-foreground)]">{d.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PersonalChecklist() {
   const run = useServerFn(generateChecklist);
-  const [slug, setSlug] = useState<string>(ALL_UNIS[0]?.slug ?? "polimi");
-  const [level, setLevel] = useState<string>("masters");
+  const [region, setRegion] = useState("");
+  const [slug, setSlug] = useState<string>(ALL_UNIS[0]?.slug ?? "");
+  const [level, setLevel] = useState("masters");
   const [status, setStatus] = useState<Status>("researching");
-  const [notes, setNotes] = useState<string>("");
-  const [busy, setBusy] = useState<boolean>(false);
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<ChecklistResult | null>(null);
   const [done, setDone] = useState<Set<number>>(new Set());
-  const [filterRegion, setFilterRegion] = useState<string>("all");
-  const [copySuccess, setCopySuccess] = useState<boolean>(false);
+  const [copied, setCopied] = useState(false);
 
-  // Processing timer state
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const timerRef = useRef<any>(null);
-
-  useEffect(() => {
-    if (busy) {
-      const start = Date.now();
-      timerRef.current = setInterval(() => {
-        setElapsedMs(Date.now() - start);
-      }, 50);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [busy]);
-
-  const filteredUnis = useMemo(() => {
-    if (filterRegion === "all") return ALL_UNIS;
-    return ALL_UNIS.filter((u) => u.region.toLowerCase().includes(filterRegion.toLowerCase()));
-  }, [filterRegion]);
+  const unis = useMemo(() => (region ? ALL_UNIS.filter((u) => u.region === region) : ALL_UNIS), [region]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setRes(null);
     setDone(new Set());
-    setCopySuccess(false);
-
+    setCopied(false);
     try {
-      const result = await run({ data: { slug, level, status, notes } });
-      setRes(result);
+      setRes(await run({ data: { slug, level, status, notes } }));
     } catch (err) {
-      setRes({
-        university: null,
-        items: [],
-        error: err instanceof Error ? err.message : "Something went wrong.",
-      });
+      setRes({ university: null, items: [], error: err instanceof Error ? err.message : "Something went wrong." });
     } finally {
       setBusy(false);
     }
   }
 
-  const phases = [...new Set(res?.items.map((i) => i.phase) ?? [])];
   const toggle = (i: number) =>
     setDone((d) => {
       const n = new Set(d);
-      if (n.has(i)) {
-        n.delete(i);
-      } else {
-        n.add(i);
-      }
+      if (n.has(i)) n.delete(i);
+      else n.add(i);
       return n;
     });
 
-  const completionPct = res?.items.length
-    ? Math.round((done.size / res.items.length) * 100)
-    : 0;
+  const items = res?.items ?? [];
+  const phases = [...new Set(items.map((i) => i.phase))];
+  const pct = items.length ? Math.round((done.size / items.length) * 100) : 0;
 
-  function handleCopyChecklist() {
-    if (!res?.items.length) return;
-    const text = `📋 Study in Italy Checklist for ${res.university}\n` +
-      res.items.map((it, idx) => `${idx + 1}. [${it.phase}] ${it.task}: ${it.detail}`).join("\n\n");
-    navigator.clipboard.writeText(text).then(() => {
-      setCopySuccess(true);
-      setTimeout(() => setCopySuccess(false), 2500);
+  function copyList() {
+    if (!items.length) return;
+    const text =
+      `Study in Italy checklist – ${res?.university}\n` +
+      items.map((it, idx) => `${done.has(idx) ? "[x]" : "[ ]"} ${idx + 1}. ${it.task}: ${it.detail}`).join("\n\n");
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
     });
   }
 
-  const elapsedSec = (elapsedMs / 1000).toFixed(1);
-  const checklistPct =
-    res && res.items.length > 0 ? Math.round((done.size / res.items.length) * 100) : 0;
-
   return (
-    <div className="relative mx-auto max-w-5xl px-4 py-12 pb-28 overflow-x-hidden">
-      <Ambient3DBackdrop variant="emerald" className="-z-10" />
-      <DepthSection className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="max-w-3xl">
-          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary">
-            All 47 Italian Universities Available
-          </span>
-          <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl text-foreground">
-            Study & Arrival Checklist
-          </h1>
-          <p className="mt-3 text-base text-muted-foreground leading-relaxed">
-            Select your target Italian university and current application stage. Generate a complete, chronological step-by-step checklist linked to official portals (Universitaly, CIMEA, VFS Global, Questura, Agenzia delle Entrate, and DSU).
-          </p>
-        </div>
-        <div className="shrink-0">
-          <ReadinessRing
-            percentage={checklistPct}
-            label="Checklist Progress"
-            sublabel={
-              res && res.items.length > 0
-                ? `${done.size} of ${res.items.length} steps completed`
-                : "Generate your checklist below"
-            }
-            size={84}
-          />
-        </div>
-      </DepthSection>
-
-      {/* Official Embassy in Dhaka & VFS Checklists Download Card */}
-      <ScrollReveal>
-      <div className="mt-8 rounded-3xl border-2 border-primary/20 bg-gradient-to-br from-card via-card to-primary/5 p-6 shadow-soft md:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground text-sm font-bold shadow-sm">
-              🇮🇹
-            </span>
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary">Official Documents Required</span>
-              <h2 className="text-xl font-extrabold text-foreground tracking-tight sm:text-2xl">
-                Embassy of Italy & VFS Global Study Checklists & Forms
-              </h2>
-            </div>
-          </div>
-          <Link
-            to="/guides/$slug"
-            params={{ slug: "declaration-of-value-dov" }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-secondary text-primary px-4 py-2 text-xs font-bold hover:bg-primary hover:text-primary-foreground transition shadow-sm"
-          >
-            <span>DOV vs CIMEA Guide</span>
-            <span>→</span>
-          </Link>
-        </div>
-
-        {/* Critical Embassy IELTS Notice */}
-        <div className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/10 p-4">
-          <div className="flex items-start gap-3">
-            <span className="text-xl">⚠️</span>
-            <div className="text-xs sm:text-sm leading-relaxed text-destructive-foreground">
-              <strong className="font-bold text-destructive uppercase tracking-wide">
-                WARNING: IELTS 6.0 is Mandatory for the Embassy of Italy in Dhaka!
-              </strong>
-              <p className="mt-1 text-foreground">
-                Even if an Italian public university accepted an English Medium of Instruction (MOI) certificate or granted an interview waiver during academic pre-evaluation, the <strong>Embassy of Italy in Dhaka and VFS Global strictly enforce an official IELTS Academic score of at least 6.0 overall</strong> (or certified TOEFL iBT equivalent) for the National Type D Study Visa. Applying for a visa relying solely on an MOI without meeting this threshold is one of the leading causes of visa refusals or administrative holds in Bangladesh.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Essential Submission Rules (Embassy & VFS Center) */}
-        <div className="mt-4">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground mb-2">
-            Essential Submission Rules (Embassy & VFS Center)
-          </h3>
-          <div className="grid gap-3 sm:grid-cols-3 text-xs">
-            <div className="flex items-start gap-2.5 rounded-xl bg-background/80 border p-3.5 shadow-2xs">
-              <span className="text-primary font-bold text-base">📑</span>
-              <div>
-                <strong className="font-bold text-foreground">A4 Photocopy Set:</strong>
-                <p className="text-muted-foreground mt-0.5">
-                  Applicants must bring a complete matching set of photocopies of all documents on standard A4 size paper to reduce queue and submission time at the VFS center.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5 rounded-xl bg-background/80 border p-3.5 shadow-2xs">
-              <span className="text-primary font-bold text-base">🛂</span>
-              <div>
-                <strong className="font-bold text-foreground">Passport Validity:</strong>
-                <p className="text-muted-foreground mt-0.5">
-                  The applicant's passport must be valid for at least <strong>6 months</strong> from the date of submission at the VFS center, with at least two blank pages.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5 rounded-xl bg-background/80 border p-3.5 shadow-2xs">
-              <span className="text-primary font-bold text-base">📝</span>
-              <div>
-                <strong className="font-bold text-foreground">Application Form:</strong>
-                <p className="text-muted-foreground mt-0.5">
-                  Must be printed on A4 paper, filled out legibly in Latin block letters, and signed identically to the passport.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* PDF Download Links Grid */}
-        <div className="mt-6">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground mb-3">
-            Official Embassy & VFS Dhaka Documents & Checklists
-          </h3>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            <a
-              href="https://visa.vfsglobal.com/one-pager/italy/bangladesh/english/pdf/STUDY-VISA-University-pre-enrolment_updated.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span className="text-base text-primary group-hover:scale-110 transition-transform">📄</span>
-                <span className="truncate">Checklist for Study (University Pre-Enrolment) (PDF)</span>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">PDF ↗</span>
-            </a>
-
-            <a
-              href="https://www.esteri.it/en/ministero/sportello_info/domandefrequenti/studiare-in-italia/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span className="text-base text-primary group-hover:scale-110 transition-transform">💶</span>
-                <span className="truncate">MAECI Official Study Visa Financial FAQ</span>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">MAECI ↗</span>
-            </a>
-
-            <a
-              href="https://ambdhaka.esteri.it/it/news/dall_ambasciata/2026/06/comunicato-avviso-per-i-richiedenti-visto-per-studio/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span className="text-base text-primary group-hover:scale-110 transition-transform">🏛️</span>
-                <span className="truncate">Embassy of Italy Dhaka Notice (10 June 2026)</span>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">Notice ↗</span>
-            </a>
-
-            <a
-              href="https://visa.vfsglobal.com/one-pager/italy/bangladesh/english/index.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span className="text-base text-primary group-hover:scale-110 transition-transform">🌐</span>
-                <span className="truncate">VFS Global Bangladesh Study Visa Info</span>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">Portal ↗</span>
-            </a>
-
-            <a
-              href="https://assets.ctfassets.net/xxg4p8gt3sg6/5AanIIEbAj8M0u9U5q5gc4/a7fb40356daf586dadb5fc5abbdb3e5b/visa-d-long-term.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border-2 border-primary/40 bg-primary/5 p-3.5 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition group shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span className="text-base group-hover:scale-110 transition-transform">📝</span>
-                <span className="truncate">Long Term (Type D, &gt;90 Days) Visa Application Form (PDF)</span>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-primary-foreground bg-primary px-2 py-0.5 rounded-md ml-2 shrink-0 group-hover:bg-background group-hover:text-primary">PDF ↗</span>
-            </a>
-
-            <a
-              href="https://assets.ctfassets.net/xxg4p8gt3sg6/6JrqGCgUEzKs8lEw33B0Lh/45c90ef3e9165026e9efbb0022d5e365/study_-_internship.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span className="text-base text-primary group-hover:scale-110 transition-transform">📄</span>
-                <span className="truncate">Checklist for Study (Internship / Tirocinio) (PDF)</span>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">PDF ↗</span>
-            </a>
-
-            <a
-              href="https://assets.ctfassets.net/xxg4p8gt3sg6/6gjHrbFijnoGZmkDvsvG5V/71496088024153f68a784e8823851367/Study_-_single_course.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span className="text-base text-primary group-hover:scale-110 transition-transform">📄</span>
-                <span className="truncate">Checklist for Study (Single Courses, Exchange) (PDF)</span>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">PDF ↗</span>
-            </a>
-
-            <a
-              href="https://assets.ctfassets.net/xxg4p8gt3sg6/7yZgg15nOHGTIXXxiTHTzz/d178a321bcf5431d123a6f9da1d6dac3/Study_-_vocational_training.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border bg-background p-3.5 text-xs font-bold text-foreground hover:border-primary hover:bg-secondary/40 transition group shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span className="text-base text-primary group-hover:scale-110 transition-transform">📄</span>
-                <span className="truncate">Checklist for Study (Vocational Training) (PDF)</span>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-2 shrink-0">PDF ↗</span>
-            </a>
-
-            <Link
-              to="/guides/$slug"
-              params={{ slug: "declaration-of-value-dov" }}
-              className="flex items-center justify-between rounded-xl border border-olive/30 bg-olive/5 p-3.5 text-xs font-bold text-olive hover:bg-olive hover:text-white transition group shadow-sm"
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span className="text-base group-hover:scale-110 transition-transform">⚖️</span>
-                <span className="truncate">DOV vs CIMEA: Full Guide & Process</span>
-              </div>
-              <span className="text-[10px] uppercase font-bold bg-olive/10 group-hover:bg-white group-hover:text-olive px-2 py-0.5 rounded-md ml-2 shrink-0">Guide →</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Generation Form */}
-      <form onSubmit={submit} className="mt-8 grid gap-4 rounded-3xl border bg-card p-6 shadow-soft md:p-8 sm:grid-cols-3">
-        {/* Region Pre-filter & University Select */}
-        <div className="sm:col-span-3 grid gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="text-xs font-bold text-foreground">
-              Target Italian University ({filteredUnis.length} of {ALL_UNIS.length} shown)
-            </label>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span>Filter Region:</span>
-              <select
-                value={filterRegion}
-                onChange={(e) => setFilterRegion(e.target.value)}
-                className="rounded-lg border bg-background px-2 py-1 text-xs font-semibold"
-              >
-                <option value="all">All Regions (47 Universities)</option>
-                <option value="lombardy">Lombardy (Milan, Pavia...)</option>
-                <option value="lazio">Lazio (Rome)</option>
-                <option value="emilia">Emilia-Romagna (Bologna...)</option>
-                <option value="veneto">Veneto (Padua, Venice...)</option>
-                <option value="piedmont">Piedmont (Turin)</option>
-                <option value="tuscany">Tuscany (Pisa, Florence)</option>
-                <option value="campania">Campania (Naples)</option>
-                <option value="sicily">Sicily (Messina, Palermo)</option>
-              </select>
-            </div>
-          </div>
-
-          <select
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            className="rounded-2xl border bg-background p-3.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            {filteredUnis.map((u) => (
-              <option key={u.slug} value={u.slug}>
-                {u.name} — {u.city} ({u.region})
-              </option>
-            ))}
+    <div>
+      <form onSubmit={submit} className="grid gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:grid-cols-2 sm:p-6">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="cl-region" className="text-xs font-semibold text-[var(--muted-foreground)]">Region (to shorten the list)</label>
+          <select id="cl-region" className={field} value={region} onChange={(e) => { setRegion(e.target.value); const first = ALL_UNIS.find((u) => !e.target.value || u.region === e.target.value); if (first) setSlug(first.slug); }}>
+            <option value="">All regions</option>
+            {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </div>
-
-        {/* Degree Level */}
-        <label className="grid gap-1.5 text-xs font-bold text-foreground">
-          Degree Level
-          <select
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-            className="rounded-xl border bg-background p-3 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="masters">Master's Degree (Laurea Magistrale)</option>
-            <option value="bachelors">Bachelor's Degree (Laurea Triennale)</option>
-            <option value="phd">PhD / Doctorate</option>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="cl-uni" className="text-xs font-semibold text-[var(--muted-foreground)]">University ({unis.length})</label>
+          <select id="cl-uni" className={field} value={slug} onChange={(e) => setSlug(e.target.value)}>
+            {unis.map((u) => <option key={u.slug} value={u.slug}>{u.name} — {u.city}</option>)}
           </select>
-        </label>
-
-        {/* Application Stage */}
-        <label className="grid gap-1.5 text-xs font-bold text-foreground sm:col-span-2">
-          Current Progress Status
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as Status)}
-            className="rounded-xl border bg-background p-3 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            {STATUSES.map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="cl-level" className="text-xs font-semibold text-[var(--muted-foreground)]">Degree level</label>
+          <select id="cl-level" className={field} value={level} onChange={(e) => setLevel(e.target.value)}>
+            <option value="masters">Master's</option>
+            <option value="bachelors">Bachelor's</option>
+            <option value="phd">PhD</option>
           </select>
-        </label>
-
-        {/* Additional Student Notes */}
-        <label className="grid gap-1.5 text-xs font-bold text-foreground sm:col-span-3">
-          Special Notes or Circumstances (Optional)
-          <input
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            maxLength={400}
-            placeholder="e.g. from Bangladesh, planning to apply for DSU scholarship, IELTS score 6.5, arriving in September..."
-            className="rounded-xl border bg-background p-3 text-xs font-normal focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-        </label>
-
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="cl-status" className="text-xs font-semibold text-[var(--muted-foreground)]">Where you are now</label>
+          <select id="cl-status" className={field} value={status} onChange={(e) => setStatus(e.target.value as Status)}>
+            {STATUSES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <label htmlFor="cl-notes" className="text-xs font-semibold text-[var(--muted-foreground)]">Anything we should know (optional)</label>
+          <input id="cl-notes" className={field} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={400} placeholder="e.g. applying for a DSU scholarship, arriving in September" />
+          <p className="text-xs text-[var(--muted-foreground)]">If you add a note, our assistant may add one suggestion. It is not official guidance.</p>
+        </div>
         <button
           type="submit"
-          disabled={busy}
-          className="rounded-full bg-primary py-3.5 px-8 text-xs font-bold text-primary-foreground shadow-soft hover:opacity-90 disabled:opacity-50 transition sm:col-span-3 flex items-center justify-center gap-2"
+          disabled={busy || !slug}
+          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--primary)] px-6 text-sm font-bold text-white hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 sm:justify-self-start"
         >
-          {busy ? (
-            <>
-              <span className="animate-spin text-sm">⏳</span>
-              <span>Building Official Checklist ({elapsedSec}s)...</span>
-            </>
-          ) : (
-            <>
-              <span>📋 Generate My Step-by-Step Checklist</span>
-            </>
-          )}
+          {busy ? "Building your checklist…" : "Build my checklist"}
         </button>
       </form>
 
-      {/* Processing Timer Display */}
-      {busy && (
-        <div className="mt-8 rounded-3xl border border-primary/20 bg-primary/5 p-6 shadow-soft text-center animate-pulse">
-          <div className="flex items-center justify-center gap-2 text-sm font-bold text-primary">
-            <span className="relative flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-primary"></span>
-            </span>
-            <span>Checklist Generator: {elapsedSec}s elapsed</span>
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {elapsedMs < 1200
-              ? "Retrieving official admission portal and consulate guidelines..."
-              : elapsedMs < 2500
-              ? "Synthesizing CIMEA, Universitaly, VFS Global, and DSU scholarship steps..."
-              : "Compiling chronological milestones and verifying source URLs..."}
+      <div aria-live="polite">
+        {res?.error && (
+          <p role="alert" className="mt-5 rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-4 text-sm text-[var(--status-danger-fg)]">
+            {res.error}
           </p>
-          <div className="mt-4 mx-auto max-w-xs h-1.5 rounded-full bg-muted overflow-hidden">
-            <div
-              className="h-full bg-primary transition-all duration-200"
-              style={{ width: `${Math.min(95, (elapsedMs / 3000) * 100)}%` }}
-            ></div>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Error state */}
-      {res?.error && (
-        <p className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-xs font-semibold text-destructive">
-          {res.error}
-        </p>
-      )}
-
-      {/* Generated Checklist Result */}
-      {res && !res.error && (
-        <div className="mt-10 space-y-6">
-          {/* Header Summary & Actions */}
-          <div className="rounded-3xl border bg-card p-6 shadow-soft">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+      {res && !res.error && items.length > 0 && (
+        <div className="mt-6 space-y-5" data-testid="personal-checklist">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-olive">Official Step-by-Step Roadmap</span>
-                <h2 className="text-2xl font-bold text-foreground mt-0.5">
-                  Action Checklist for {res.university}
-                </h2>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {done.size} of {res.items.length} tasks completed ({completionPct}%)
+                <h3 className="text-lg font-bold text-[var(--foreground)]">Checklist for {res.university}</h3>
+                <p className="mt-1 text-sm text-[var(--muted-foreground)]" aria-live="polite">
+                  <span className="font-semibold text-[var(--foreground)] tabular-nums">{done.size} of {items.length}</span> ticked as prepared by you
                 </p>
               </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyChecklist}
-                  className="rounded-full border bg-background px-4 py-2 text-xs font-bold hover:bg-muted transition shadow-sm"
-                >
-                  {copySuccess ? "Copied to Clipboard! ✓" : "Copy Checklist 📋"}
+              <div className="flex flex-wrap gap-2 print:hidden">
+                <button type="button" onClick={copyList} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-3.5 text-sm font-semibold text-[var(--foreground)]">
+                  {copied ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
+                  {copied ? "Copied" : "Copy"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 transition shadow-sm"
-                >
-                  Print / Save PDF 🖨️
+                <button type="button" onClick={() => window.print()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--background)] px-3.5 text-sm font-semibold text-[var(--foreground)]">
+                  <Printer aria-hidden="true" className="h-4 w-4" /> Print or save PDF
                 </button>
               </div>
             </div>
-
-            {/* Progress Bar */}
-            <div className="mt-4 w-full h-2 rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full bg-emerald-500 transition-all duration-300"
-                style={{ width: `${completionPct}%` }}
-              ></div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--surface-subtle)]" role="progressbar" aria-label="Items ticked" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+              <div className="h-full rounded-full bg-[var(--primary)] transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
             </div>
+            <p className="mt-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
+              Your ticks stay on this page only. They are cleared when you reload or build a new list, and they are not sent to
+              anyone.
+            </p>
           </div>
 
-          {/* Render Phases */}
-          {phases.map((ph) => (
-            <section key={ph} className="rounded-3xl border bg-card p-6 shadow-soft">
-              <h3 className="text-base font-bold text-primary border-b pb-3 flex items-center gap-2">
-                <span>{ph}</span>
-              </h3>
-
-              <ul className="mt-4 divide-y divide-border/60">
-                {res.items
-                  .filter((it) => it.phase === ph)
-                  .map((it, idx) => {
-                    const globalIdx = res.items.indexOf(it);
-                    const isDone = done.has(globalIdx);
-                    return (
-                      <li key={idx} className="py-4 flex items-start gap-3">
+          {phases.map((ph) => {
+            const assistant = /assistant|ai /i.test(ph) || ph.startsWith("⭐");
+            return (
+              <section key={ph} aria-label={ph} className={`rounded-2xl border p-5 ${assistant ? "border-dashed border-[var(--border-strong)] bg-[var(--background)]" : "border-[var(--border-subtle)] bg-[var(--surface)]"}`}>
+                <h4 className="text-base font-bold text-[var(--foreground)]">{ph.replace(/^⭐\s*/, "")}</h4>
+                {assistant && <p className="mt-1 text-xs text-[var(--muted-foreground)]">Generated suggestion. Check it against the official sources before acting on it.</p>}
+                <ul className="mt-3 divide-y divide-[var(--border-subtle)]">
+                  {items.map((it, idx) =>
+                    it.phase !== ph ? null : (
+                      <li key={idx} className="flex gap-3 py-4">
                         <input
+                          id={`cl-item-${idx}`}
                           type="checkbox"
-                          checked={isDone}
-                          onChange={() => toggle(globalIdx)}
-                          className="mt-1 h-5 w-5 rounded text-primary cursor-pointer shrink-0"
-                          aria-label={`Mark "${it.task}" done`}
+                          checked={done.has(idx)}
+                          onChange={() => toggle(idx)}
+                          className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[var(--primary)]"
                         />
-                        <div className="flex-1">
-                          <p className={`text-sm font-bold text-foreground ${isDone ? "line-through opacity-50" : ""}`}>
+                        <div className="min-w-0 flex-1">
+                          <label htmlFor={`cl-item-${idx}`} className={`cursor-pointer text-sm font-bold ${done.has(idx) ? "text-[var(--muted-foreground)] line-through" : "text-[var(--foreground)]"}`}>
                             {it.task}
-                          </p>
-                          <p className={`mt-1 text-xs text-muted-foreground leading-relaxed ${isDone ? "opacity-50" : ""}`}>
-                            {it.detail}
-                          </p>
-
-                          <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                            {it.sources.map((s) => (
-                              <a
-                                key={s.url}
-                                href={s.url}
-                                target={s.url.startsWith("/") ? "_self" : "_blank"}
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-[11px] font-semibold text-primary hover:bg-secondary hover:text-primary transition"
-                              >
-                                🔗 {s.title} {s.url.startsWith("http") ? "↗" : ""}
-                              </a>
-                            ))}
-                          </div>
+                          </label>
+                          <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">{it.detail}</p>
+                          {it.sources.length > 0 && (
+                            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                              {it.sources.map((s) => {
+                                const external = s.url.startsWith("http");
+                                return (
+                                  <li key={s.url}>
+                                    <a
+                                      href={s.url}
+                                      target={external ? "_blank" : undefined}
+                                      rel={external ? "noopener noreferrer" : undefined}
+                                      className="inline-flex min-h-8 items-center font-semibold text-[var(--primary-text)] underline decoration-[var(--primary)]/40 underline-offset-4"
+                                    >
+                                      {s.title}
+                                      {external && <span className="sr-only"> (opens in a new tab)</span>}
+                                    </a>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
                         </div>
                       </li>
-                    );
-                  })}
-              </ul>
-            </section>
-          ))}
+                    ),
+                  )}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       )}
-      </ScrollReveal>
     </div>
   );
 }

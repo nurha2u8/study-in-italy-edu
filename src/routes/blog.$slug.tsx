@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { fullCmsQuery, resolvePageHeroConfig } from "@/lib/admin-cms";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { HeroCard } from "@/components/HeroCard";
+import { campusHeroMedia } from "@/lib/hero-media";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   bySlug,
@@ -169,8 +170,6 @@ function Page() {
   const { u } = Route.useLoaderData();
   const { data } = useSuspenseQuery(callsQuery);
   const { isBookmarked, toggleBookmark } = useBookmarkedUniversities();
-  const { data: cmsSnapshot } = useQuery(fullCmsQuery);
-  const heroCfg = resolvePageHeroConfig("/blog/$slug", cmsSnapshot?.pageConfigs);
   const calls = sortCalls(data.filter((c) => c.university_slug === u.slug));
   const f = uniFacts(u.slug);
   const c = cityLife(u.city);
@@ -295,143 +294,117 @@ function Page() {
         </div>
       </div>
 
-      {/* Full-Width Single-Layer Campus Header Banner */}
-      <section className="relative overflow-hidden bg-[#111827] text-white">
-        <div className="relative min-h-[340px] sm:min-h-[420px] flex items-end">
-          <img
-            src={uniImg.campusImage}
-            alt={uniImg.alt}
-            width={1600}
-            height={900}
-            fetchPriority="high"
-            decoding="sync"
-            className="absolute inset-0 h-full w-full object-cover object-center"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = "/media/hero-poster.jpg";
-            }}
-          />
-          {heroCfg.videoEnabled && heroCfg.videoUrl && (
-            <video
-              src={heroCfg.videoUrl}
-              poster={uniImg.campusImage}
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="metadata"
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover object-center opacity-35 mix-blend-screen pointer-events-none"
-            />
-          )}
-          {/* Single-layer gradient scrim */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/95 via-[#111827]/65 to-[#111827]/25 pointer-events-none" />
+      {/* Campus header: text on top, the campus image directly beneath it (T16) */}
+      <HeroCard
+        labelledBy="uni-guide-title"
+        media={campusHeroMedia(uniImg.campusImage, uniImg.alt)}
+        onImageError={(e) => {
+          (e.target as HTMLImageElement).src = "/media/hero-poster.jpg";
+        }}
+      >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+              📍 {u.city} · {u.region}
+            </span>
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 [text-shadow:none]">
+              Public Italian University
+            </span>
+            {f?.founded && (
+              <span className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                Founded {f.founded}
+              </span>
+            )}
+            <span className="rounded-full border border-white/30 bg-[#D96B27] px-3 py-1 text-xs font-bold text-white">
+              {scholAgency?.agency || "DSU"} Scholarship Eligible
+            </span>
+          </div>
 
-          <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-10 sm:py-12">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
-                📍 {u.city} · {u.region}
-              </span>
-              <span className="rounded-full bg-[#10B981]/90 px-3 py-1 text-xs font-bold text-white">
-                Public Italian University
-              </span>
-              {f?.founded && (
-                <span className="rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-xs font-semibold text-white/95">
-                  Founded {f.founded}
-                </span>
-              )}
-              <span className="rounded-full bg-[#D96B27] px-3 py-1 text-xs font-bold text-white">
-                {scholAgency?.agency || "DSU"} Scholarship Eligible
-              </span>
+          <h1 id="uni-guide-title" className="mt-3 font-serif text-3xl font-bold tracking-tight text-white sm:text-5xl max-w-4xl leading-[1.12] text-balance">
+            {u.name}
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm sm:text-base text-white/90 leading-relaxed">
+            {uniImg.caption} — Complete 2026/27 admissions dossier, English
+            programmes, CGPA &amp; IELTS/MOI rules, DSU grant guide, and{" "}
+            {u.city} student living costs.
+          </p>
+
+          {/* Key Facts Pill Strip */}
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
+            <div className="rounded-2xl bg-white/[0.93] p-3 shadow-soft backdrop-blur-md [text-shadow:none]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+                City &amp; Region
+              </p>
+              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--foreground)] leading-snug break-words">
+                {u.city}, {u.region}
+              </p>
             </div>
-
-            <h1 className="mt-3 font-serif text-3xl font-bold tracking-tight text-white sm:text-5xl max-w-4xl leading-[1.12]">
-              {u.name}
-            </h1>
-            <p className="mt-3 max-w-2xl text-sm sm:text-base text-white/85 leading-relaxed">
-              {uniImg.caption} — Complete 2026/27 admissions dossier, English
-              programmes, CGPA &amp; IELTS/MOI rules, DSU grant guide, and{" "}
-              {u.city} student living costs.
-            </p>
-
-            {/* Key Facts Pill Strip */}
-            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
-              <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                  City &amp; Region
-                </p>
-                <p className="mt-0.5 text-xs sm:text-sm font-bold text-white leading-snug break-words">
-                  {u.city}, {u.region}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                  Tuition / DSU
-                </p>
-                <p className="mt-0.5 text-xs sm:text-sm font-bold text-[#34D399] leading-snug">
-                  €0 via {scholAgency?.agency || "DSU"}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                  Master&apos;s Cutoff
-                </p>
-                <p className="mt-0.5 text-xs sm:text-sm font-bold text-white leading-snug">
-                  CGPA {formatCgpaDisplay(u.cgpa)}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                  Uni English / Visa
-                </p>
-                <p
-                  className="mt-0.5 text-xs sm:text-sm font-bold text-white leading-snug break-words"
-                  title={u.english}
-                >
-                  {formatEnglishDisplay(u.english)}
-                </p>
-              </div>
-              <div className="col-span-2 sm:col-span-4 lg:col-span-1 rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                  Application Fee
-                </p>
-                <p className="mt-0.5 text-xs sm:text-sm font-bold text-[#FBBF24]">
-                  {feeInfo.label}
-                </p>
-              </div>
+            <div className="rounded-2xl bg-white/[0.93] p-3 shadow-soft backdrop-blur-md [text-shadow:none]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+                Tuition / DSU
+              </p>
+              <p className="mt-0.5 text-xs sm:text-sm font-bold text-emerald-700 leading-snug">
+                €0 via {scholAgency?.agency || "DSU"}
+              </p>
             </div>
-
-            {/* Header CTAs */}
-            <div className="mt-6 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 md:pr-36">
-              <a
-                href={u.source_url || u.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-full portal-brand-btn px-5 py-2.5 text-sm font-bold shadow-lg"
+            <div className="rounded-2xl bg-white/[0.93] p-3 shadow-soft backdrop-blur-md [text-shadow:none]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+                Master&apos;s Cutoff
+              </p>
+              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--foreground)] leading-snug">
+                CGPA {formatCgpaDisplay(u.cgpa)}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white/[0.93] p-3 shadow-soft backdrop-blur-md [text-shadow:none]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+                Uni English / Visa
+              </p>
+              <p
+                className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--foreground)] leading-snug break-words"
+                title={u.english}
               >
-                <UniversityPortalIcon className="h-4 w-4 shrink-0" />
-                <span>Official Application Portal ↗</span>
-              </a>
-              <a
-                href={NATIONAL.universitalyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/10 backdrop-blur-md px-5 py-2.5 text-sm font-bold text-white hover:bg-white/20"
-              >
-                <span>🎓 Universitaly Pre-enrolment ↗</span>
-              </a>
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-full wa-brand-btn px-5 py-2.5 text-sm font-bold shadow-lg"
-              >
-                <WhatsAppIcon className="h-4 w-4 fill-current shrink-0" />
-                <span>WhatsApp Admissions</span>
-              </a>
+                {formatEnglishDisplay(u.english)}
+              </p>
+            </div>
+            <div className="col-span-2 sm:col-span-4 lg:col-span-1 rounded-2xl bg-white/[0.93] p-3 shadow-soft backdrop-blur-md [text-shadow:none]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
+                Application Fee
+              </p>
+              <p className="mt-0.5 text-xs sm:text-sm font-bold text-amber-700">
+                {feeInfo.label}
+              </p>
             </div>
           </div>
-        </div>
-      </section>
+
+          {/* Header CTAs */}
+          <div className="mt-6 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 md:pr-36">
+            <a
+              href={u.source_url || u.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-full portal-brand-btn px-5 py-2.5 text-sm font-bold shadow-lg"
+            >
+              <UniversityPortalIcon className="h-4 w-4 shrink-0" />
+              <span>Official Application Portal ↗</span>
+            </a>
+            <a
+              href={NATIONAL.universitalyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-white/40 bg-white px-5 py-2.5 text-sm font-bold text-[var(--foreground)] [text-shadow:none] hover:border-[var(--primary)] hover:text-[var(--primary-text)]"
+            >
+              <span>🎓 Universitaly Pre-enrolment ↗</span>
+            </a>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-full wa-brand-btn px-5 py-2.5 text-sm font-bold shadow-lg"
+            >
+              <WhatsAppIcon className="h-4 w-4 fill-current shrink-0" />
+              <span>WhatsApp Admissions</span>
+            </a>
+          </div>
+      </HeroCard>
 
       {/* Main Responsive Dossier Layout */}
       <div className="mx-auto mt-8 max-w-6xl px-4">
@@ -460,16 +433,16 @@ function Page() {
               </div>
 
               <div className="luxury-glass-card rounded-3xl border border-[#111827]/10 bg-white p-5 shadow-sm text-xs space-y-2">
-                <p className="font-bold text-[#111827]">Key Admission Rules</p>
-                <div className="flex justify-between py-1 border-b border-[#111827]/8">
-                  <span className="text-[#4B5563]">Bachelor&apos;s</span>
-                  <span className="font-bold text-[#111827]">
-                    IELTS Only (No MOI)
+                <p className="font-bold text-[#111827]">Key Rules</p>
+                <div className="flex justify-between gap-3 py-1 border-b border-[#111827]/8">
+                  <span className="text-[#4B5563]">Admission</span>
+                  <span className="text-right font-bold text-[#111827]">
+                    As the programme&apos;s call sets
                   </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-[#111827]/8">
-                  <span className="text-[#4B5563]">Embassy Visa</span>
-                  <span className="font-bold text-red-700">IELTS 6.0 Min</span>
+                <div className="flex justify-between gap-3 py-1 border-b border-[#111827]/8">
+                  <span className="text-[#4B5563]">Embassy visa</span>
+                  <span className="text-right font-bold text-red-700">IELTS 6.0, max. 2 years old</span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-[#4B5563]">Intake</span>
@@ -520,8 +493,8 @@ function Page() {
 
             <Sec id="calls" title="Admission Calls & Deadlines" icon="📅">
               <p className="max-w-prose text-sm text-[#4B5563]">
-                Official intake rounds and application deadlines for non-EU
-                international candidates.
+                Intake rounds and application deadlines for non-EU international candidates, from an
+                external deadline aggregator. Confirm dates on the university portal.
               </p>
               {calls.length ? (
                 <div className="mt-4 grid gap-4">
@@ -994,7 +967,7 @@ function Page() {
                     to="/consultation"
                     className="flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#D96B27]/40 bg-white py-2.5 text-xs font-bold text-[#D96B27] transition hover:-translate-y-0.5 hover:bg-[#D96B27]/5"
                   >
-                    Book Free Consultation
+                    Talk to an adviser
                   </Link>
                   <a
                     href={waUrl}

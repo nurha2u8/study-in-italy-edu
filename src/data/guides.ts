@@ -1,3 +1,5 @@
+import { EMBASSY_LANGUAGE } from "./embassy-language-policy";
+
 export interface GuideSection {
   h: string;
   p?: string[];
@@ -48,12 +50,12 @@ export const guides: Guide[] = [
       { h: "Steps", steps: [
         "Shortlist programmes taught in English (see our Universities and Subjects pages).",
         "Check the call (bando) on the university portal: intake windows, application fee, academic cutoff (High School GPA for Bachelor's, University CGPA for Master's), and language rules.",
-        "Prepare documents: valid passport, academic transcripts, degree certificate (or provisional/expected graduation letter), Europass CV, motivation letter, and English certificate (IELTS Academic mandatory for Bachelor's; MOI accepted by universities for Master's pre-evaluation).",
+        "Prepare documents: valid passport, academic transcripts, degree certificate (or provisional/expected graduation letter), Europass CV, motivation letter, and the language certificate the university's call asks for (admission rules vary by programme; some accept MOI).",
         "Create an account on the university application portal (DreamApply, Esse3, or custom portal) and submit the pre-evaluation before the call deadline.",
         "Attend an academic interview if invited (conducted online via MS Teams / Zoom).",
         "Receive the official admission / conditional offer letter by email or portal dashboard.",
         "Pre-enrol on Universitaly selecting the admitted programme – the university validates your file directly to the Embassy of Italy.",
-        "Use the validated Universitaly summary (Riepilogo) + offer letter + mandatory IELTS 6.0 for your visa file."
+        "Use the validated Universitaly summary (Riepilogo) + offer letter for your visa file. For the visa language rule see the student visa guide: " + EMBASSY_LANGUAGE.short + "."
       ] },
       { h: "Multiple calls & deadlines", p: [
         "Most Italian public universities run 2 to 4 intake calls per academic year. Non-EU quotas fill rapidly, so applying in the 1st or 2nd Call maximizes your chances of securing an admission slot, university housing, and a timely visa appointment."
@@ -77,7 +79,7 @@ export const guides: Guide[] = [
         "Choose the degree level and intake: Bachelor's (Laurea Triennale) or Master's (Laurea Magistrale) for A.Y. 2027/28.",
         "Fill in personal data, permanent contact address, and passport number (passport must have at least 6 months validity).",
         "Enter your education history: For Bachelor's, enter High School GPA (12-Year SSC + HSC / A-Levels) — do not enter CGPA. For Master's, enter your university Bachelor's degree CGPA (out of 4.00) and curricular ECTS credits.",
-        "Enter English proficiency: For Bachelor's, enter official IELTS Academic score (minimum 5.5–6.0). For Master's, enter IELTS or select 'English Medium of Instruction' if your university curriculum was taught in English.",
+        "Enter English proficiency as the university's call asks (IELTS, or another proof the programme accepts, such as MOI). For the visa, the Embassy of Italy in Dhaka needs IELTS 6.0 unless the university records its own language verification on Universitaly.",
         "Upload required documents: passport bio page, certified transcripts, degree certificate, Europass CV, and motivation letter.",
         "Pay the application fee if required (€0 to €50 via international card or PagoPA) and save the transaction receipt.",
         "Review all uploaded fields and press Submit before the deadline (Italian CET/CEST). A draft application is NOT submitted.",
@@ -94,26 +96,27 @@ export const guides: Guide[] = [
   },
   {
     slug: "application-requirements-documents", title: "Requirements & document checklist for Bachelor's and Master's", category: "Applying",
-    summary: "Academic GPA/CGPA cutoffs, mandatory IELTS rules, MOI restrictions, and official document checklist for Italian universities.",
+    summary: "Academic GPA/CGPA cutoffs, university language rules versus the Embassy's IELTS rule, and the document checklist for Italian universities.",
     sections: [
       {
         h: "Bachelor's (Undergraduate) – Crucial Admission Rules",
-        warning: "MOI is strictly NOT accepted for Bachelor's degrees in Italy. You must provide an official IELTS Academic score (minimum 5.5–6.0 overall; Italian Embassy in Dhaka strictly enforces 6.0). Academic assessment is based on 12-Year High School GPA (SSC + HSC), NOT university CGPA.",
+        warning: "Academic assessment is based on 12-Year High School GPA (SSC + HSC), NOT university CGPA. University language rules vary by programme; check the call. Separately, the visa needs IELTS 6.0 (Embassy of Italy in Dhaka) unless the university records its language verification on Universitaly.",
         list: [
           "12 Years of Formal Schooling: Mandatory minimum 12 years (SSC + HSC or A-Levels). If you have fewer years, you must complete 1–2 years of university credits or an accredited Foundation Year.",
           "Academic Metric: Evaluated on High School GPA (from SSC and HSC marks in Bangladesh or equivalent) — not CGPA.",
-          "English Requirement: IELTS Academic is strictly MANDATORY (minimum 5.5–6.0 overall; Italian Embassy in Dhaka requires 6.0 minimum). English MOI from high school boards is never accepted.",
+          "English for admission: follow the university's call; requirements differ by programme and are listed on each university page.",
+          "English for the visa: " + EMBASSY_LANGUAGE.rule,
           "Entrance Tests: CISIA English TOLC (TOLC-E for Economics, TOLC-I for Engineering, TOLC-F for Sciences), SAT, or IMAT for Medicine."
         ]
       },
       {
         h: "Master's (Postgraduate) – Crucial Admission Rules",
-        warning: "While Italian university admission committees accept English Medium of Instruction (MOI) for issuing your academic offer letter, the Embassy of Italy in Dhaka strictly requires an official IELTS Academic score (minimum 6.0) for your National Type D study visa. MOI alone will not secure your study visa.",
+        warning: "Some Italian universities accept an English Medium of Instruction (MOI) certificate for admission. " + EMBASSY_LANGUAGE.moiRisk,
         list: [
           "Undergraduate Degree: A recognized 3 or 4-year Bachelor's degree (minimum 180–240 ECTS) in a related discipline.",
           "Academic Metric: Evaluated on University CGPA (typically minimum 2.80–3.20 out of 4.00) plus curricular prerequisite match (ECTS credits in foundational subjects).",
-          "English for University Offer Letter: University admissions frequently accept an official English Medium of Instruction (MOI) certificate from your graduating university.",
-          "English for Embassy Study Visa: IELTS Academic (minimum 6.0 overall) is STRICTLY MANDATORY for the Embassy of Italy in Dhaka.",
+          "English for the offer letter: some universities accept an official MOI certificate from your graduating university; check the programme's call.",
+          "English for the visa: " + EMBASSY_LANGUAGE.rule,
           "Curricular Syllabus: Some competitive engineering and economics faculties require course syllabus / module descriptions for credit mapping."
         ]
       },
@@ -125,8 +128,8 @@ export const guides: Guide[] = [
           "☐ Bachelor's degree certificate & complete semester-wise transcripts (showing CGPA, for Master's applicants)",
           "☐ Provisional certificate or Expected Graduation Letter (if degree is pending completion)",
           "☐ Course descriptions / detailed syllabus (for Master's curricular evaluation)",
-          "☐ Official IELTS Academic Test Report Form (mandatory for Bachelor's admission & mandatory 6.0 for Embassy visa)",
-          "☐ English Medium of Instruction (MOI) certificate (accepted by university faculties for Master's admission only)",
+          "☐ IELTS Test Report Form, score 6.0 or higher and not older than two years at visa application (Embassy visa rule, unless the university records language verification on Universitaly)",
+          "☐ English Medium of Instruction (MOI) certificate, if your programme accepts it for admission (admission only; it does not replace the Embassy's IELTS rule)",
           "☐ Europass formatted CV (PDF format)",
           "☐ Motivation letter / Statement of Purpose (SOP)",
           "☐ 1–2 Academic recommendation letters (on institutional letterhead with official stamps)",
@@ -215,15 +218,16 @@ export const guides: Guide[] = [
   },
   {
     slug: "student-visa", title: "Italian student visa (Type D) checklist & Embassy requirements", category: "Visa & documents",
-    summary: "Official Embassy & VFS Dhaka document checklist, mandatory IELTS 6.0 rule, Type D application forms, and submission guidelines.",
+    summary: "Official Embassy & VFS Dhaka document checklist, the IELTS 6.0 language rule, Type D application forms, and submission guidelines.",
     sections: [
       {
-        h: "Mandatory Embassy Requirement: IELTS 6.0 Minimum",
-        warning: "IELTS 6.0 is Mandatory for the Embassy of Italy in Dhaka! Even if an Italian public university accepted an English Medium of Instruction (MOI) certificate or granted an interview waiver during academic pre-evaluation, the Embassy of Italy in Dhaka and VFS Global strictly enforce an official IELTS Academic score of at least 6.0 overall (or certified TOEFL iBT equivalent) for the National Type D Study Visa. Applying for a visa relying solely on an MOI without meeting this threshold is one of the leading causes of visa refusals or administrative holds in Bangladesh.",
+        h: EMBASSY_LANGUAGE.heading,
+        warning: EMBASSY_LANGUAGE.moiRisk,
         list: [
-          "Mandatory IELTS 6.0: The Embassy of Italy in Dhaka and VFS Global strictly enforce an official IELTS Academic score of at least 6.0 overall (or certified TOEFL iBT equivalent).",
-          "Visa refusal risk: Submitting an application relying solely on an MOI without meeting this threshold is one of the leading causes of visa refusals or administrative holds in Bangladesh.",
-          "Validity: Ensure your IELTS test report form (TRF) is valid throughout your visa submission and processing window."
+          "Rule (checklist item 6): " + EMBASSY_LANGUAGE.rule,
+          "University verification exception: " + EMBASSY_LANGUAGE.exception,
+          "10 June 2026 notice: " + EMBASSY_LANGUAGE.notice,
+          "Other languages: " + EMBASSY_LANGUAGE.otherLanguages,
         ]
       },
       {
@@ -250,7 +254,7 @@ export const guides: Guide[] = [
         "2. Long Term (Type D, >90 Days) Visa Application Form (printed on A4 paper and signed).",
         "3. Validated Universitaly pre-enrolment summary (Riepilogo) validated for the Embassy of Italy in Dhaka.",
         "4. University admission / offer letter from an Italian public university.",
-        "5. Mandatory English proficiency: Official IELTS TRF (minimum 6.0 overall) or TOEFL iBT.",
+        "5. Language certificate: IELTS Test Report Form, score 6.0 or higher, not older than two years on the visa application date (only IELTS for English). Not needed only if your university has verified your language level and recorded a report on Universitaly.",
         "6. Legalized academic qualification: Declaration of Value (DOV) from the Italian Embassy OR CIMEA Statement of Comparability + Statement of Verification.",
         "7. Personal and sponsor financial solvency: official MAECI guidance for AY 2026–2027 and 2027–2028 university-enrolment student visas specifies minimum financial resources of €10,179.85 per year (demonstrated for the first year for multi-year courses; not a universal figure for every visa category or cycle). Complementarily, the VFS Bangladesh checklist requires applicant and sponsor personal bank statements covering the previous 12 months, supporting proof of financial solvency, justifiable sources of funds, and repatriation funds (which may be demonstrated through a return ticket). Disclose and document any scholarship—receiving or expecting a DSU award does NOT exempt you from proving financial means. Because the 10 June 2026 Embassy notice (parents, grandparents, siblings, uncles/aunts, cousins) and the VFS checklist (parents, qualifying Italian-resident sponsors, qualifying institutions/authorities) differ on sponsor categories, confirm acceptable sponsor documentation with the Embassy/VFS before applying. (Note: the 30 November 2026 deadline in the 10 June 2026 Embassy notice was a historical deadline for that cycle; check latest Embassy announcements for subsequent cycles.)",
         "8. Accommodation proof in Italy: Confirmed university residence contract, private tenancy agreement, or registered Host Declaration (Dichiarazione di Ospitalità).",
@@ -260,7 +264,7 @@ export const guides: Guide[] = [
       { h: "Process at VFS Global Dhaka", steps: [
         "Validate your pre-enrolment on the Universitaly portal and receive the embassy summary.",
         "Obtain your CIMEA comparability statements or Declaration of Value (DOV).",
-        "Ensure your IELTS score meets the mandatory 6.0 threshold.",
+        "Check your language certificate: IELTS 6.0 or higher, not older than two years on your application date, unless the university's language verification is recorded on Universitaly.",
         "Download and print the official Checklist and Long Term D-Type Form on A4 paper.",
         "Book an appointment on the VFS Global Italy Dhaka portal under National Study Visa.",
         "Organize original certificates plus a complete matching A4 photocopy set.",
@@ -331,7 +335,7 @@ export const guides: Guide[] = [
         "Strict Name Matching: Ensure your name, parents' names, and date of birth match character-for-character across your passport, National ID (NID), and educational certificates. Any discrepancy requires an official affidavit or certificate correction prior to submission.",
         "Passport 6-Month Rule: Your passport must be valid for at least 6 months from the date of submission at VFS.",
         "A4 Photocopies: Always bring one full photocopy set on clean A4 paper to prevent delays at the submission counter.",
-        "IELTS 6.0 Still Mandatory: Holding a DOV does NOT exempt you from the Italian Embassy in Dhaka's mandatory IELTS 6.0 minimum requirement for the study visa."
+        "Language rule still applies: a DOV does not replace the visa language certificate (IELTS 6.0, not older than two years, unless the university's language verification is recorded on Universitaly)."
       ] }
     ],
     links: [

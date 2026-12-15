@@ -5,7 +5,7 @@
  * Italian public universities, officially aligned with:
  * - Italian Ministry of Universities and Research (MUR) Degree Classifications (Laurea L & Laurea Magistrale LM)
  * - European Higher Education Area (Bologna Process: 180 ECTS Bachelor, 120 ECTS Master, EQF 8 PhD)
- * - Italian Embassy in Dhaka & VFS Global Student Visa Requirements (Mandatory IELTS 6.0)
+ * - Embassy of Italy in Dhaka visa language rule: see embassy-language-policy.ts (kept separate from university admission rules)
  * - Regional Student Welfare Agencies (DSU / ER.GO / ALiSEO / EDiSU - 100% Scholarships)
  * - Almalaurea National Graduate Employment and European Salary Benchmarks
  */
@@ -140,8 +140,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-I (Mathematics, Logic, Sciences) or SAT Reasoning Test",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -152,8 +152,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Strong programming competency in Python, C++, and object-oriented architectures",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -218,8 +218,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-I (Mathematics, Logic, Sciences) or SAT Reasoning Test",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -230,8 +230,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Proficiency in Data Structures, Algorithms, OOP, and Database Systems",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -296,8 +296,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-I or TOLC-E (Mathematics, Logic) or SAT Reasoning Test",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -308,8 +308,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Competency in Python/R, Linear Algebra, Multivariable Calculus, and Probability",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -374,8 +374,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-I (Mathematics, Logic, Sciences) or SAT Reasoning Test",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -386,8 +386,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Proficiency in Networking, Operating Systems internals, and Linux shell",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -452,8 +452,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-I (Mathematics, Logic, Sciences) or SAT Reasoning Test",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -464,8 +464,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Proficiency in Thermodynamics, Fluid Mechanics, CAD software (SolidWorks/CATIA)",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -530,8 +530,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-I (Mathematics, Logic, Sciences) or SAT Reasoning Test",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -542,8 +542,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Foundation in Circuit Theory, Signals and Systems, and Semiconductor Physics",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -608,8 +608,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-I (Mathematics, Logic, Sciences) or SAT Reasoning Test",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -620,8 +620,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Solid Mechanics, Fluid Mechanics, Structural Analysis, Geotechnics",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -686,8 +686,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-I or TOLC-F (Biology, Chemistry, Math, Physics) or SAT",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -698,8 +698,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Physiology, Cell Biology, Biomaterials, and basic programming (Python/MATLAB)",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -764,8 +764,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "National IMAT (International Medical Admissions Test - 60 Questions: Biology, Chem, Phys/Math, Logic)",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's or IMAT Medicine",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -776,8 +776,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Organic Chemistry, Pharmacology, Biochemistry, and Lab Techniques",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -842,8 +842,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-E (Logic, Reading Comprehension, Mathematics) or SAT",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -854,8 +854,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Foundations of Management, Marketing, and Accounting",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -920,8 +920,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-E (Logic, Reading, Mathematics) or SAT Reasoning Test",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -932,8 +932,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Foundations in Micro/Macroeconomics, Calculus, and Statistics",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -998,8 +998,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "National Architecture Entrance Exam (Test Architettura / TIL-A) or SAT",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -1010,8 +1010,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized undergraduate degree in Architecture / Urbanism (180–240 ECTS equivalent)",
           "Creative portfolio demonstrating design studio projects and software proficiency",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -1076,8 +1076,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-F or TOLC-I (Biology, Chemistry, Math) or SAT",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -1088,8 +1088,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Biochemistry, Microbiology, and fundamentals of food processing",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -1154,8 +1154,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-I or TOLC-S (Mathematics, Logic, Physics) or SAT",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -1166,8 +1166,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Quantum Mechanics, Electrodynamics, Linear Algebra, Real Analysis",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -1232,8 +1232,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "CISIA English TOLC-E or Academic Pre-Selection Test / SAT",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -1244,8 +1244,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Political Science, History, Law, or International Relations background",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -1310,8 +1310,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         entranceExam: "University Pre-Selection Assessment or CISIA TOLC Exam",
         prerequisites: [
           "12 years of formal schooling (SSC + HSC or A-Levels in Bangladesh)",
-          "IELTS Academic is strictly MANDATORY (Min. 5.5–6.0; Dhaka Embassy requires 6.0)",
-          "MOI (Medium of Instruction) is NEVER accepted for Bachelor's admissions or visas",
+          "University admission language proof: as set by each programme's call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records its language verification on Universitaly",
           "Declaration of Value (DOV) from Embassy of Italy in Dhaka or CIMEA Statement of Comparability"
         ]
       },
@@ -1322,8 +1322,8 @@ export const CLUSTERS: Record<string, ClusterDetail> = {
         prerequisites: [
           "Recognized 3-4 Year Bachelor's degree (minimum 180 ECTS foreign equivalent)",
           "Curricular alignment with target master's syllabus",
-          "University Admission: English MOI accepted by most universities for offer letters",
-          "Embassy Visa Rule: Official IELTS Academic 6.0 strictly mandatory for Italian Embassy in Dhaka",
+          "University admission: some programmes accept English MOI; check the call",
+          "Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka); MOI alone without the university's language verification on Universitaly is high-risk",
           "CIMEA Statement of Comparability or Embassy DOV"
         ]
       },
@@ -1430,6 +1430,29 @@ const CLUSTER_KEYWORDS: { clusterId: string; terms: string[] }[] = [
   }
 ];
 
+function termMatches(clean: string, term: string): boolean {
+  // Short terms ("ai", "ict") must stand alone, or "sustainability" would read as AI.
+  if (term.length <= 3) return new RegExp(`(^|[^a-z])${term}([^a-z]|$)`).test(clean);
+  return clean.includes(term);
+}
+
+/**
+ * Returns the study-area cluster id for a programme title ("general-studies" when no rule matches).
+ */
+export function matchSubjectClusterId(subjectName: string): string {
+  if (!subjectName) return "general-studies";
+  const clean = subjectName.toLowerCase();
+  // The most specific (longest) matching term wins, so "bioinformatics" beats "informatics".
+  let best = { id: "general-studies", length: 0 };
+  for (const rule of CLUSTER_KEYWORDS) {
+    if (!CLUSTERS[rule.clusterId]) continue;
+    for (const term of rule.terms) {
+      if (term.length > best.length && termMatches(clean, term)) best = { id: rule.clusterId, length: term.length };
+    }
+  }
+  return best.id;
+}
+
 /**
  * Returns comprehensive, verified Subject Intelligence for any given course name and academic level
  */
@@ -1441,19 +1464,7 @@ export function getSubjectIntelligence(subjectName: string, level?: string): Sub
       ? "PhD"
       : "Master";
 
-  let cluster = CLUSTERS["general-studies"]!;
-  if (subjectName) {
-    const clean = subjectName.toLowerCase();
-    for (const rule of CLUSTER_KEYWORDS) {
-      if (rule.terms.some((term) => clean.includes(term))) {
-        const found = CLUSTERS[rule.clusterId];
-        if (found) {
-          cluster = found;
-          break;
-        }
-      }
-    }
-  }
+  const cluster = CLUSTERS[matchSubjectClusterId(subjectName)] ?? CLUSTERS["general-studies"]!;
 
   // Construct Level-Specific Intelligence Output
   if (normLevel === "Bachelor") {
@@ -1479,7 +1490,7 @@ export function getSubjectIntelligence(subjectName: string, level?: string): Sub
         recommendedCgpa: bReq.gpaMetric,
         prerequisites: bReq.prerequisites,
         entranceExam: bReq.entranceExam,
-        languageRequirement: "IELTS Academic 6.0 Mandatory for Embassy of Italy in Dhaka (MOI NEVER Accepted)",
+        languageRequirement: "Admission: as the programme's call sets · Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records language verification on Universitaly",
         schoolingRequirement: "Strict 12 Years of Formal Schooling (SSC + HSC or A-Levels)"
       },
       whyStudyInItaly: cluster.whyStudyInItaly,
@@ -1511,7 +1522,7 @@ export function getSubjectIntelligence(subjectName: string, level?: string): Sub
         recommendedCgpa: pReq.fundingMetric,
         prerequisites: pReq.prerequisites,
         entranceExam: pReq.selectionProcess,
-        languageRequirement: "IELTS Academic 6.0–6.5 or English MOI from Master's Degree",
+        languageRequirement: "Admission: IELTS or English MOI, as the PhD call sets (the visa language rule is checked separately)",
         schoolingRequirement: "2-Year Master's Degree (120 ECTS or Foreign Equivalent)"
       },
       whyStudyInItaly: cluster.whyStudyInItaly,
@@ -1543,7 +1554,7 @@ export function getSubjectIntelligence(subjectName: string, level?: string): Sub
       recommendedCgpa: mReq.cgpaMetric,
       prerequisites: mReq.prerequisites,
       entranceExam: mReq.entranceExam,
-      languageRequirement: "English MOI Accepted for Uni Admission · IELTS 6.0 Mandatory for Dhaka Embassy Visa",
+      languageRequirement: "Admission: some programmes accept English MOI · Visa: IELTS 6.0, not older than two years (Embassy of Italy in Dhaka), unless the university records language verification on Universitaly",
       schoolingRequirement: "Recognized 3-4 Year Bachelor's Degree (Min. 180 ECTS Foreign Equivalent)"
     },
     whyStudyInItaly: cluster.whyStudyInItaly,

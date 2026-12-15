@@ -267,3 +267,31 @@ export function calculateBudgetBreakdown(
     illustrativeCashFlowAfterConfirmedAwardEur,
   };
 }
+
+export const PROGRAMME_LENGTH_OPTIONS = [1, 2, 3, 4, 5, 6] as const;
+export type ProgrammeLengthYears = (typeof PROGRAMME_LENGTH_OPTIONS)[number];
+
+export interface ProgrammeTotalResult {
+  years: number;
+  recurringForProgrammeEur: number;
+  programmeTotalEur: number;
+}
+
+/**
+ * Whole-programme projection built only from an existing breakdown:
+ * recurring yearly expenditure × years + one-time setup expenses.
+ * The refundable deposit is excluded (it is expected back), and nothing else
+ * (visa proof, DSU reference, confirmed award) is added or subtracted.
+ */
+export function projectProgrammeTotal(
+  breakdown: Pick<BudgetBreakdownResult, "estimatedRecurringAnnualExpenditureEur" | "oneTimeSetupExpensesEur">,
+  years: number,
+): ProgrammeTotalResult {
+  const safeYears = Number.isFinite(years) && years > 0 ? Math.min(Math.floor(years), 10) : 1;
+  const recurringForProgrammeEur = roundEur(breakdown.estimatedRecurringAnnualExpenditureEur * safeYears);
+  return {
+    years: safeYears,
+    recurringForProgrammeEur,
+    programmeTotalEur: roundEur(recurringForProgrammeEur + breakdown.oneTimeSetupExpensesEur),
+  };
+}

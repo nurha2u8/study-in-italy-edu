@@ -1,7 +1,7 @@
 import { getLiveCallData } from "./aws-sync";
 import { dhakaNow, daysLeft, deadlineStatus, type CallRow, type DeadlineStatus } from "./deadlines";
 import { readDeadlinesSnapshot, rowToCallRow, type DeadlineRow, type DeadlinesD1 } from "./deadlines-store";
-import { DEADLINE_SOURCE_URL, syncDeadlinesFromSource } from "./deadlines-sync";
+import { DEADLINE_SOURCE_LABEL, DEADLINE_SOURCE_URL, syncDeadlinesFromSource } from "./deadlines-sync";
 import { getRuntimeDb, setRuntimeDb } from "./d1-runtime";
 import { getServerEnv } from "./server-env";
 import { parseSessionCookie, verifySessionToken } from "./portal-api";
@@ -71,11 +71,11 @@ function rowsToItems(rows: DeadlineRow[], now: Date): DeadlineApiItem[] {
 }
 
 /** Used only while D1 has no synced rows yet: the legacy live read. */
-async function legacyItems(now: Date): Promise<{ items: DeadlineApiItem[]; source: string; sourceKind: "live" | "fallback"; fetchedAt: string }> {
+async function legacyItems(now: Date): Promise<{ items: DeadlineApiItem[]; source: string; sourceKind: "live" | "fallback"; fetchedAt: string | null }> {
   const live = await getLiveCallData(false);
   return {
     items: live.calls.map((call) => toItem(call, now)),
-    source: live.source === "live" ? "Official Intake Registry (live read, not yet synced to D1)" : "Official Intake Registry (bundled snapshot)",
+    source: live.source === "live" ? `${DEADLINE_SOURCE_LABEL}, live read, not yet synced to D1` : `${DEADLINE_SOURCE_LABEL}, bundled snapshot`,
     sourceKind: live.source === "live" ? "live" : "fallback",
     fetchedAt: live.fetchedAt,
   };
@@ -87,7 +87,7 @@ export async function buildDeadlinesPayload(db: DeadlinesD1 | null, now: Date = 
     if (snapshot.rows.length > 0) {
       const items = rowsToItems(snapshot.rows, now);
       return payloadFor(items, {
-        source: "Official Intake Registry (synced to D1)",
+        source: `${DEADLINE_SOURCE_LABEL}, synced to D1`,
         sourceKind: "d1",
         lastSyncedAt: snapshot.lastSuccess?.synced_at ?? null,
         lastAttempt: snapshot.lastAttempt,

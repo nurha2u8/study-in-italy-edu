@@ -13,6 +13,18 @@ import {
   type AnalyticsStatement,
 } from "./analytics-api";
 import { dhakaDate, shiftDate } from "./analytics-store";
+import { signSessionToken, SESSION_COOKIE_NAME } from "./portal-api";
+
+const AUTH = { PORTAL_AUTH_SECRET: "synthetic-test-portal-secret-32-bytes" };
+async function staffSummaryRequest(): Promise<Request> {
+  const token = await signSessionToken(
+    { id: "SYNTH-STAFF", name: "Synthetic", email: "synthetic@example.invalid", role: "admin", exp: Math.floor(Date.now() / 1000) + 600 },
+    AUTH,
+  );
+  return new Request("https://it.alii.uk/api/analytics/summary", {
+    headers: { Cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}` },
+  });
+}
 
 const SALT = "test-salt";
 const DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36";
@@ -258,17 +270,13 @@ describe("analytics HTTP handler", () => {
 
   it("records a page view via POST and serves the summary via GET", async () => {
     const db = createSqliteD1();
-    const env = { DB: db };
+    const env = { DB: db, ...AUTH };
 
     const post = await handleAnalyticsApiRequest(visitRequest({ path: "/universities", referrer: "" }), env, {});
     expect(post.status).toBe(200);
     expect(await post.json()).toEqual({ ok: true, recorded: true });
 
-    const get = await handleAnalyticsApiRequest(
-      new Request("https://it.alii.uk/api/analytics/summary"),
-      env,
-      {},
-    );
+    const get = await handleAnalyticsApiRequest(await staffSummaryRequest(), env, {});
     expect(get.status).toBe(200);
     expect(get.headers.get("cache-control")).toBe("no-store");
     const summary = (await get.json()) as { today: { uniqueVisitors: number; pageViews: number } };
@@ -304,7 +312,7 @@ describe("analytics HTTP handler", () => {
     const unknown = await handleAnalyticsApiRequest(new Request("https://it.alii.uk/api/analytics/nope"), { DB: db }, {});
     expect(unknown.status).toBe(404);
 
-    const noDb = await handleAnalyticsApiRequest(new Request("https://it.alii.uk/api/analytics/summary"), {}, {});
+    const noDb = await handleAnalyticsApiRequest(await staffSummaryRequest(), { ...AUTH }, {});
     expect(noDb.status).toBe(503);
   });
 });
